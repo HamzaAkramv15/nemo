@@ -408,6 +408,8 @@ pub struct State {
     pub search_field: Field,
     /// выбранная строка результатов поиска настроек: (запрос, номер)
     pub search_sel: (String, usize),
+    /// сдвиг списка результатов поиска (страница под ним листается отдельно: sscroll)
+    pub search_scroll: i32,
     /// «сбросить страницу» нажата один раз: вкладка и когда (второй щелчок в течение пяти секунд сбрасывает)
     pub reset_armed: Option<(&'static str, Instant)>,
     /// настройки nemo-shot (вкладка «скриншоты»)
@@ -665,6 +667,7 @@ impl State {
             geo_field: Field::default(),
             search_field: Field::default(),
             search_sel: (String::new(), 0),
+            search_scroll: 0,
             reset_armed: None,
             shot_cfg: crate::shotcfg::ShotCfg::load(),
             shot_field: Field::default(),

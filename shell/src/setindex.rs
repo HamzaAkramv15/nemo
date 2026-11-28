@@ -56,7 +56,23 @@ pub fn tab_has_hit(tab: &str, q: &str) -> bool {
     INDEX.iter().any(|e| e.tab == tab && matches(e, q))
 }
 
-const ROW: i32 = 54;
+pub const ROW: i32 = 54;
+/// высота строки результата (без промежутка) и отступ первой строки под счётчиком
+pub const ROW_H: i32 = ROW - 6;
+pub const FIRST: i32 = 28;
+
+/// куда прокрутить, чтобы строка `i` была видна целиком: (текущий сдвиг, высота окна) → новый сдвиг; первая строка тянет за собой счётчик
+pub fn scroll_to_show(i: usize, off: i32, view: i32) -> i32 {
+    let top = FIRST + i as i32 * ROW;
+    let bottom = top + ROW_H;
+    if i == 0 || top < off {
+        if i == 0 { 0 } else { top - 6 }
+    } else if bottom + 8 > off + view {
+        bottom + 8 - view
+    } else {
+        off
+    }
+}
 
 /// байтовые отрезки показанной подписи, где нашлись слова запроса (без учёта регистра); пересекающиеся склеены
 pub fn spans(shown: &str, q: &str) -> Vec<(usize, usize)> {
@@ -109,9 +125,9 @@ pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
     let sel = selected(st, &q, shown_n);
     let count = if hits.len() > 40 { crate::tf!("показаны первые 40 из {}", "showing the first 40 of {}", "mostrando os primeiros 40 de {}", hits.len()) } else { crate::tf!("найдено: {}", "found: {}", "encontrados: {}", hits.len()) };
     ui.text_in(PX, R::new(b.x, y, b.w, 20), &count, t.text_faint);
-    y += 28;
+    y += FIRST;
     for (i, e) in hits.iter().take(40).enumerate() {
-        let r = R::new(b.x, y, b.w, ROW - 6);
+        let r = R::new(b.x, y, b.w, ROW_H);
         let tab = crate::settings::find(e.tab);
         let tab_name = tab.map(|x| x.name).unwrap_or("");
         let icon = tab.map(|x| x.icon).unwrap_or("gear");
@@ -147,6 +163,18 @@ pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_list_follows_the_selection() {
+        let view = 400;
+        assert_eq!(scroll_to_show(0, 120, view), 0, "the first row brings the count line back");
+        assert_eq!(scroll_to_show(2, 0, view), 0, "a visible row does not scroll");
+        let last_visible = (view - FIRST - ROW_H - 8) / ROW;
+        assert_eq!(scroll_to_show(last_visible as usize, 0, view), 0);
+        let below = scroll_to_show(last_visible as usize + 3, 0, view);
+        assert!(below > 0 && FIRST + (last_visible + 3) * ROW + ROW_H + 8 <= below + view, "a row below the edge is brought fully into view");
+        assert!(scroll_to_show(3, 900, view) < 900, "scrolling up when the row is above");
+    }
 
     #[test]
     fn matches_are_marked_in_the_shown_label() {

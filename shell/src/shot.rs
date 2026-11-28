@@ -56,6 +56,7 @@ const TARGETS: &[&str] = &[
     "settings:widgets-gallery",
     "settings:startup",
     "settings:search",
+    "settings:search-long",
     "settings:comfort",
     "settings:power",
     "settings:updates-software",
@@ -555,9 +556,16 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.sys_upd.found = Some(crate::sysupd::Found { total: 383, safe: Some(357), held: vec![("the base of the system".into(), 9), ("graphics drivers".into(), 8), ("boot and kernel".into(), 7), ("our own session".into(), 1), ("major version 0 -> 1".into(), 1)], err: String::new(), fw: Some(2) });
             }
             // поиск виден только на своей картинке: иначе он тянется в каждую следующую (state общий на весь прогон) и вместо вкладки рисуются результаты
-            if arg == "search" {
-                st.search_field.set("caff");
+            st.search_scroll = 0;
+            if arg == "search" || arg == "search-long" {
+                // search-long: many results, the list scrolled down and the 9th row selected (the page behind keeps its own place)
+                st.search_field.set(if arg == "search" { "caff" } else { "s" });
                 st.field_focus = Some("set_search");
+                if arg == "search-long" {
+                    st.search_scroll = 260;
+                    st.search_sel = ("s".to_string(), 8);
+                    st.sscroll_h.set(1200);
+                }
             } else {
                 st.search_field.set("");
                 if st.field_focus == Some("set_search") {

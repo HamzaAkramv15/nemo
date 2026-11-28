@@ -457,6 +457,7 @@ impl App {
                 }
                 "search_clear" => {
                     self.st.search_field.set("");
+                    self.st.search_scroll = 0;
                     self.dirty(&SKind::Modal);
                 }
                 "phone_refresh" => {

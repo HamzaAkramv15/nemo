@@ -281,7 +281,10 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     // содержимое: фон-зона для колеса, вкладка со сдвигом, полоса прокрутки справа
     let body = body_rect(w, h, sw);
     let tb = find(st.stab).unwrap_or(&GROUPS[0].1[0]);
-    let off = if tb.own_scroll { 0 } else { scroll_of(st) };
+    // the search results scroll on their own: the page behind them keeps its place, and a page scrolled by hand never moves the results
+    let searching = !st.search_field.text.trim().is_empty();
+    let own = tb.own_scroll && !searching;
+    let off = if own { 0 } else if searching { st.search_scroll } else { scroll_of(st) };
     ui.zone(R::new(side.right() + 1, 31, fr.right() - side.right() - 2, fr.h - 32), Act::SScroll, Cur::Default);
     // что на этой вкладке и зачем: одна строка под заголовком окна
     if st.search_field.text.trim().is_empty() {
@@ -312,7 +315,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         ui.cv.outline(r.inset(2), t.bg, 1);
         st.a11y_ring.set(Some(n.rect));
     }
-    let full = if tb.own_scroll { body.h } else { ui.cv.reach.saturating_add(off + 12 - body.y).max(body.h) };
+    let full = if own { body.h } else { ui.cv.reach.saturating_add(off + 12 - body.y).max(body.h) };
     st.sscroll_h.set(full);
     ui.cv.pop_clip();
     scrollbar(ui, R::new(body.right() + 18, body.y, 4, body.h), body.h, full, off);
@@ -324,14 +327,18 @@ impl App {
         let (w, h) = SIZE;
         let (view, own) = match &self.st.welcome {
             Some(wz) => (crate::welcome::body_rect(wz, w, h).h, wz.own_scroll()),
-            None => (body_rect(w, h, SIDE_W).h, find(self.st.stab).is_some_and(|t| t.own_scroll)),
+            None => (body_rect(w, h, SIDE_W).h, find(self.st.stab).is_some_and(|t| t.own_scroll) && self.st.search_field.text.trim().is_empty()),
         };
         let max = (self.st.sscroll_h.get() - view).max(0);
         if max == 0 || own {
             return false;
         }
-        let at = (scroll_of(&self.st) + d * WHEEL).clamp(0, max);
-        self.st.sscroll = (at, self.st.stab);
+        if !self.st.search_field.text.trim().is_empty() && self.st.welcome.is_none() {
+            self.st.search_scroll = (self.st.search_scroll + d * WHEEL).clamp(0, max);
+        } else {
+            let at = (scroll_of(&self.st) + d * WHEEL).clamp(0, max);
+            self.st.sscroll = (at, self.st.stab);
+        }
         self.dirty(&SKind::Modal);
         true
     }
@@ -423,6 +430,17 @@ impl App {
         if self.keys_key(e) {
             return;
         }
+        // type to search: a letter or digit typed with nothing focused goes into the search field (no click needed first)
+        if self.st.field_focus.is_none() && self.st.welcome.is_none() && self.st.a11y_focus.is_none() && !self.mods.ctrl && !self.mods.alt && !self.mods.logo {
+            if e.utf8.as_deref().is_some_and(|u| u.chars().next().is_some_and(|c| !c.is_control() && !c.is_whitespace())) {
+                self.st.field_focus = Some("set_search");
+                let mods = self.mods;
+                App::edit_field(&mut self.st.search_field, e, &mods);
+                self.st.search_scroll = 0;
+                self.dirty(&SKind::Modal);
+                return;
+            }
+        }
         // Tab, Enter, стрелки: обход окна с клавиатуры (a11y.rs); в поле ввода Tab не нужен — там своё
         if self.st.field_focus.is_none() && self.a11y_key(e) {
             return;
@@ -441,6 +459,10 @@ impl App {
                         let cur = crate::setindex::selected(&self.st, &q, n);
                         let next = if e.keysym == Keysym::Down { (cur + 1).min(n - 1) } else { cur.saturating_sub(1) };
                         self.st.search_sel = (q, next);
+                        // the list follows the selection down and up
+                        let view = body_rect(SIZE.0, SIZE.1, SIDE_W).h;
+                        let max = (self.st.sscroll_h.get() - view).max(0);
+                        self.st.search_scroll = crate::setindex::scroll_to_show(next, self.st.search_scroll, view).clamp(0, max);
                         self.dirty(&SKind::Modal);
                     }
                 }
@@ -494,6 +516,7 @@ impl App {
                 }
                 _ => {
                     let mods = self.mods;
+                    let before = if f == "set_search" { Some(self.st.search_field.text.clone()) } else { None };
                     let field = match f {
                         "hex" => &mut self.st.hex,
                         "shot_dir" => &mut self.st.shot_field,
@@ -514,6 +537,10 @@ impl App {
                         _ => &mut self.st.wall_field,
                     };
                     App::edit_field(field, e, &mods);
+                    // a new query starts at the top of its results, not wherever the last list was scrolled
+                    if before.is_some_and(|b| b != self.st.search_field.text) {
+                        self.st.search_scroll = 0;
+                    }
                 }
             }
             self.dirty(&SKind::Modal);
