@@ -455,6 +455,10 @@ impl App {
                     }
                     self.dirty(&SKind::Modal);
                 }
+                "search_clear" => {
+                    self.st.search_field.set("");
+                    self.dirty(&SKind::Modal);
+                }
                 "phone_refresh" => {
                     let tx = self.tx.clone();
                     crate::phone::start(&mut self.st, tx);

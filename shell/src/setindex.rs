@@ -56,29 +56,88 @@ pub fn tab_has_hit(tab: &str, q: &str) -> bool {
     INDEX.iter().any(|e| e.tab == tab && matches(e, q))
 }
 
-const ROW: i32 = 34;
+const ROW: i32 = 54;
 
-/// страница результатов: строка на настройку, «подпись — вкладка»; щелчок открывает вкладку
+/// байтовые отрезки показанной подписи, где нашлись слова запроса (без учёта регистра); пересекающиеся склеены
+pub fn spans(shown: &str, q: &str) -> Vec<(usize, usize)> {
+    let lower = shown.to_lowercase();
+    if lower.len() != shown.len() {
+        return vec![];
+    }
+    let mut v: Vec<(usize, usize)> = vec![];
+    for w in words(q) {
+        if let Some(i) = lower.find(w.as_str()) {
+            v.push((i, i + w.len()));
+        }
+    }
+    v.sort();
+    let mut out: Vec<(usize, usize)> = vec![];
+    for (a, b) in v {
+        match out.last_mut() {
+            Some(l) if a <= l.1 => l.1 = l.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out.retain(|(a, b)| shown.is_char_boundary(*a) && shown.is_char_boundary(*b));
+    out
+}
+
+/// группа, в которой лежит вкладка (для строки «группа › вкладка»)
+fn group_of(tab: &str) -> &'static str {
+    crate::settings::GROUPS.iter().find(|g| g.1.iter().any(|t| t.id == tab)).map(|g| g.0).unwrap_or("")
+}
+
+/// какая строка выбрана: Enter открывает её; сбрасывается на первую при новом запросе
+pub fn selected(st: &State, q: &str, n: usize) -> usize {
+    if st.search_sel.0 == q { st.search_sel.1.min(n.saturating_sub(1)) } else { 0 }
+}
+
+/// найденные настройки, по одной на строку: значок вкладки, подпись с подсвеченным совпадением, «группа › вкладка»;
+/// выбранная строка (стрелки, наведение) подсвечена, Enter открывает её вкладку
 pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let q = st.search_field.text.trim().to_string();
     let hits = search(&q);
     let mut y = b.y;
     if hits.is_empty() {
-        ui.text_in(PX, R::new(b.x, y, b.w, 26), "ничего не нашлось", t.text_faint);
-        ui.text_in(PX, R::new(b.x, y + 28, b.w, 26), "попробуй другое слово: кофе, ночь, часы, звук", t.text_faint);
+        ui.cv.icon("search", b.x + b.w / 2 - 14, y + 40, 4, t.text_faint);
+        ui.text_center(PX, R::new(b.x, y + 84, b.w, 24), "ничего не нашлось", t.text_dim);
+        ui.text_center(PX, R::new(b.x, y + 110, b.w, 24), "попробуй другое слово: кофе, ночь, часы, звук", t.text_faint);
         return;
     }
-    for e in hits.iter().take(40) {
-        let r = R::new(b.x, y, b.w, ROW - 4);
+    let shown_n = hits.len().min(40);
+    let sel = selected(st, &q, shown_n);
+    let count = if hits.len() > 40 { crate::tf!("показаны первые 40 из {}", "showing the first 40 of {}", "mostrando os primeiros 40 de {}", hits.len()) } else { crate::tf!("найдено: {}", "found: {}", "encontrados: {}", hits.len()) };
+    ui.text_in(PX, R::new(b.x, y, b.w, 20), &count, t.text_faint);
+    y += 28;
+    for (i, e) in hits.iter().take(40).enumerate() {
+        let r = R::new(b.x, y, b.w, ROW - 6);
         let tab = crate::settings::find(e.tab);
         let tab_name = tab.map(|x| x.name).unwrap_or("");
         let icon = tab.map(|x| x.icon).unwrap_or("gear");
+        let on = i == sel || ui.hover(r);
         ui.button(r, "", "", Tone::Ghost, false, true, Act::STab(e.tab));
-        ui.cv.icon(icon, r.x + 8, r.y + (r.h - 14) / 2, 1, t.red);
-        let tw = ui.w(PX, tab_name).min(r.w / 3);
-        ui.text_in(PX, R::new(r.x + 34, r.y, r.w - 34 - tw - 24, r.h), e.label, t.text);
-        ui.text_in(PX, R::new(r.right() - tw - 12, r.y, tw, r.h), tab_name, t.text_faint);
+        if i == sel {
+            // выбранная строка: подкладка цвета акцента под текстом и полоска слева (кнопка-призрак прозрачная)
+            ui.cv.fill(r, t.red.alpha(0.16));
+            ui.cv.fill(R::new(r.x, r.y, 3, r.h), t.red);
+        }
+        ui.cv.icon(icon, r.x + 14, r.y + (r.h - 14) / 2, 2, if on { t.red } else { t.text_dim });
+        let tx = r.x + 44;
+        let label = crate::i18n::tr(e.label);
+        let lr = R::new(tx, r.y + 4, r.w - 44 - 40, 20);
+        for (a, z) in spans(label, &q) {
+            let x0 = tx + ui.w(PX, &label[..a]);
+            let wd = ui.w(PX, &label[a..z]);
+            ui.cv.fill(R::new(x0, lr.y + 2, wd, lr.h - 4), t.red.alpha(0.30));
+        }
+        ui.text_in(PX, lr, label, t.text);
+        let group = crate::i18n::tr(group_of(e.tab));
+        let crumb = format!("{} › {}", group, crate::i18n::tr(tab_name));
+        ui.text_in(PX, R::new(tx, r.y + 24, r.w - 44 - 40, 20), &crumb, t.text_faint);
+        if i == sel {
+            ui.text_right(PX, R::new(r.x, r.y, r.w - 12, r.h), "enter", t.text_faint);
+        }
         ui.zone(r, Act::STab(e.tab), Cur::Pointer);
         y += ROW;
     }
@@ -88,6 +147,15 @@ pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matches_are_marked_in_the_shown_label() {
+        assert_eq!(spans("coffee on its own", "cof"), vec![(0, 3)]);
+        assert_eq!(spans("coffee on its own", "own cof"), vec![(0, 3), (14, 17)]);
+        assert_eq!(spans("coffee", "cof fee"), vec![(0, 6)], "touching or overlapping marks merge");
+        assert!(spans("кофе", "zzz").is_empty());
+        assert_eq!(spans("Кофе дома", "КОФ"), vec![(0, 6)], "case is ignored in any alphabet"); // i18n-ok
+    }
 
     /// подписи из вызовов toggle/slider/opt_btn/num_btn в файлах вкладок: первая строка после R::new(…)
     fn labels_in(src: &str) -> Vec<String> {

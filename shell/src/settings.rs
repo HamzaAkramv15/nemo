@@ -216,11 +216,11 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     // «отменить»: последнее изменение настроек (снимки в памяти, Ctrl+Z); слева от «сбросить страницу»
     let undo_w = if st.set_history.is_empty() { 0 } else { ui.w(PX, "отменить") + 40 };
     if undo_w > 0 {
-        let page = if crate::config::page_keys(st.stab).is_empty() { 0 } else { 190 };
+        let page = if crate::config::page_keys(st.stab).is_empty() || !st.search_field.text.trim().is_empty() { 0 } else { 190 };
         ui.button(R::new(fr.right() - 34 - undo_w - page - 8, 5, undo_w, 22), "отменить", "reboot", Tone::Ghost, false, true, Act::SettingsUndo);
     }
     // «сбросить страницу»: у страниц с ключами настроек; первый щелчок спрашивает, второй (пять секунд) сбрасывает
-    if !crate::config::page_keys(st.stab).is_empty() {
+    if !crate::config::page_keys(st.stab).is_empty() && st.search_field.text.trim().is_empty() {
         let armed = st.reset_armed.is_some_and(|(tab, at)| tab == st.stab && at.elapsed().as_secs() < 5);
         let label = if armed { "нажми ещё раз: сбросить" } else { "сбросить страницу" };
         let bw = (ui.w(PX, label) + 40).min(fr.w - 330);
@@ -236,6 +236,10 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let query = st.search_field.text.clone();
     let focused = st.field_focus == Some("set_search");
     ui.field(R::new(side.x + 8, side.y + 6, side.w - 16, 24), &st.search_field, "поиск", focused, false, Act::SField("set_search"));
+    if !query.trim().is_empty() {
+        // крестик в поле: очистить запрос одним щелчком
+        ui.ghost(R::new(side.right() - 30, side.y + 8, 20, 20), "close", Act::SCycle("search_clear"));
+    }
     ui.cv.push_clip(R::new(side.x, side.y + SEARCH_H, side.w, side.h - SEARCH_H));
     let mut y = side.y + SEARCH_H + 8 - st.stab_scroll;
     // раскрыта группа открытой вкладки (щелчок по другой группе открывает её первую вкладку); при поиске — все, где есть совпадения.
@@ -430,6 +434,16 @@ impl App {
         }
         if let Some(f) = self.st.field_focus {
             match e.keysym {
+                Keysym::Up | Keysym::Down if f == "set_search" => {
+                    let q = self.st.search_field.text.trim().to_string();
+                    let n = crate::setindex::search(&q).len().min(40);
+                    if n > 0 {
+                        let cur = crate::setindex::selected(&self.st, &q, n);
+                        let next = if e.keysym == Keysym::Down { (cur + 1).min(n - 1) } else { cur.saturating_sub(1) };
+                        self.st.search_sel = (q, next);
+                        self.dirty(&SKind::Modal);
+                    }
+                }
                 Keysym::Escape => {
                     if f == "set_search" {
                         self.st.search_field.set("");
@@ -440,7 +454,9 @@ impl App {
                     if f == "set_search" {
                         // Enter открывает первую подходящую вкладку
                         let q = self.st.search_field.text.clone();
-                        let first = crate::setindex::search(&q).first().map(|e| e.tab).or_else(|| matching(&self.st, &q).first().map(|t| t.id));
+                        let hits = crate::setindex::search(&q);
+                        let at = crate::setindex::selected(&self.st, q.trim(), hits.len().min(40));
+                        let first = hits.get(at).map(|e| e.tab).or_else(|| matching(&self.st, &q).first().map(|t| t.id));
                         if let Some(id) = first {
                             self.st.stab = id;
                             self.st.sscroll = (0, id);
