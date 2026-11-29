@@ -127,7 +127,19 @@ mod widgets;
 mod wizinst;
 mod wizpages;
 
+/// переменные, которые прежний Nemo положил в сеанс и которые ломают старые программы (SDL2 старых игр не понимает список
+/// драйверов «wayland,x11»): только если значение ровно наше прежнее, чужое не трогаем
+fn legacy_env_to_remove(get: impl Fn(&str) -> Option<String>) -> Vec<&'static str> {
+    [("SDL_VIDEODRIVER", "wayland,x11")].into_iter().filter(|(k, v)| get(k).as_deref() == Some(*v)).map(|(k, _)| k).collect()
+}
+
 fn main() {
+    // сеанс, начатый до исправления, ещё несёт эти переменные (niri кладёт их в окружение при входе, а перезапуск шелла на месте
+    // окружение сохраняет): дети шелла (игры из лаунчера и файлов) не должны их получать
+    for k in legacy_env_to_remove(|k| std::env::var(k).ok()) {
+        // SAFETY: первая строка main, потоков ещё нет
+        unsafe { std::env::remove_var(k) };
+    }
     nemo_px::paths::migrate_legacy();
     // sudo спрашивает пароль для установки модулей из первой настройки (wizinst.rs)
     if wizinst::askpass() {
@@ -149,4 +161,16 @@ fn main() {
         return;
     }
     std::process::exit(cmd::run(&args[1..], &me))
+}
+
+#[cfg(test)]
+mod legacy_env_tests {
+    #[test]
+    fn only_our_old_value_is_removed() {
+        let with = |v: &'static str| move |k: &str| (k == "SDL_VIDEODRIVER").then(|| v.to_string());
+        assert_eq!(super::legacy_env_to_remove(with("wayland,x11")), vec!["SDL_VIDEODRIVER"]);
+        assert!(super::legacy_env_to_remove(with("x11")).is_empty(), "a value the user chose stays");
+        assert!(super::legacy_env_to_remove(with("wayland")).is_empty());
+        assert!(super::legacy_env_to_remove(|_| None).is_empty());
+    }
 }

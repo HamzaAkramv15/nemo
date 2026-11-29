@@ -584,6 +584,33 @@ fn report(y: &crate::cmd::Sty, r: Result<String, String>) -> i32 {
 
 #[cfg(test)]
 mod tests {
+    /// переменные сеанса читают ВСЕ программы, и старые тоже: список короткий, у каждой своя причина, а то, что ломает старые
+    /// программы, сюда не попадает (SDL_VIDEODRIVER со списком драйверов клал игры на старом SDL2: «wayland,x11 not available»)
+    #[test]
+    fn environment_variables_are_a_short_audited_list() {
+        let allowed: &[(&str, &str)] = &[
+            ("ELECTRON_OZONE_PLATFORM_HINT", "Electron picks Wayland when it can, ignored by old versions"),
+            ("QT_QPA_PLATFORM", "a fallback list (wayland;xcb) that Qt parses itself"),
+            ("QT_QPA_PLATFORMTHEME", "Qt apps take the palette from qt6ct"),
+            ("QT_WAYLAND_DISABLE_WINDOWDECORATION", "the compositor and the apps draw the frame, not Qt"),
+            ("MOZ_ENABLE_WAYLAND", "Firefox on Wayland (default in new versions, harmless)"),
+            ("GTK_USE_PORTAL", "file dialogs through the portal (nemo-files)"),
+            ("GDK_DEBUG", "portals: GTK uses the portal for dialogs"),
+            ("PLASMA_INTEGRATION_USE_PORTAL", "KDE apps use the portal for dialogs"),
+            ("GDK_BACKEND", "a fallback list (wayland,x11) that GTK parses itself"),
+            ("XDG_CURRENT_DESKTOP", "portals and apps choose their backends by it"),
+            ("XDG_SESSION_TYPE", "apps ask whether the session is Wayland"),
+        ];
+        let forbidden = ["SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY", "LD_PRELOAD", "LD_LIBRARY_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH"];
+        let block = BASE.split("environment {").nth(1).and_then(|r| r.split("\n}").next()).expect("an environment block");
+        let names: Vec<&str> = block.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).filter_map(|l| l.split_whitespace().next()).collect();
+        assert!(names.len() >= allowed.len() - 1, "the block was parsed: {names:?}");
+        for n in &names {
+            assert!(!forbidden.contains(n), "{n} must not be set for the whole session (it breaks old programs); set it per launch");
+            assert!(allowed.iter().any(|(a, _)| a == n), "{n} is not in the audited list: add it with its reason (and think about old programs first)");
+        }
+    }
+
     use super::*;
 
     #[test]

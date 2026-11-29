@@ -197,13 +197,17 @@ layer-rule {
 // (settings → services → notifications in recordings)
 
 // ─── environment ───────────────────────────────────────────────────────────
+// Rule: a variable here is read by EVERY program of the session, old ones included. Only values that every program parses are allowed
+// (a list with a fallback, a flag). SDL_VIDEODRIVER is deliberately NOT set: old SDL2 (Ren'Py 7 games, pygame, many indie titles)
+// reads "wayland,x11" as the name of one driver, finds none and refuses to start ("wayland,x11 not available"); current SDL picks
+// Wayland by itself and falls back to X11. A game that needs a driver gets it per launch (the game layer), not here.
+// The list of allowed names and the reason for each is a test in shell/src/niricfg.rs (environment_variables_are_a_short_audited_list).
 environment {
     // Wayland wherever possible
     ELECTRON_OZONE_PLATFORM_HINT "auto"
     QT_QPA_PLATFORM "wayland;xcb"
     QT_QPA_PLATFORMTHEME "qt6ct"
     QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
-    SDL_VIDEODRIVER "wayland,x11"
     MOZ_ENABLE_WAYLAND "1"
     // file dialogs through the portal → nemo-files (GTK 3/4, Firefox, KDE platform theme)
     GTK_USE_PORTAL "1"

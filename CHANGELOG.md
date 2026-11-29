@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Old games start again**: the session no longer sets `SDL_VIDEODRIVER=wayland,x11` (old SDL2, as in Ren'Py 7 games, reads it as one driver name and refuses to start: "wayland,x11 not available"; current SDL picks Wayland by itself). A session started before this fix is cleaned by the shell at start, so games launched from the launcher or the file manager work without logging out; programs started directly by niri (key bindings) lose the variable at the next login. The session environment is now a short audited list with a test.
 - **Volume bar and OSD in every language**: `pactl subscribe` is now read in English whatever the system language (in German it said "Ereignis … auf Ziel" and the bar never updated); a line it does not understand makes one re-query instead of silence.
 - **Notification buttons wrap**: several or long action buttons go into as many rows as needed and stay inside the card; one label wider than the card is cut with an ellipsis.
 - **Update check** no longer breaks when a non-release tag (the install counter `installs`) moves on the server: only the main branch and the release tags `v*` are fetched, release tags still without force (a rewritten release is refused and named), and fetch errors now say what happened (network, access, rewritten release) instead of "git failed".
