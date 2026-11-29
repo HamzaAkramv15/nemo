@@ -22,7 +22,12 @@ rel="$ROOT/shell/target/release"
 for bin in nemo-shell nemo-agents; do
   [[ -f $rel/$bin ]] || continue
   kb=$(($(stat -c %s "$rel/$bin") / 1024)); max="$(lim "size_$bin")"
-  if ((kb <= max)); then ok "$bin $((kb / 1024)).$((kb % 1024 * 10 / 1024)) MB (limit $((max / 1024)) MB)"; else bad "$bin is $kb KB, the limit is $max KB"; fi
+  # both in the same unit (MiB with one decimal) and the headroom: "14 MB (limit 14 MB)" used to hide 7 % of room (docs/adr/0001-binary-size-budget.md)
+  if ((kb <= max)); then
+    room=$(((max - kb) * 100 / max))
+    ok "$bin $((kb / 1024)).$((kb % 1024 * 10 / 1024)) MiB (limit $((max / 1024)).$((max % 1024 * 10 / 1024)) MiB, headroom $room %)"
+    ((room >= 5)) || note "$bin has less than 5 % headroom: reclaim size or move the limit with a reason (docs/adr/0001-binary-size-budget.md)"
+  else bad "$bin is $kb KB, the limit is $max KB"; fi
 done
 
 # context switches of every thread of a process (the main thread's own counters, which /proc/PID/status shows, miss the workers)
