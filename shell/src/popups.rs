@@ -86,6 +86,8 @@ pub fn size(kind: &str, st: &State) -> (i32, i32) {
         // погода: шапка, сейчас, пять дней, строка о свежести; без города — подсказка
         "weather" => match crate::weather::ready(st) {
             Some(w) => (360, 44 + 36 + 70 + if w.days.is_empty() { 0 } else { 76 } + 4),
+            // без города: значок, строка и кнопка «выбрать город»; ошибка запроса — две строки, как раньше
+            None if crate::weather::key(&st.set).is_empty() => (340, 44 + 36 + 110),
             None => (340, 44 + 36 + 40),
         },
         "profile" => (340, 44 + if st.sys.bat.is_some() { 40 } else { 0 } + if st.prof.present { 36 * 3 + if st.prof.degraded.is_empty() { 0 } else { 26 } } else { 60 } + 30),
@@ -133,8 +135,15 @@ fn weather(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let mut y = head(ui, b, "cloud", "погода", "");
     let Some(w) = crate::weather::ready(st) else {
-        // города нет, ответа ещё нет или ошибка
-        let msg = crate::weather::status(st, "город — в настройках → службы → сеть");
+        if crate::weather::key(&st.set).is_empty() {
+            // города ещё нет: не путь по настройкам, а кнопка, которая открывает нужную страницу
+            ui.cv.icon("cloud", b.x + b.w / 2 - 14, y + 12, 4, t.text_faint);
+            ui.text_center(PX, R::new(b.x, y + 52, b.w, 20), "города ещё нет", t.text_dim);
+            ui.button(R::new(b.x + b.w / 2 - 80, y + 78, 160, 26), "выбрать город", "gear", Tone::Plain, false, true, Act::OpenTab("agents"));
+            return;
+        }
+        // ответа ещё нет или ошибка
+        let msg = crate::weather::status(st, "");
         ui.wrap(PX, R::new(b.x, y, b.w, 40), &msg, if st.weather.err.is_empty() { t.text_dim } else { t.ember }, 2);
         return;
     };

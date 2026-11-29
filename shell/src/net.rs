@@ -154,7 +154,29 @@ pub fn refresh_wifi(tx: Sender<Msg>) {
 }
 
 /// короткая причина из stderr nmcli (последняя строка без «Error:»)
+/// частые ответы NetworkManager словами (русский текст — ключ перевода): что случилось, а не сырая строка
+pub(crate) fn nm_reason(raw: &str) -> Option<&'static str> {
+    let l = raw.to_lowercase();
+    let any = |ks: &[&str]| ks.iter().any(|k| l.contains(k));
+    Some(if any(&["no network with ssid", "could not be found", "network not found"]) {
+        "сеть не найдена: она вне зоны действия или скрыта"
+    } else if any(&["timeout expired", "timed out", "activation took too long"]) {
+        "сеть не ответила вовремя: попробуй ещё раз или подойди ближе"
+    } else if any(&["ip configuration could not be reserved", "ip-config", "dhcp"]) {
+        "сеть не выдала адрес: проверь роутер или попробуй позже"
+    } else if any(&["wi-fi is disabled", "wireless is disabled", "rfkill", "radio is off", "wifi is disabled"]) {
+        "Wi-Fi выключен: включи его выключателем выше"
+    } else if any(&["unmanaged", "not managed"]) {
+        "этим устройством занимается другая программа, а не NetworkManager"
+    } else {
+        return None;
+    })
+}
+
 fn nm_err(e: &str) -> String {
+    if let Some(k) = nm_reason(e) {
+        return crate::i18n::tr(k).to_string();
+    }
     let l = e.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("не вышло");
     let l = l.trim().trim_start_matches("Error:").trim();
     let l = l.rsplit_once("failed: ").map(|(_, r)| r).unwrap_or(l);
@@ -569,5 +591,18 @@ mod bt_tests {
     fn bluez_errors_become_plain_words() {
         assert_eq!(super::bt_reason("AuthenticationFailed"), Some("не удалось сопрячь: проверь код"));
         assert!(super::bt_reason("SomethingNew").is_none());
+    }
+}
+
+#[cfg(test)]
+mod nm_reason_tests {
+    #[test]
+    fn common_network_manager_answers_become_plain_words() {
+        use super::nm_reason;
+        assert!(nm_reason("Error: No network with SSID 'cafe' found.").unwrap().contains("не найдена")); // i18n-ok
+        assert!(nm_reason("Error: Timeout expired (90 seconds)").unwrap().contains("вовремя")); // i18n-ok
+        assert!(nm_reason("Error: Connection activation failed: IP configuration could not be reserved (no available address, timeout, etc.)").unwrap().contains("адрес")); // i18n-ok
+        assert!(nm_reason("Error: Wi-Fi is disabled").unwrap().contains("выключен")); // i18n-ok
+        assert!(nm_reason("something new and odd").is_none());
     }
 }

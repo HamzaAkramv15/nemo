@@ -125,7 +125,8 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
 fn weather(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     let t = ui.t;
     let Some(wt) = crate::weather::ready(st) else {
-        let msg = crate::weather::status(st, "погода: город — в настройках → службы → сеть");
+        // на столе только нейтральная строка: инструкции для настройки на рабочем столе не место
+        let msg = crate::weather::status(st, "города ещё нет");
         ui.cv.icon("cloud", r.x, r.y + 2, 2, t.text_faint);
         ui.wrap(PX, R::new(r.x + 22, r.y, r.w - 22, r.h), &msg, t.text_faint, 3);
         return;

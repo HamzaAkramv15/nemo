@@ -58,6 +58,15 @@ pub fn next_choice(c: &Control) -> &'static str {
     c.choices[i]
 }
 
+/// что случилось с записью предела, словами: что, почему и что делать. Коды pkexec: 126 — окно пароля закрыли, 127 — права не получены
+pub(crate) fn charge_error(code: Option<i32>) -> String {
+    match code {
+        Some(126) => crate::tf!("Предел заряда не изменён: окно пароля закрыли. Нажми ещё раз и введи пароль.", "The charge limit was not changed: the password window was closed. Press again and enter your password.", "O limite de carga não foi alterado: a janela de senha foi fechada. Clique de novo e digite a senha."),
+        Some(127) => crate::tf!("Предел заряда не изменён: права не получены (неверный пароль или запрет). Попробуй ещё раз; без прав предел не записать.", "The charge limit was not changed: permission was not granted (wrong password or denied). Try again; it cannot be written without permission.", "O limite de carga não foi alterado: a permissão não foi concedida (senha errada ou negada). Tente de novo; sem permissão não é possível gravar."),
+        other => crate::tf!("Предел заряда не изменён: запись не удалась (код {}). Проверь, что батарея поддерживает предел и что установлен pkexec.", "The charge limit was not changed: writing failed (code {}). Check that the battery supports a limit and that pkexec is installed.", "O limite de carga não foi alterado: a gravação falhou (código {}). Verifique se a bateria aceita limite e se o pkexec está instalado.", other.map(|c| c.to_string()).unwrap_or_else(|| "?".into())),
+    }
+}
+
 /// записать предел во все батареи через pkexec tee; Err — что показать пользователю. Значение — только из CHARGE_CHOICES, путь — из списка выше:
 /// ничего введённого руками в команду не попадает
 pub fn set_charge_limit(root: &Path, value: &str) -> Result<(), String> {
@@ -77,7 +86,7 @@ pub fn set_charge_limit(root: &Path, value: &str) -> Result<(), String> {
         }
         let st = child.wait().map_err(|e| e.to_string())?;
         if !st.success() {
-            return Err(format!("{} ({})", crate::i18n::tr("не удалось записать предел заряда"), st));
+            return Err(charge_error(st.code()));
         }
     }
     Ok(())
@@ -86,6 +95,17 @@ pub fn set_charge_limit(root: &Path, value: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_limit_write_says_what_to_do() {
+        // язык в тестах не задан: проверяем, что тексты разные и без сырого «exit status»
+        let (closed, denied, other) = (charge_error(Some(126)), charge_error(Some(127)), charge_error(Some(1)));
+        assert!(closed != denied && denied != other);
+        for t in [&closed, &denied, &other] {
+            assert!(!t.contains("exit status") && !t.contains("ExitStatus"), "{t}");
+        }
+        assert!(charge_error(None).contains('?'));
+    }
 
     fn fake(limit: &str) -> tempdir::Dir {
         let d = tempdir::Dir::new();

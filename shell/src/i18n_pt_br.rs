@@ -1,6 +1,13 @@
 // Brazilian Portuguese. Keys are the English reference labels.
 #[rustfmt::skip]
 const PT_BR: &[(&str, &str)] = &[
+    ("network not found: it is out of range or hidden", "rede não encontrada: fora de alcance ou oculta"),
+    ("the network did not answer in time: try again or move closer", "a rede não respondeu a tempo: tente de novo ou chegue mais perto"),
+    ("the network gave no address: check the router or try later", "a rede não deu endereço: verifique o roteador ou tente depois"),
+    ("Wi-Fi is off: turn it on with the switch above", "Wi-Fi desligado: ligue no interruptor acima"),
+    ("another program manages this device, not NetworkManager", "outro programa gerencia este dispositivo, não o NetworkManager"),
+    ("no city yet", "ainda sem cidade"),
+    ("choose city", "escolher cidade"),
     ("the release {} was changed on the server after it was received here: not accepting it (a rewritten release can be an attack); details: nemo update log", "a versão {} foi alterada no servidor depois de recebida aqui: não aceito (uma versão reescrita pode ser um ataque); detalhes: nemo update log"),
     ("nothing like that in the clipboard", "nada disso na área de transferência"),
     ("copy something and it shows up here; Ctrl+P pins it", "copie algo e aparece aqui; Ctrl+P fixa"),
