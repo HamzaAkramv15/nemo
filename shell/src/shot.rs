@@ -81,6 +81,7 @@ const TARGETS: &[&str] = &[
     "launcher:all",
     "reply",
     "clipboard",
+    "clipboard:search",
     "power",
     "popup:cal",
     "popup:cal-groups",
@@ -684,7 +685,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if kind == "clipboard" {
                 // свой буфер, не владельца: текст, картинка с миниатюрой и картинка, что ещё декодируется
                 st.launcher.pins = vec![];
-                st.launcher.clip_lines = ["12\thttps://github.com/Trendorin/yami", "11\t[[ binary data 812 KiB png 1920x1080 ]]", "10\tcargo build --release", "9\t[[ binary data 40 KiB jpeg 640x480 ]]", "8\tniri msg focused-window"].map(String::from).to_vec();
+                st.launcher.clip_lines = ["13\t/home/user/Projects/nemo/README.md", "12\thttps://github.com/Trendorin/yami", "11\t[[ binary data 812 KiB png 1920x1080 ]]", "10\tcargo build --release", "9\t[[ binary data 40 KiB jpeg 640x480 ]]", "8\tniri msg focused-window"].map(String::from).to_vec();
                 let px = (0..48 * 24).map(|i| { let (x, y) = (i % 48, i / 48); 0xff000000 | ((x * 5) as u32) << 16 | ((y * 8) as u32) << 8 | 0x60 }).collect();
                 st.launcher.thumbs.insert("11".into(), Some(crate::gfx::Img { w: 48, h: 24, px }));
                 st.launcher.refresh(&st.apps, &st.niri.wins);
@@ -698,6 +699,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 "emoji" => ":fish",
                 "setting" => "?caffeine",
                 "all" => "firefox",
+                "search" => "cargo rel",
                 _ => "",
             };
             if !q.is_empty() {

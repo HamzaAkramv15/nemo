@@ -512,7 +512,8 @@ def case_island(e):
     if e.cfg().get("island") is False:
         e.check(False, "the island is off in the test settings")
         return
-    notify("Mail", "First message", "short")
+    # the first message lives long enough for a loaded machine to send the second one while it is still shown
+    notify("Mail", "First message", "short", t=6000)
     a = sample(e, 0.7)
     e.check(len(a) > 3, f"the pill is drawn after a notification ({len(a)} samples)")
     if len(a) > 3:
@@ -524,7 +525,7 @@ def case_island(e):
         first_id, first_cur = a[-1][1], a[-1][3]
         # a second notification replaces the first: the pill must flow from the old width, not snap back to 45 %
         notify("Chat", "Second message", "another one")
-        b = sample(e, 0.5)
+        b = sample(e, 1.2)
         newer = [x for x in b if x[1] != first_id]
         if newer:
             e.check(newer[0][3] >= first_cur * 0.85, f"replacing: the new pill starts at {newer[0][3]} px from the old {first_cur} px (not 45 %)")

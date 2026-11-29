@@ -253,6 +253,11 @@ pub(crate) fn save_json<T: Serialize>(p: &Path, v: &T) {
 /// git без вопросов: приватный репозиторий без ключей — ошибка сразу, а не ожидание пароля;
 /// медленная сеть обрывается (20 с меньше 1 КБ/с)
 pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    git_run(dir, args).map_err(|full| full.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("git failed").trim().to_string())
+}
+
+/// то же, но при ошибке отдаёт весь stderr (из последней строки git не всегда понятно, что случилось)
+pub(crate) fn git_run(dir: &Path, args: &[&str]) -> Result<String, String> {
     let o = Command::new("git")
         .arg("-C")
         .arg(dir)
@@ -266,20 +271,45 @@ pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     if o.status.success() {
         Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
     } else {
-        Err(String::from_utf8_lossy(&o.stderr).lines().rfind(|l| !l.trim().is_empty()).unwrap_or("git failed").trim().to_string())
+        let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+        Err(if err.is_empty() { "git failed".to_string() } else { err })
     }
 }
 
 /// понятная причина вместо последней строки git
 pub(crate) fn explain(e: String) -> String {
     let l = e.to_lowercase();
-    if l.contains("could not read username") || l.contains("authentication") || l.contains("repository not found") || l.contains("403") {
+    if l.contains("could not read username") || l.contains("authentication") || l.contains("repository not found") || (l.contains("repository") && l.contains("not found")) || l.contains("403") {
         crate::tf!("нет доступа к репозиторию (приватный? gh auth login)", "no access to the repository (private? gh auth login)", "sem acesso ao repositório (privado? gh auth login)")
     } else if l.contains("could not resolve host") || l.contains("timed out") || l.contains("unable to access") || l.contains("operation too slow") {
         crate::tf!("нет сети или сервер недоступен", "no network or the server is unreachable", "sem rede ou servidor inacessível")
     } else {
         e
     }
+}
+
+/// причина отказа `git fetch` тегов: переписанный на сервере выпуск (это может быть подмена) отличается от сети и доступа
+pub(crate) fn explain_fetch(stderr: &str) -> String {
+    if let Some(l) = stderr.lines().find(|l| l.contains("[rejected]") || l.contains("would clobber existing tag")) {
+        // " ! [rejected]        v3.2.0     -> v3.2.0  (would clobber existing tag)"
+        let name = l.split_whitespace().skip_while(|w| *w != "[rejected]").nth(1).unwrap_or("?");
+        return crate::tf!(
+            "выпуск {} изменили на сервере после того, как он был получен: не принимаю (переписанный выпуск может быть подменой); подробности: nemo update log",
+            "the release {} was changed on the server after it was received here: not accepting it (a rewritten release can be an attack); details: nemo update log",
+            "a versão {} foi alterada no servidor depois de recebida aqui: não aceito (uma versão reescrita pode ser um ataque); detalhes: nemo update log",
+            name
+        );
+    }
+    explain(stderr.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("git failed").trim().to_string())
+}
+
+/// получить главную ветку и теги выпусков `v*`, и только их: чужой тег (счётчик установок `installs`, любой, что сдвинули на
+/// сервере) ничего не ломает. Теги выпусков берутся БЕЗ принуждения, как и раньше: переписанный на сервере выпуск не заменит
+/// уже виденный, а скажет об этом отдельной ошибкой
+pub(crate) fn fetch_release_refs(dir: &Path) -> Result<(), String> {
+    git_run(dir, &["fetch", "--no-tags", "--prune", "origin", "+refs/heads/main:refs/remotes/origin/main"]).map_err(|e| explain_fetch(&e))?;
+    git_run(dir, &["fetch", "--no-tags", "origin", "refs/tags/v*:refs/tags/v*"]).map_err(|e| explain_fetch(&e))?;
+    Ok(())
 }
 
 /// свой клон: нет — клонируем (история без файлов, они придут при переходе на версию)
@@ -298,7 +328,7 @@ pub(crate) fn ensure_clone(set: &Settings, st: &Stamp) -> Result<PathBuf, String
         }
         // установщик клонировал с --depth 1: для сравнения версий нужна история
         if git(&dir, &["rev-parse", "--is-shallow-repository"]).map(|s| s == "true").unwrap_or(false) {
-            git(&dir, &["fetch", "-q", "--unshallow", "--filter=blob:none", "origin"]).map_err(explain)?;
+            git(&dir, &["fetch", "-q", "--no-tags", "--unshallow", "--filter=blob:none", "origin"]).map_err(explain)?;
         }
     }
     Ok(dir)
@@ -364,8 +394,8 @@ pub(crate) fn check_into(set: &Settings, i: &mut Info) -> Result<(), String> {
     require_enabled()?;
     let st = installed();
     let dir = ensure_clone(set, &st)?;
-    // теги без --force: тег, переписанный на сервере, не заменит уже виденный
-    git(&dir, &["fetch", "-q", "--tags", "--prune", "origin", "+refs/heads/main:refs/remotes/origin/main"]).map_err(explain)?;
+    // только main и теги выпусков; теги без --force: переписанный на сервере выпуск не заменит уже виденный
+    fetch_release_refs(&dir)?;
     let main = set.update_channel == "main";
     let reference = if main {
         "origin/main".to_string()
@@ -828,6 +858,64 @@ mod tests {
         std::fs::rename(d.join("away"), &up).unwrap();
         assert!(checkout(&cl, &target).is_ok() && cl.join("new").exists() && !cl.join("gone").exists() && clean());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// проверка обновлений: чужой тег, сдвинутый на сервере (счётчик установок), не ломает её; переписанный выпуск не принимается
+    /// и называется по имени; ветка и новые выпуски приходят
+    #[test]
+    fn a_moved_foreign_tag_does_not_break_the_check_but_a_moved_release_does() {
+        use super::{fetch_release_refs, git};
+        let d = nemo_px::paths::private_tmp("nemo-fetch").unwrap();
+        let (up, cl) = (d.join("up"), d.join("cl"));
+        std::fs::create_dir_all(&up).unwrap();
+        let commit = |m: &str| git(&up, &["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", m]).unwrap();
+        let tag = |t: &str, force: bool| {
+            let mut a = vec!["-c", "user.name=t", "-c", "user.email=t@t", "-c", "tag.gpgsign=false", "tag"];
+            if force {
+                a.push("-f");
+            }
+            a.extend(["-a", "-m", "t", t]);
+            git(&up, &a).unwrap()
+        };
+        git(&up, &["init", "-q", "-b", "main"]).unwrap();
+        commit("1");
+        tag("v1.0.0", false);
+        tag("installs", false);
+        git(&d, &["clone", "-q", &format!("file://{}", up.display()), "cl"]).unwrap();
+        // нашему клону чужой тег `installs` уже известен (так клон выглядел у пользователя)
+        assert!(git(&cl, &["rev-parse", "-q", "--verify", "refs/tags/installs"]).is_ok());
+        // сервер сдвинул `installs` и выпустил v1.1.0
+        commit("2");
+        tag("installs", true);
+        tag("v1.1.0", false);
+        assert!(git(&cl, &["fetch", "-q", "--tags", "origin"]).is_err(), "the old command fails on a moved tag: that is the bug");
+        assert!(fetch_release_refs(&cl).is_ok());
+        assert!(git(&cl, &["rev-parse", "-q", "--verify", "refs/tags/v1.1.0"]).is_ok());
+        assert_eq!(git(&cl, &["rev-parse", "origin/main"]).unwrap(), git(&up, &["rev-parse", "HEAD"]).unwrap());
+        // сервер переписал выпуск v1.0.0: не принимаем, называем тег
+        commit("3");
+        tag("v1.0.0", true);
+        let e = fetch_release_refs(&cl).unwrap_err();
+        assert!(e.contains("v1.0.0"), "{e}");
+        assert!(git(&cl, &["rev-parse", "v1.0.0^{commit}"]).unwrap() != git(&up, &["rev-parse", "v1.0.0^{commit}"]).unwrap(), "the seen release stays as it was");
+        // нет сервера: сообщение про сеть, не «git failed»
+        std::fs::rename(&up, d.join("away")).unwrap();
+        let e = fetch_release_refs(&cl).unwrap_err();
+        assert!(e != "git failed" && !e.is_empty(), "{e}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn fetch_errors_are_told_in_plain_words() {
+        use super::explain_fetch;
+        let moved = "From https://github.com/x/y\n ! [rejected]        v3.2.0     -> v3.2.0  (would clobber existing tag)\n";
+        assert!(explain_fetch(moved).contains("v3.2.0"));
+        // сообщения переведены: проверяем, что вместо сырой строки git пришла понятная
+        let net = explain_fetch("fatal: unable to access 'https://x/': Could not resolve host: x");
+        assert!(!net.contains("fatal") && !net.contains("resolve"), "{net}");
+        let gone = explain_fetch("remote: Repository not found.\nfatal: repository 'https://x/' not found");
+        assert!(!gone.contains("fatal") && !gone.contains("remote:"), "{gone}");
+        assert_eq!(explain_fetch(""), "git failed");
     }
 
     #[test]

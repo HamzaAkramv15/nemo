@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Update check** no longer breaks when a non-release tag (the install counter `installs`) moves on the server: only the main branch and the release tags `v*` are fetched, release tags still without force (a rewritten release is refused and named), and fetch errors now say what happened (network, access, rewritten release) instead of "git failed".
 - **Settings search, second pass**: just start typing in the settings window and it searches (no click first); the results list **scrolls on its own** with the wheel or two fingers (the page behind it keeps its place, and scrolling the page never moves the results), and the arrow keys carry the list with the selection.
 - **Settings search**, redone: results are rows with the page's icon, the matched letters marked, a "group › page" line, a count, a highlighted selected row (arrow keys move it, Enter opens it), a clear button in the field, and a proper "nothing found" page; "reset page" is hidden while searching.
 - **Phone tab** in settings → devices (KDE Connect): the paired devices with their state, "ring the phone" and pairing; it only wraps the `kdeconnect-cli` you install yourself. The **Nemo Monitor** window is translucent with the style's glass (and blurred by the compositor when blur is on) and follows colour, light or dark and corners live.

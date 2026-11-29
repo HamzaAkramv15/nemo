@@ -121,7 +121,7 @@ pub fn install_tag(set: &Settings, want: &str, force: bool) -> Result<String, St
     progress(&crate::tf!("ищу {}", "looking for {}", "procurando {}", tag));
     let st = installed();
     let dir = ensure_clone(set, &st)?;
-    git(&dir, &["fetch", "-q", "--tags", "origin"]).map_err(explain)?;
+    fetch_release_refs(&dir)?;
     let Ok(target) = git(&dir, &["rev-parse", "-q", "--verify", &format!("refs/tags/{tag}^{{commit}}")]) else {
         return Err(crate::tf!("нет такой версии: {}", "no such version: {}", "versão inexistente: {}", tag));
     };

@@ -1,6 +1,13 @@
 // Brazilian Portuguese. Keys are the English reference labels.
 #[rustfmt::skip]
 const PT_BR: &[(&str, &str)] = &[
+    ("the release {} was changed on the server after it was received here: not accepting it (a rewritten release can be an attack); details: nemo update log", "a versão {} foi alterada no servidor depois de recebida aqui: não aceito (uma versão reescrita pode ser um ataque); detalhes: nemo update log"),
+    ("nothing like that in the clipboard", "nada disso na área de transferência"),
+    ("copy something and it shows up here; Ctrl+P pins it", "copie algo e aparece aqui; Ctrl+P fixa"),
+    ("try another word, or Esc to clear the query", "tente outra palavra, ou Esc para limpar a busca"),
+    ("link", "link"),
+    ("path", "caminho"),
+    ("email", "e-mail"),
     ("phone", "telefone"),
     ("Your phone through KDE Connect: notifications, clipboard, files. Here: the devices and finding the phone.", "Celular pelo KDE Connect: notificações, área de transferência, arquivos. Aqui: os dispositivos e achar o celular."),
     ("not checked yet", "ainda não verificado"),

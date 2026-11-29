@@ -21,7 +21,7 @@ pub struct Entry {
 include!("setindex_data.rs");
 
 /// слова запроса: по нижнему регистру, без пустых
-fn words(q: &str) -> Vec<String> {
+pub fn words(q: &str) -> Vec<String> {
     q.to_lowercase().split_whitespace().map(str::to_string).collect()
 }
 

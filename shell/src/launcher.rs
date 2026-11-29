@@ -276,18 +276,19 @@ impl LState {
         }
         if self.clip {
             for p in &self.pins {
-                if q.is_empty() || p.name.to_lowercase().contains(&q) {
+                if all_words(&p.name, &q) {
                     out.push(Item { kind: Kind::Pin(p.id.clone()), name: p.name.clone(), sub: if p.image { "картинка".into() } else { String::new() }, icon: "pin".into() });
                 }
             }
             let same = |n: &str| self.pins.iter().any(|p| p.name == n || (n.chars().count() > 40 && p.name.starts_with(&n.chars().take(40).collect::<String>())));
             for l in &self.clip_lines {
                 let name = l.split_once('\t').map(|x| x.1).unwrap_or(l).split_whitespace().collect::<Vec<_>>().join(" ");
-                if (!q.is_empty() && !name.to_lowercase().contains(&q)) || same(&name) {
+                if !all_words(&name, &q) || same(&name) {
                     continue;
                 }
                 let img = is_binary(&name);
-                out.push(Item { kind: Kind::Clip(l.clone()), name, sub: if img { "картинка".into() } else { String::new() }, icon: String::new() });
+                let sub = if img { "картинка".to_string() } else { clip_tag(&name) };
+                out.push(Item { kind: Kind::Clip(l.clone()), name, sub, icon: String::new() });
                 if out.len() > 120 {
                     break;
                 }
@@ -892,6 +893,14 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let field = R::new(fx, head.bottom() + 13, fr.w - 28, 32);
     ui.field(field, &l.field, if l.clip { "ищи в буфере… Enter — скопировать" } else { "напиши… Enter — запустить" }, true, false, Act::Block);
 
+    // what to mark in the rows: the typed words without the mode letter; none for = and > (a sum or a command is not searched in the list)
+    let typed = l.field.text.trim();
+    let mark_q = match typed.chars().next() {
+        Some('=') | Some('>') => String::new(),
+        Some('?') | Some('/') | Some(':') if !l.clip => typed[1..].trim().to_string(),
+        _ => typed.to_string(),
+    };
+
     // список
     let list = R::new(fx, field.bottom() + 8, fr.w - 28, fr.h - field.bottom() - 8 - 34);
     let rows = (list.h / ROW).max(1) as usize;
@@ -946,6 +955,15 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let raw = !matches!(it.kind, Kind::Sys(_)) && !matches!(&it.kind, Kind::Act(i) if l.acts.get(*i).is_some_and(|a| a.builtin));
         let nw = if raw { ui.f.width(PX, name) } else { ui.w(PX, name) }.min(maxw);
         let nc = if cur { t.text_hi } else { t.text };
+        // the letters of the query are marked in the name (not for calculator and command lines)
+        let shown: String = if raw { name.to_string() } else { crate::i18n::tr(name).to_string() };
+        for (a, z) in crate::setindex::spans(&shown, &mark_q) {
+            let x0 = x + if raw { ui.f.width(PX, &shown[..a]) } else { ui.w(PX, &shown[..a]) };
+            let wd = if raw { ui.f.width(PX, &shown[a..z]) } else { ui.w(PX, &shown[a..z]) };
+            if x0 + wd <= x + nw {
+                ui.cv.fill(R::new(x0, r.y + 5, wd, r.h - 12), t.red.alpha(if cur { 0.45 } else { 0.30 }));
+            }
+        }
         if raw {
             ui.cv.text_in(ui.f, PX, R::new(x, r.y, nw, r.h - 2), name, nc);
         } else {
@@ -971,7 +989,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     ui.cv.pop_clip();
     if l.items.is_empty() {
         let q = l.field.text.trim();
-        let msg = if l.clip {
+        let msg = if l.clip && !q.is_empty() {
+            "в буфере такого нет"
+        } else if l.clip {
             "буфер пуст"
         } else if q.starts_with('/') && q.len() > 1 && l.files.0 != q[1..].trim().to_lowercase() {
             "ищу файлы…"
@@ -983,11 +1003,42 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             "ничего не нашлось"
         };
         ui.text_center(PX, R::new(list.x, list.y + 20, list.w, 20), msg, t.text_faint);
+        // one more line that says what to do
+        let help = if l.clip && q.is_empty() { Some("скопируй что-нибудь — оно появится здесь; Ctrl+P закрепляет") } else if l.clip { Some("попробуй другое слово или Esc, чтобы стереть запрос") } else { None };
+        if let Some(h) = help {
+            ui.text_center(PX, R::new(list.x, list.y + 46, list.w, 20), h, t.text_faint);
+        }
     }
 
     // строка подсказок внизу
     let hint = if l.clip { "Enter — скопировать · Ctrl+P — закрепить · Del — удалить · Tab — программы" } else { "Enter — запуск · Ctrl+Enter — папка · = > / ? : — режимы · Tab — буфер" };
     ui.text_in(PX, R::new(fx, fr.h - 30, fr.w - 28, 20), hint, t.text_faint);
+}
+
+/// every word of the query is somewhere in the text (any order, any case); an empty query matches all
+pub(crate) fn all_words(text: &str, q: &str) -> bool {
+    let t = text.to_lowercase();
+    q.split_whitespace().all(|w| t.contains(&w.to_lowercase()))
+}
+
+/// what a clipboard text is, in one word, and how long when it is long (the Russian text is the translation key)
+pub(crate) fn clip_tag(text: &str) -> String {
+    let t = text.trim();
+    let n = t.chars().count();
+    let kind = if t.starts_with("http://") || t.starts_with("https://") || t.starts_with("www.") {
+        Some("ссылка")
+    } else if (t.starts_with('/') || t.starts_with("~/")) && !t.contains(' ') && n > 2 {
+        Some("путь")
+    } else if t.contains('@') && !t.contains(' ') && t.split('@').nth(1).is_some_and(|d| d.contains('.')) {
+        Some("почта")
+    } else {
+        None
+    };
+    match (kind, n > 90) {
+        (Some(k), _) => crate::i18n::tr(k).to_string(),
+        (None, true) => crate::tf!("{} знаков", "{} chars", "{} caracteres", n),
+        (None, false) => String::new(),
+    }
 }
 
 fn now_secs() -> u64 {
