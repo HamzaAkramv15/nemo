@@ -18,6 +18,10 @@ pub struct Probe {
     pub gamemode: bool,
     pub ppd: bool,
     pub mangohud: bool,
+    /// видеокарты по sysfs и выключена ли дискретная прошивкой (gpu.rs)
+    pub gpu: crate::gpu::Report,
+    /// есть asusctl: тогда в подсказке точная команда
+    pub asusctl: bool,
 }
 
 pub fn probe() -> Probe {
@@ -34,6 +38,8 @@ pub fn probe() -> Probe {
         gamemode: which("gamemoded"),
         ppd: which("powerprofilesctl") || which("tuned-adm"),
         mangohud: which("mangohud"),
+        gpu: crate::gpu::scan(Path::new("/")),
+        asusctl: which("asusctl"),
     }
 }
 
@@ -121,6 +127,24 @@ pub fn doctor(y: &Sty) -> i32 {
     let set = crate::config::Settings::load();
     y.section(&crate::tf!("игры: что есть в системе", "games: what this system has", "jogos: o que este sistema tem"));
     let mark = |ok: bool| if ok { y.ok("✓") } else { y.warn("·") };
+    // видеокарты: шина → драйвер → Vulkan, и что из этого не так
+    println!("   {}", y.dim(&crate::tf!("видеокарты:", "graphics:", "placas de vídeo:")));
+    for g in &p.gpu.gpus {
+        println!("   {} {:<24}{}", mark(g.driver.is_some()), g.pci, y.dim(&format!("{} · {}", g.vendor, g.driver.clone().unwrap_or_else(|| crate::tf!("драйвер не загружен", "no driver loaded", "sem driver")))));
+    }
+    if p.gpu.asus_dgpu_disabled == Some(true) {
+        println!("   {} {:<24}{}", y.warn("·"), "asus dgpu_disable", y.dim(&crate::tf!("1: дискретная карта выключена прошивкой", "1: the dedicated card is switched off by the firmware", "1: a placa dedicada está desligada pelo firmware")));
+    }
+    let vk = if crate::doctor::which("vulkaninfo") { std::process::Command::new("vulkaninfo").arg("--summary").output().ok().map(|o| crate::gpu::vulkan_devices(&String::from_utf8_lossy(&o.stdout))) } else { None };
+    match &vk {
+        Some(v) => println!("   {} {:<24}{}", mark(!v.is_empty()), "Vulkan", y.dim(&v.join(" · "))),
+        None => println!("   {} {:<24}{}", y.warn("·"), "Vulkan", y.dim(&crate::tf!("vulkaninfo не установлен: проверить нельзя", "vulkaninfo is not installed: cannot check", "vulkaninfo não instalado: não dá para verificar"))),
+    }
+    let gv = crate::gpu::verdict(&p.gpu, vk.as_deref());
+    match crate::gpu::message(&gv, p.asusctl) {
+        Some((_, text)) => println!("   {} {}\n", y.warn("!"), text),
+        None => println!(),
+    }
     let mut missing: Vec<&str> = vec![];
     let row = |ok: bool, name: &str, note: String| println!("   {} {:<24}{}", mark(ok), name, y.dim(&note));
     row(p.ntsync, "ntsync", if p.ntsync {

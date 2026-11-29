@@ -151,8 +151,13 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let p = &st.game_probe;
     let half = (b.w - 20) / 2;
     let (l, r) = (b.x, b.x + half + 20);
+    let mut y = b.y;
+    // видеокарта: если дискретная выключена прошивкой или без драйвера — сказать, пока человек не искал причину в играх
+    if let Some((_, text)) = crate::gpu::message(&crate::gpu::verdict(&p.gpu, None), p.asusctl) {
+        y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 80), &text, t.warn, 4) + 12;
+    }
     // окна игр: как их открывает niri
-    let mut y = title(ui, b.x, b.y, b.w, "игровые окна");
+    y = title(ui, b.x, y, b.w, "игровые окна");
     ui.toggle(R::new(l, y, half, 40), "сразу на весь экран", "Steam, gamescope и свои ниже", s.game_fullscreen, Act::SBool("game_fullscreen"));
     ui.toggle(R::new(r, y, half, 40), "VRR в играх", "экраны → VRR «в играх»", s.game_vrr, Act::SBool("game_vrr"));
     y += 46;

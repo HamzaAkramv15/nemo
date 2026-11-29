@@ -45,6 +45,7 @@ mod doctor;
 mod dock;
 mod fonttab;
 mod gameboost;
+mod gpu;
 mod games;
 mod i18n;
 mod config;

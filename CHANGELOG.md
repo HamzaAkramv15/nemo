@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Graphics truth** (settings → games, `nemo doctor games`): the dedicated graphics card is checked step by step (PCI → driver → Vulkan) and a switched-off card is named: on an ASUS laptop in Eco mode the page says that the firmware has switched it off, that games run on the integrated GPU, and gives the exact command (`asusctl armoury set dgpu_disable 0`) and the battery cost; a card without a driver or missing from Vulkan is named too. Nothing is switched without you.
 - **Old games start again**: the session no longer sets `SDL_VIDEODRIVER=wayland,x11` (old SDL2, as in Ren'Py 7 games, reads it as one driver name and refuses to start: "wayland,x11 not available"; current SDL picks Wayland by itself). A session started before this fix is cleaned by the shell at start, so games launched from the launcher or the file manager work without logging out; programs started directly by niri (key bindings) lose the variable at the next login. The session environment is now a short audited list with a test.
 - **Volume bar and OSD in every language**: `pactl subscribe` is now read in English whatever the system language (in German it said "Ereignis … auf Ziel" and the bar never updated); a line it does not understand makes one re-query instead of silence.
 - **Notification buttons wrap**: several or long action buttons go into as many rows as needed and stay inside the card; one label wider than the card is cut with an ellipsis.
