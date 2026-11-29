@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+## 3.3.0
+
 - **A dedicated graphics card you switched off on purpose** (settings → games): the page no longer calls it a problem once you say it is on purpose (battery); it shows one quiet line with the way back (`asusctl armoury set dgpu_disable 0`). A missing driver or a card Vulkan does not list stays a warning. New setting `gameGpuEcoOk`.
 - **Plainer empty states and errors**: with no city the weather popup shows an icon, "no city yet" and a **choose city** button (the desktop widget only says "no city yet"); a failed charge-limit write says what happened and what to do (password window closed, permission not granted, write failed); common Wi-Fi errors (network not found, timeout, no address, Wi-Fi off, device managed elsewhere) are put into plain words.
 - **Graphics truth** (settings → games, `nemo doctor games`): the dedicated graphics card is checked step by step (PCI → driver → Vulkan) and a switched-off card is named: on an ASUS laptop in Eco mode the page says that the firmware has switched it off, that games run on the integrated GPU, and gives the exact command (`asusctl armoury set dgpu_disable 0`) and the battery cost; a card without a driver or missing from Vulkan is named too. Nothing is switched without you.
