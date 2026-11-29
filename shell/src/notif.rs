@@ -147,6 +147,35 @@ pub fn leave_s(s: &crate::config::Settings) -> f32 {
     if on { s.anim_ms("notifs") * 0.7 / 1000.0 } else { 0.0 }
 }
 
+/// кнопки действий по строкам: жадно, пока строка вмещается в `avail` (между кнопками `gap`); кнопка шире строки стоит одна
+/// (при рисовании её подпись обрезается). Возвращает индексы кнопок по строкам. Высота карточки и рисование считают одним этим
+pub fn pack_actions(widths: &[i32], avail: i32, gap: i32) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = vec![];
+    let mut used = 0;
+    for (i, w) in widths.iter().enumerate() {
+        let w = (*w).min(avail.max(1));
+        match rows.last_mut() {
+            Some(row) if used + gap + w <= avail => {
+                row.push(i);
+                used += gap + w;
+            }
+            _ => {
+                rows.push(vec![i]);
+                used = w;
+            }
+        }
+    }
+    rows
+}
+
+const ACT_H: i32 = 22;
+const ACT_GAP: i32 = 6;
+
+/// ширины кнопок действий карточки (подпись по языку интерфейса + поля), `default` — это щелчок по карточке, кнопки у него нет
+fn action_widths(f: &mut font::Fonts, n: &Note) -> Vec<i32> {
+    n.actions.iter().filter(|a| a.0 != "default").map(|a| f.width(PX, crate::i18n::tr(&a.1)) + 20).collect()
+}
+
 /// высота карточки
 fn card_h(ui_f: &mut font::Fonts, n: &Note) -> i32 {
     let (iw, ih) = n.image.as_deref().map(img_size).unwrap_or((0, 0));
@@ -157,8 +186,9 @@ fn card_h(ui_f: &mut font::Fonts, n: &Note) -> i32 {
         body += 3 + ui_f.wrap_height(PX, &n.body, tw, 4);
     }
     h += body.max(ih);
-    if n.actions.iter().any(|a| a.0 != "default") {
-        h += 6 + 22;
+    let rows = pack_actions(&action_widths(ui_f, n), W - 24, ACT_GAP).len() as i32;
+    if rows > 0 {
+        h += 6 + rows * ACT_H + (rows - 1) * ACT_GAP;
     }
     h + 16
 }
@@ -307,11 +337,18 @@ pub fn draw_card(ui: &mut Ui, n: &Note, r: R, close: bool) {
     let acts: Vec<&(String, String)> = n.actions.iter().filter(|a| a.0 != "default").collect();
     if !acts.is_empty() {
         y += 6;
-        let mut ax = r.x;
-        for (k, label) in acts {
-            let bw = ui.w(PX, label) + 20;
-            ui.button(R::new(ax, y, bw, 22), label, "", Tone::Plain, false, true, Act::NotifAct(n.id, k.clone()));
-            ax += bw + 6;
+        let widths: Vec<i32> = acts.iter().map(|(_, label)| ui.w(PX, label) + 20).collect();
+        // кнопки встают в столько строк, сколько нужно, и не выходят за край карточки; подпись шире карточки обрезается
+        for row in pack_actions(&widths, r.w, ACT_GAP) {
+            let mut ax = r.x;
+            for i in row {
+                let (k, label) = acts[i];
+                let bw = widths[i].min(r.w);
+                let shown = if widths[i] > bw { ui.f.elide(PX, crate::i18n::tr(label), bw - 20) } else { label.clone() };
+                ui.button(R::new(ax, y, bw, ACT_H), &shown, "", Tone::Plain, false, true, Act::NotifAct(n.id, k.clone()));
+                ax += bw + ACT_GAP;
+            }
+            y += ACT_H + ACT_GAP;
         }
     }
 }
@@ -347,7 +384,8 @@ fn island_w(f: &mut font::Fonts, n: &Note) -> i32 {
     for l in f.wrap(PX, &n.body, tw, 4) {
         text = text.max(f.width(PX, &l));
     }
-    let acts: i32 = n.actions.iter().filter(|a| a.0 != "default").map(|a| f.width(PX, &a.1) + 26).sum();
+    // кнопки больше не обязаны уместиться в одну строку: шире карточки они всё равно перенесутся
+    let acts: i32 = n.actions.iter().filter(|a| a.0 != "default").map(|a| f.width(PX, crate::i18n::tr(&a.1)) + 26).sum();
     ((text + img).max(head).max(acts) + 32).clamp(260, W)
 }
 
@@ -867,5 +905,27 @@ mod group_tests {
         assert_eq!(g[1].1, vec![1, 4]);
         assert_eq!(g[2].1, vec![3], "a note with no app goes to the system group");
         assert!(groups(&[]).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod action_tests {
+    #[test]
+    fn action_buttons_pack_into_rows_that_fit() {
+        use super::pack_actions;
+        assert!(pack_actions(&[], 300, 6).is_empty());
+        assert_eq!(pack_actions(&[80], 300, 6), vec![vec![0]]);
+        assert_eq!(pack_actions(&[80, 80, 80], 300, 6), vec![vec![0, 1, 2]]);
+        // 4 × 90 + 3 gaps = 378 > 300: two rows
+        assert_eq!(pack_actions(&[90, 90, 90, 90], 300, 6), vec![vec![0, 1, 2], vec![3]]);
+        // exactly on the edge stays in one row, one pixel over wraps
+        assert_eq!(pack_actions(&[147, 147], 300, 6), vec![vec![0, 1]]);
+        assert_eq!(pack_actions(&[148, 147], 300, 6), vec![vec![0], vec![1]]);
+        // a button wider than the card is alone and counts as the card width, the next starts a new row
+        assert_eq!(pack_actions(&[500, 40], 300, 6), vec![vec![0], vec![1]]);
+        // never an empty row, every button once
+        let rows = pack_actions(&[60, 70, 300, 50, 50, 50, 50, 50], 300, 6);
+        assert!(rows.iter().all(|r| !r.is_empty()));
+        assert_eq!(rows.iter().flatten().count(), 8);
     }
 }

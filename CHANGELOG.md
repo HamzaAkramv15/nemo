@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Volume bar and OSD in every language**: `pactl subscribe` is now read in English whatever the system language (in German it said "Ereignis … auf Ziel" and the bar never updated); a line it does not understand makes one re-query instead of silence.
+- **Notification buttons wrap**: several or long action buttons go into as many rows as needed and stay inside the card; one label wider than the card is cut with an ellipsis.
 - **Update check** no longer breaks when a non-release tag (the install counter `installs`) moves on the server: only the main branch and the release tags `v*` are fetched, release tags still without force (a rewritten release is refused and named), and fetch errors now say what happened (network, access, rewritten release) instead of "git failed".
 - **Settings search, second pass**: just start typing in the settings window and it searches (no click first); the results list **scrolls on its own** with the wheel or two fingers (the page behind it keeps its place, and scrolling the page never moves the results), and the arrow keys carry the list with the selection.
 - **Settings search**, redone: results are rows with the page's icon, the matched letters marked, a "group › page" line, a count, a highlighted selected row (arrow keys move it, Enter opens it), a clear button in the field, and a proper "nothing found" page; "reset page" is hidden while searching.

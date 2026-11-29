@@ -158,6 +158,7 @@ const TARGETS: &[&str] = &[
     "notif:shot",
     "notif:island",
     "notif:island-mix",
+    "notif:actions",
     "grid",
     "osd",
     "lock",
@@ -928,6 +929,18 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.set.island = arg.starts_with("island");
             if st.notifs.history.is_empty() {
                 st.notifs.history.push(mock_note());
+                st.notifs.popups.push(1);
+            }
+            // много длинных кнопок: переносятся в несколько строк и не выходят за карточку
+            if arg == "actions" {
+                st.notifs.history.clear();
+                st.notifs.popups.clear();
+                let mut n = mock_note();
+                n.app = "Mail".into();
+                n.summary = "Invitation: quarterly planning".into();
+                n.body = "Thursday 14:00, room 4".into();
+                n.actions = vec![("a".into(), "accept invitation".into()), ("b".into(), "decline invitation".into()), ("c".into(), "propose another time".into()), ("d".into(), "open the calendar".into()), ("e".into(), "an extremely long label that is wider than the whole card for sure".into())];
+                st.notifs.history.push(n);
                 st.notifs.popups.push(1);
             }
             // остров: рядом короткая, длинная с кнопками и картинкой — как ведут себя разные размеры
