@@ -175,6 +175,7 @@ const TARGETS: &[&str] = &[
     "settings:keys",
     "settings:games",
     "settings:games-eco",
+    "settings:games-eco-ok",
     "settings:fonts",
     "settings:keys-rec",
     "settings:keys-custom",
@@ -476,13 +477,14 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 });
             }
             // как на ноутбуке ASUS в режиме Eco: только встроенная карта, прошивка выключила дискретную (F6)
-            st.game_probe.gpu = if arg == "games-eco" {
+            st.set.game_gpu_eco_ok = arg == "games-eco-ok";
+            st.game_probe.gpu = if arg.starts_with("games-eco") {
                 crate::gpu::Report { gpus: vec![crate::gpu::Gpu { vendor: "intel", pci: "0000:00:02.0".into(), driver: Some("i915".into()) }], asus_dgpu_disabled: Some(true) }
             } else {
                 Default::default()
             };
-            st.game_probe.asusctl = arg == "games-eco";
-            if arg == "games-eco" {
+            st.game_probe.asusctl = arg.starts_with("games-eco");
+            if arg.starts_with("games-eco") {
                 st.stab = "games";
             }
             if arg == "phone" {

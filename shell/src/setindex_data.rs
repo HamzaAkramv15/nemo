@@ -251,6 +251,7 @@ pub const INDEX: &[Entry] = &[
     Entry { tab: "games", label: "GameMode", kw: "games gamemode performance" },
     Entry { tab: "games", label: "ntsync для Proton", kw: "games ntsync proton wine" },
     Entry { tab: "games", label: "большой кеш шейдеров", kw: "" },
+    Entry { tab: "games", label: "дискретная видеокарта выключена намеренно", kw: "games gpu nvidia eco battery dedicated graphics" },
     Entry { tab: "bt", label: "адаптер", kw: "" },
     Entry { tab: "bt", label: "bluetooth", kw: "bluetooth bt wireless headphones" },
     Entry { tab: "bt", label: "переподключать сопряжённые", kw: "bluetooth reconnect paired" },

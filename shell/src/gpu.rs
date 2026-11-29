@@ -97,10 +97,15 @@ pub fn verdict(r: &Report, vulkan: Option<&[String]>) -> Verdict {
 }
 
 /// (важность, текст) для страницы игр и `nemo doctor games`; None — говорить нечего
-pub fn message(v: &Verdict, asusctl: bool) -> Option<(bool, String)> {
+pub fn message(v: &Verdict, asusctl: bool, chosen: bool) -> Option<(bool, String)> {
     Some(match v {
         Verdict::NoDiscrete => return None,
         Verdict::Ok(_) => return None,
+        Verdict::OffByFirmware if chosen => {
+            // человек выключил карту ради батареи: это его выбор, не поломка; одной тихой строкой, как вернуть
+            let how = if asusctl { "asusctl armoury set dgpu_disable 0" } else { "Hybrid" };
+            (false, crate::tf!("Дискретная видеокарта выключена по твоему выбору (батарея): игры идут на встроенной. Включить: {}.", "The dedicated graphics card is off by your choice (battery): games run on the integrated GPU. To turn it on: {}.", "A placa de vídeo dedicada está desligada por sua escolha (bateria): os jogos usam a integrada. Para ligar: {}.", how))
+        }
         Verdict::OffByFirmware => {
             let how = if asusctl {
                 crate::tf!("Включить: asusctl armoury set dgpu_disable 0 (или режим Hybrid в BIOS) и перезагрузиться; ноутбук будет брать больше энергии.", "To turn it on: asusctl armoury set dgpu_disable 0 (or Hybrid mode in the BIOS) and restart; the laptop will use more power.", "Para ligar: asusctl armoury set dgpu_disable 0 (ou o modo Hybrid na BIOS) e reiniciar; o notebook vai gastar mais energia.")
@@ -153,11 +158,15 @@ mod tests {
         assert_eq!(r.gpus.len(), 1, "an audio device is not a graphics card");
         assert_eq!(r.asus_dgpu_disabled, Some(true));
         assert_eq!(verdict(&r, None), Verdict::OffByFirmware);
-        let (bad, text) = message(&verdict(&r, None), true).unwrap();
+        let (bad, text) = message(&verdict(&r, None), true, false).unwrap();
         assert!(bad, "an off dedicated GPU is a warning");
         assert!(text.contains("dgpu_disable 0"), "the exact command is in the text: {text}");
-        let (_, no_tool) = message(&Verdict::OffByFirmware, false).unwrap();
+        let (_, no_tool) = message(&Verdict::OffByFirmware, false, false).unwrap();
         assert!(!no_tool.contains("dgpu_disable"), "without asusctl the command is not offered: {no_tool}");
+        // выключено ради батареи по выбору человека: не тревога, одна тихая строка
+        let (bad, calm) = message(&Verdict::OffByFirmware, true, true).unwrap();
+        assert!(!bad && calm.contains("dgpu_disable 0"), "{calm}");
+        assert!(message(&Verdict::NoDriver("nvidia"), true, true).unwrap().0, "a missing driver stays a warning whatever was chosen");
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -170,7 +179,7 @@ mod tests {
         assert_eq!(verdict(&r, None), Verdict::Ok("nvidia"));
         assert_eq!(verdict(&r, Some(&["Intel(R) Graphics (RPL-P)".to_string(), "NVIDIA GeForce RTX 4060".to_string()])), Verdict::Ok("nvidia"));
         assert_eq!(verdict(&r, Some(&["Intel(R) Graphics (RPL-P)".to_string(), "llvmpipe".to_string()])), Verdict::NotInVulkan("nvidia"));
-        assert!(message(&verdict(&r, None), true).is_none(), "nothing to say when it works");
+        assert!(message(&verdict(&r, None), true, false).is_none(), "nothing to say when it works");
         let d2 = tree(&[INTEL, ("0000:01:00.0", "0x10de", "0x030200", None)], None);
         assert_eq!(verdict(&scan(&d2), None), Verdict::NoDriver("nvidia"));
         let _ = std::fs::remove_dir_all(&d);
@@ -181,7 +190,7 @@ mod tests {
     fn one_card_machines_and_odd_files_do_not_alarm() {
         let d = tree(&[INTEL], None);
         assert_eq!(verdict(&scan(&d), None), Verdict::NoDiscrete);
-        assert!(message(&Verdict::NoDiscrete, false).is_none());
+        assert!(message(&Verdict::NoDiscrete, false, false).is_none());
         // две карты AMD (встроенная и дискретная) — дискретная есть; пустое дерево — не падаем
         let amd = tree(&[("0000:00:08.1", "0x1002", "0x030000", Some("amdgpu")), ("0000:03:00.0", "0x1002", "0x030000", Some("amdgpu"))], None);
         assert_eq!(verdict(&scan(&amd), None), Verdict::Ok("amd"));

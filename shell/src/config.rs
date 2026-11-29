@@ -460,6 +460,8 @@ pub struct Settings {
     pub game_ntsync: bool,
     /// регистрировать игру в фокусе у gamemoded
     pub game_gamemode: bool,
+    /// дискретная видеокарта выключена прошивкой намеренно (экономия батареи): не напоминать об этом как о проблеме
+    pub game_gpu_eco_ok: bool,
     /// открыть при входе программы, что были открыты (session.rs)
     pub session_restore: bool,
     /// ночной свет (wlsunset): температура, координаты «lat, lon» или часы вкл/выкл
@@ -892,6 +894,7 @@ impl Default for Settings {
             game_dnd: true,
             game_profile: true,
             game_ntsync: true,
+            game_gpu_eco_ok: false,
             game_gamemode: true,
             session_restore: false,
             night: false,

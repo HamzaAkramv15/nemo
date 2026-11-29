@@ -153,8 +153,15 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let (l, r) = (b.x, b.x + half + 20);
     let mut y = b.y;
     // видеокарта: если дискретная выключена прошивкой или без драйвера — сказать, пока человек не искал причину в играх
-    if let Some((_, text)) = crate::gpu::message(&crate::gpu::verdict(&p.gpu, None), p.asusctl) {
-        y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 80), &text, t.warn, 4) + 12;
+    let gv = crate::gpu::verdict(&p.gpu, None);
+    if let Some((bad, text)) = crate::gpu::message(&gv, p.asusctl, s.game_gpu_eco_ok) {
+        y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 80), &text, if bad { t.warn } else { t.text_faint }, 4) + 8;
+        // карту выключили ради батареи — это выбор; тумблер гасит тревогу (и снова включает её)
+        if gv == crate::gpu::Verdict::OffByFirmware {
+            ui.toggle(R::new(b.x, y, b.w, 40), "дискретная видеокарта выключена намеренно", "экономия батареи: страница перестаёт считать это проблемой", s.game_gpu_eco_ok, Act::SBool("game_gpu_eco_ok"));
+            y += 46;
+        }
+        y += 4;
     }
     // окна игр: как их открывает niri
     y = title(ui, b.x, y, b.w, "игровые окна");

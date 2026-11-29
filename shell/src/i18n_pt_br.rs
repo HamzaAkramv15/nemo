@@ -1,6 +1,8 @@
 // Brazilian Portuguese. Keys are the English reference labels.
 #[rustfmt::skip]
 const PT_BR: &[(&str, &str)] = &[
+    ("dedicated graphics card is off on purpose", "placa de vídeo dedicada desligada de propósito"),
+    ("battery saving: the page stops treating it as a problem", "economia de bateria: a página deixa de tratar isso como problema"),
     ("network not found: it is out of range or hidden", "rede não encontrada: fora de alcance ou oculta"),
     ("the network did not answer in time: try again or move closer", "a rede não respondeu a tempo: tente de novo ou chegue mais perto"),
     ("the network gave no address: check the router or try later", "a rede não deu endereço: verifique o roteador ou tente depois"),

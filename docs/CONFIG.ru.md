@@ -308,6 +308,7 @@ text-color={{text}}
 | `gameProfile` | `true` | профиль питания «производительность», пока игра в фокусе, после — прежний |
 | `gameApps` | `""` | app-id твоих игр через запятую; `name*` совпадает по началу |
 | `gameNtsync` | `true` | `PROTON_USE_NTSYNC=1` для Proton, когда в ядре есть `/dev/ntsync` (со следующего входа) |
+| `gameGpuEcoOk` | `false` | дискретная видеокарта выключена ноутбуком намеренно (батарея): страница игр перестаёт считать это проблемой и говорит об этом тихо |
 | `gameGamemode` | `true` | игра в фокусе регистрируется в gamemoded (`gamemoderun %command%` не нужен) |
 
 MangoHud получает конфиг в палитре и пиксельном шрифте (`~/.config/MangoHud/MangoHud.conf`), пока

@@ -141,8 +141,9 @@ pub fn doctor(y: &Sty) -> i32 {
         None => println!("   {} {:<24}{}", y.warn("·"), "Vulkan", y.dim(&crate::tf!("vulkaninfo не установлен: проверить нельзя", "vulkaninfo is not installed: cannot check", "vulkaninfo não instalado: não dá para verificar"))),
     }
     let gv = crate::gpu::verdict(&p.gpu, vk.as_deref());
-    match crate::gpu::message(&gv, p.asusctl) {
-        Some((_, text)) => println!("   {} {}\n", y.warn("!"), text),
+    match crate::gpu::message(&gv, p.asusctl, set.game_gpu_eco_ok) {
+        Some((true, text)) => println!("   {} {}\n", y.warn("!"), text),
+        Some((false, text)) => println!("   {} {}\n", y.dim("·"), y.dim(&text)),
         None => println!(),
     }
     let mut missing: Vec<&str> = vec![];

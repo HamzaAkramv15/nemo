@@ -192,6 +192,7 @@ impl App {
                     "game_dnd" => s.game_dnd = !s.game_dnd,
                     "game_profile" => s.game_profile = !s.game_profile,
                     "game_ntsync" => s.game_ntsync = !s.game_ntsync,
+                    "game_gpu_eco_ok" => s.game_gpu_eco_ok = !s.game_gpu_eco_ok,
                     "game_gamemode" => s.game_gamemode = !s.game_gamemode,
                     "night" => s.night = !s.night,
                     "night_always" => s.night_always = !s.night_always,

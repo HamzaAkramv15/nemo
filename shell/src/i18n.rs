@@ -311,6 +311,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("подключаюсь…", "connecting…"),
     ("включён", "enabled"),
     ("выключен", "disabled"),
+    ("дискретная видеокарта выключена намеренно", "dedicated graphics card is off on purpose"),
+    ("экономия батареи: страница перестаёт считать это проблемой", "battery saving: the page stops treating it as a problem"),
     ("сеть не найдена: она вне зоны действия или скрыта", "network not found: it is out of range or hidden"),
     ("сеть не ответила вовремя: попробуй ещё раз или подойди ближе", "the network did not answer in time: try again or move closer"),
     ("сеть не выдала адрес: проверь роутер или попробуй позже", "the network gave no address: check the router or try later"),
