@@ -162,6 +162,12 @@ fn facility(l: &str) -> u8 {
     }
 }
 
+/// строка `pactl subscribe`, которую мы не поняли: есть номер объекта («#58»), но нет английского « on » (pactl в другой локали:
+/// «Ereignis »ändern« auf Ziel #58»). Тогда лучше переспросить всё, чем молчать: индикатор и OSD не должны застыть
+fn unrecognised(l: &str) -> bool {
+    l.contains('#') && !l.contains(" on ")
+}
+
 /// переспросить отмеченное, остальное взять из прошлого состояния
 fn refresh(mut a: AudioState, what: u8) -> AudioState {
     if what & SERVER != 0 {
@@ -282,7 +288,8 @@ pub fn spawn(tx: Sender<Msg>) {
                 let t0 = std::time::Instant::now();
                 let mut last = query();
                 let _ = tx2.send(Msg::Audio(last.clone()));
-                let Ok(mut c) = crate::proc::owned(Command::new("pactl").arg("subscribe").stdout(Stdio::piped()).stderr(Stdio::null())).spawn() else {
+                // события — по-английски в любой локали: facility() разбирает именно такие строки (в немецкой было «auf Ziel», и всё молчало)
+                let Ok(mut c) = crate::proc::owned(Command::new("pactl").arg("subscribe").env("LC_ALL", "C").env_remove("LANGUAGE").stdout(Stdio::piped()).stderr(Stdio::null())).spawn() else {
                     std::thread::sleep(std::time::Duration::from_secs(30));
                     continue;
                 };
@@ -294,11 +301,16 @@ pub fn spawn(tx: Sender<Msg>) {
                 };
                 let (ltx, lrx) = mpsc::channel::<u8>();
                 std::thread::spawn(move || {
+                    let mut last_unknown: Option<std::time::Instant> = None;
                     for l in BufReader::new(out).lines() {
                         let Ok(l) = l else { break };
                         let f = facility(&l);
                         if f != 0 {
                             let _ = ltx.send(f);
+                        } else if unrecognised(&l) && last_unknown.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(1)) {
+                            // не больше раза в секунду: страховка от лавины событий
+                            last_unknown = Some(std::time::Instant::now());
+                            let _ = ltx.send(ALL);
                         }
                     }
                 });
@@ -470,6 +482,26 @@ fn viz_thread(tx: Sender<Msg>) {
 
 #[cfg(test)]
 mod tests {
+    /// события pactl: английские разбираются, чужая локаль не молчит, а лишние строки не будят
+    #[test]
+    fn subscribe_lines_in_any_language() {
+        use super::{facility, unrecognised, ALL, SERVER, SINK, SOURCE, STREAM};
+        assert_eq!(facility("Event 'change' on sink #58"), SINK);
+        assert_eq!(facility("Event 'new' on source #3"), SOURCE);
+        assert_eq!(facility("Event 'change' on sink-input #12"), STREAM);
+        assert_eq!(facility("Event 'change' on server #4294967295"), SERVER);
+        assert_eq!(facility("Event 'remove' on client #9"), 0);
+        // английская строка про ненужный объект не считается «непонятой»
+        assert!(!unrecognised("Event 'remove' on client #9") && !unrecognised("Event 'change' on sink #58"));
+        // другая локаль: facility молчит, но строка помечена непонятой, и поток переспросит всё
+        for l in ["Ereignis »ändern« auf Ziel #58", "Événement « change » sur la sortie #58", "Evento «cambiar» en el destino #58", "Событие «изменение» для приёмника #58" /* i18n-ok */, "Zdarzenie „zmiana” na odbiorniku #58"] {
+            assert_eq!(facility(l), 0, "{l}");
+            assert!(unrecognised(l), "{l}");
+        }
+        assert!(!unrecognised("") && !unrecognised("pactl: connection terminated"));
+        assert!(ALL & SINK != 0 && ALL & SOURCE != 0 && ALL & STREAM != 0 && ALL & SERVER != 0);
+    }
+
     /// наушники не воткнуты — выбирать не из чего; воткнуты — оба разъёма; выбранный виден всегда
     #[test]
     fn ports_you_can_pick() {
