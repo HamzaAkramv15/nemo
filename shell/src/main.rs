@@ -128,6 +128,12 @@ mod widgets;
 mod wizinst;
 mod wizpages;
 
+/// версия для надписи, которую видно на снимках: в прогонах со снимками (NEMO_FROZEN_NOW — замороженные часы) постоянная, иначе каждый выпуск
+/// менял бы картинку «о системе» и сравнение снимков падало бы на самом выпуске
+pub fn version_for_pictures() -> &'static str {
+    if std::env::var_os("NEMO_FROZEN_NOW").is_some() { "x.y.z" } else { env!("CARGO_PKG_VERSION") }
+}
+
 /// переменные, которые прежний Nemo положил в сеанс и которые ломают старые программы (SDL2 старых игр не понимает список
 /// драйверов «wayland,x11»): только если значение ровно наше прежнее, чужое не трогаем
 fn legacy_env_to_remove(get: impl Fn(&str) -> Option<String>) -> Vec<&'static str> {
