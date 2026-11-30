@@ -1207,6 +1207,10 @@ fn mock_bt(st: &mut State) {
 /// датчики образца, а не этой машины: снимки одинаковы везде и не выдают железо
 fn mock_sys(s: &mut crate::sys::Sys) {
     let wave = |i: usize, k: f32, b: f32| (b + 0.18 * ((i as f32 * k).sin() + 0.5 * (i as f32 * k * 2.7).cos())).clamp(0.02, 0.98);
+    // sample() above read the real machine: its one reading must not stay in the graphs
+    for h in [&mut s.h_cpu, &mut s.h_mem, &mut s.h_temp, &mut s.h_gpu, &mut s.h_rx, &mut s.h_tx] {
+        h.v.clear();
+    }
     for i in 0..120 {
         s.h_cpu.push(wave(i, 0.21, 0.32));
         s.h_mem.push(wave(i, 0.05, 0.41));
@@ -1217,6 +1221,10 @@ fn mock_sys(s: &mut crate::sys::Sys) {
     }
     (s.cpu, s.mem, s.mem_used, s.mem_total, s.swap, s.temp, s.gpu_temp, s.disk) = (0.32, 0.41, 6.6, 16.0, 0.0, 48.0, 41.0, 0.37);
     s.iface = "wlan0".into();
+    // the pictures must not depend on the machine they are made on: Wi-Fi, online and the rest are fixed here
+    s.wifi = true;
+    s.online = true;
+    s.at = None; // the graphs scroll by the time since the last reading: pictures need a fixed phase
     s.bat = Some(crate::sys::Bat { pct: 73, charging: true, plugged: false, mins: Some(48), watts: Some(38.0), health: Some(84) });
     s.ip = "192.0.2.10".into();
     (s.rx, s.tx) = (6.1e5, 1.2e5);
