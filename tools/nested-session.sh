@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by tools/budget.sh and tools/power-bench.sh: a second niri running as a window inside the current session, with its own
 # nemo-shell, a throwaway home, a private D-Bus session and its own runtime folder, so measurements do not depend on what the live desktop
 # is doing and nothing the fixture does can reach the real one (no shared IPC socket, no shared notification or tray names, no second
