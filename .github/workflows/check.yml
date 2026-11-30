@@ -28,6 +28,14 @@ jobs:
       - name: cargo-deny (licences, advisories, sources)
         run: cargo install cargo-deny --locked
       - run: tools/check.sh
+      - name: the pictures that differ (to look at them)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: golden-changed
+          path: ~/.cache/nemo/golden-changed
+          if-no-files-found: ignore
+          retention-days: 7
   nix:
     # flake.nix and nix/: the package builds from Cargo.lock in the Nix sandbox and the NixOS module
     # evaluates (docs/PACKAGING.md). The official nixos/nix image, pinned by digest: no third-party
