@@ -29,6 +29,10 @@ pub struct Icons {
 }
 
 pub fn icon_roots() -> Vec<PathBuf> {
+    // pictures (NEMO_FROZEN_NOW) must not depend on the icons installed on the machine they are made on
+    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+        return vec![];
+    }
     let h = crate::paths::home();
     let mut v = vec![crate::paths::data_dir().join("icons"), h.join(".icons")];
     v.extend(crate::paths::data_dirs().into_iter().map(|d| d.join("icons")));
@@ -122,7 +126,9 @@ impl Icons {
                 queue.push("hicolor".into());
             }
         }
-        ic.dirs.push(ThemeDir { path: "/usr/share/pixmaps".into(), size: 48, scalable: false, theme: u16::MAX });
+        if std::env::var_os("NEMO_FROZEN_NOW").is_none() {
+            ic.dirs.push(ThemeDir { path: "/usr/share/pixmaps".into(), size: 48, scalable: false, theme: u16::MAX });
+        }
         ic
     }
 
