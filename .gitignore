@@ -1,3 +1,6 @@
 shell/target/
 shots/
 dist/
+shell/px/fuzz/target/
+shell/px/fuzz/corpus/
+shell/px/fuzz/artifacts/

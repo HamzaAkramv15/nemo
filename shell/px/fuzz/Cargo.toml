@@ -1,0 +1,36 @@
+[package]
+name = "nemo-px-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1"
+nemo-px = { path = ".." }
+
+[workspace]
+
+[[bin]]
+name = "parse_ini"
+path = "fuzz_targets/parse_ini.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "look_from_json"
+path = "fuzz_targets/look_from_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_matching"
+path = "fuzz_targets/text_matching.rs"
+test = false
+doc = false
+bench = false
