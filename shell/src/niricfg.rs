@@ -45,6 +45,9 @@ pub fn config_path() -> PathBuf {
 pub fn version() -> Option<(u32, u32)> {
     static V: OnceLock<Option<(u32, u32)>> = OnceLock::new();
     *V.get_or_init(|| {
+        if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+            return None; // pictures do not depend on the installed niri
+        }
         let o = std::process::Command::new("niri").arg("--version").output().ok()?;
         parse_version(&String::from_utf8_lossy(&o.stdout))
     })

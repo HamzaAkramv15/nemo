@@ -78,6 +78,9 @@ pub fn parse_xkb(text: &str) -> Option<(String, String)> {
 }
 
 fn system_xkb() -> Option<(String, String)> {
+    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+        return None; // pictures do not depend on the keyboard layout of the machine
+    }
     ["/etc/vconsole.conf", "/etc/X11/xorg.conf.d/00-keyboard.conf"].iter().find_map(|p| parse_xkb(&std::fs::read_to_string(p).ok()?))
 }
 

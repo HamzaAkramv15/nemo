@@ -35,6 +35,10 @@ pub(crate) const DEPS: &[(&str, &str, &str, bool)] = &[
 ];
 
 pub fn which(c: &str) -> bool {
+    // pictures (NEMO_FROZEN_NOW) must not depend on the programs installed on the machine they are made on
+    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+        return false;
+    }
     nemo_px::paths::find_exe(c).is_some()
 }
 
