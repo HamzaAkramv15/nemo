@@ -139,10 +139,6 @@ impl App {
                 self.a11y.blur();
                 return;
             }
-            let stamp = (self.st.a11y_nodes.borrow().len(), self.st.a11y_focus, self.st.stab);
-            if self.a11y_stamp == Some(stamp) {
-                return;
-            }
             let title = crate::i18n::tr("настройки").to_string();
             let tx = self.tx.clone();
             self.a11y.frame(&self.st.a11y_nodes.borrow(), self.st.a11y_focus, self.st.stab, &title, move || {
@@ -150,7 +146,6 @@ impl App {
                     let _ = tx.send(crate::app::Msg::A11y(idx, click));
                 })
             });
-            self.a11y_stamp = Some(stamp);
         }
     }
 }

@@ -169,7 +169,9 @@ impl<'a, 'b, A: Action> Ui<'a, 'b, A> {
         self.ptr.map(|(x, y)| r.contains(x, y)).unwrap_or(false)
     }
     /// для дерева доступности (a11y.rs): элемент с этой рамкой; ничего не стоит, пока запись выключена
-    fn note(&self, role: crate::a11y::Role, name: &str, value: &str, r: R, checked: bool, selected: bool, enabled: bool, fraction: f32) {
+    /// record a control for the screen reader (buttons, toggles, sliders and fields do it themselves; an app calls this for what it draws by hand, e.g. the rows of a list)
+    #[allow(clippy::too_many_arguments)]
+    pub fn note(&self, role: crate::a11y::Role, name: &str, value: &str, r: R, checked: bool, selected: bool, enabled: bool, fraction: f32) {
         if !crate::a11y::enabled() {
             return;
         }

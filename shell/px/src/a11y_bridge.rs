@@ -122,19 +122,31 @@ impl Bridge {
     }
 }
 
+/// everything the reader is told about a window, as one number
+pub fn content_hash(nodes: &[PxNode], focus: Option<usize>, page: &str, title: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (focus, page, title, nodes.len()).hash(&mut h);
+    for n in nodes {
+        (n.role as u8, &n.name, &n.value, n.rect.x, n.rect.y, n.rect.w, n.rect.h, n.checked, n.selected, n.enabled, n.fraction.to_bits(), n.visible).hash(&mut h);
+    }
+    h.finish()
+}
+
 /// what a program keeps to talk to the reader: the bridge (made on the first frame that has something to say) and the stamp of the last tree
 /// that went out, so an unchanged window costs a comparison
 #[derive(Default)]
 pub struct Sync {
     bridge: Option<Bridge>,
-    stamp: Option<(usize, Option<usize>, String)>,
+    /// a hash of everything the reader is told: an unchanged window costs a hash, a toggled switch or a moved selection goes out at once
+    stamp: Option<u64>,
 }
 
 impl Sync {
     /// after a frame: the nodes `Ui` collected, the focused one, the name of the page (changes when the content changes), the title
     pub fn frame(&mut self, nodes: &[PxNode], focus: Option<usize>, page: &str, title: &str, on_request: impl FnOnce() -> OnRequest) {
-        let stamp = (nodes.len(), focus, page.to_string());
-        if self.stamp.as_ref() == Some(&stamp) && self.bridge.is_some() {
+        let stamp = content_hash(nodes, focus, page, title);
+        if self.stamp == Some(stamp) && self.bridge.is_some() {
             return;
         }
         let b = self.bridge.get_or_insert_with(|| Bridge::new(on_request()));
@@ -147,6 +159,8 @@ impl Sync {
     pub fn blur(&mut self) {
         if let Some(b) = self.bridge.as_mut() {
             b.window_focus(false);
+            // the next frame tells the reader again (and that the window has focus)
+            self.stamp = None;
         }
     }
 }
@@ -226,6 +240,20 @@ mod tests {
         assert!(!by(1).supports_action(Action::Click));
         assert!(by(2).supports_action(Action::Click) && by(2).supports_action(Action::Focus));
         assert_eq!(u.focus, ROOT, "no focused control: the window");
+    }
+
+    #[test]
+    fn a_change_of_state_changes_the_hash_and_nothing_else_does() {
+        let a = vec![node(Role::Toggle, "t"), node(Role::Button, "b")];
+        let h0 = content_hash(&a, None, "p", "w");
+        assert_eq!(h0, content_hash(&a.clone(), None, "p", "w"), "the same window hashes the same");
+        let mut b = a.clone();
+        b[0].checked = true;
+        assert_ne!(h0, content_hash(&b, None, "p", "w"), "a toggled switch must reach the reader");
+        let mut c = a.clone();
+        c[1].selected = true;
+        assert_ne!(h0, content_hash(&c, None, "p", "w"), "a moved selection must reach the reader");
+        assert_ne!(h0, content_hash(&a, Some(1), "p", "w"), "a moved focus must too");
     }
 
     #[test]

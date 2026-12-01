@@ -513,11 +513,9 @@ pub struct App {
     pub res: Res,
     pub st: State,
     pub set_saved: String,
-    /// мост к экранному диктору (a11y.rs, feature `a11y`) и по чему видно, что дерево уже отдано
+    /// мост к экранному диктору (a11y.rs, feature `a11y`)
     #[cfg(feature = "a11y")]
     pub a11y: nemo_px::a11y_bridge::Sync,
-    #[cfg(feature = "a11y")]
-    pub(crate) a11y_stamp: Option<(usize, Option<usize>, &'static str)>,
     /// следующая запись настроек — это сама отмена: её состояние в историю не кладём
     pub(crate) set_undoing: bool,
     /// настройки на момент последней сверки с файлом: пока они те же, JSON не собирается
@@ -808,8 +806,6 @@ pub fn run() {
         set_saved,
         #[cfg(feature = "a11y")]
         a11y: Default::default(),
-        #[cfg(feature = "a11y")]
-        a11y_stamp: None,
         set_undoing: false,
         set_seen: Settings::default(),
         set_mtime: std::fs::metadata(config::settings_path()).and_then(|m| m.modified()).ok(),
