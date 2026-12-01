@@ -840,7 +840,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-px"
-version = "3.2.3"
+version = "3.3.0"
 dependencies = [
  "ab_glyph",
  "accesskit",

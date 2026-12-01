@@ -151,6 +151,41 @@ impl Sync {
     }
 }
 
+/// What an app keeps: records the controls `Ui` draws, hands the tree to the screen reader after each frame and finds the control a request
+/// of the reader names. Three calls in the app: `begin` before drawing, `end` after (with the zones of the frame kept by the app), and
+/// `node` when a request arrives.
+///
+/// ```ignore
+/// self.reader.begin();            // before the frame is drawn
+/// /* draw: Ui records buttons, toggles, sliders, fields */
+/// self.reader.end("page", "window title", || { let tx = tx.clone(); Box::new(move |i, press| { let _ = tx.send(Ev::A11y(i, press)); }) });
+/// // on Ev::A11y(i, press): if let Some(n) = self.reader.node(i) { if let Some(z) = a11y::zone_for(&self.zones, n) { /* act as a click on z */ } }
+/// ```
+#[derive(Default)]
+pub struct Reader {
+    sync: Sync,
+    nodes: Vec<PxNode>,
+}
+
+impl Reader {
+    pub fn begin(&self) {
+        crate::a11y::enable(true);
+    }
+
+    pub fn end(&mut self, page: &str, title: &str, on_request: impl FnOnce() -> OnRequest) {
+        self.nodes = crate::a11y::take();
+        self.sync.frame(&self.nodes, None, page, title, on_request);
+    }
+
+    pub fn node(&self, i: usize) -> Option<&PxNode> {
+        self.nodes.get(i)
+    }
+
+    pub fn blur(&mut self) {
+        self.sync.blur();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

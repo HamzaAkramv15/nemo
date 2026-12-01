@@ -65,6 +65,12 @@ pub fn take() -> Vec<Node> {
     NODES.with(|v| std::mem::take(&mut *v.borrow_mut()))
 }
 
+/// the zone under the centre of a node: what a press from the screen reader should do (the last registered zone is the topmost)
+pub fn zone_for<'a, A>(zones: &'a [crate::ui::Zone<A>], n: &Node) -> Option<&'a crate::ui::Zone<A>> {
+    let (cx, cy) = ((n.rect.x + n.rect.w / 2) as f64, (n.rect.y + n.rect.h / 2) as f64);
+    zones.iter().rev().find(|z| z.r.contains(cx, cy))
+}
+
 /// порядок обхода клавишей Tab: индексы тех, до кого можно дойти, в порядке рисования
 pub fn order(nodes: &[Node]) -> Vec<usize> {
     nodes.iter().enumerate().filter(|(_, n)| n.focusable()).map(|(i, _)| i).collect()
@@ -104,6 +110,18 @@ mod tests {
         assert_eq!(step(&v, Some(1), -1), Some(3), "shift+tab wraps back");
         assert_eq!(step(&v, None, -1), Some(3));
         assert_eq!(step(&[], None, 1), None);
+    }
+
+    #[test]
+    fn a_press_finds_the_topmost_zone_under_the_node_centre() {
+        use crate::ui::{Cur, Zone};
+        let z = |x, a| Zone { r: R::new(x, 0, 40, 40), act: a, cur: Cur::Default };
+        let zones = vec![z(0, 1), z(20, 2), z(200, 3)];
+        let mut node = n(Role::Button, "b", true);
+        node.rect = R::new(10, 10, 20, 20); // centre (20, 20): both the first and the second zone cover it, the second is on top
+        assert_eq!(zone_for(&zones, &node).map(|z| z.act), Some(2));
+        node.rect = R::new(500, 10, 20, 20);
+        assert!(zone_for(&zones, &node).is_none());
     }
 
     #[test]
