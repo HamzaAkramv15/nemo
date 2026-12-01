@@ -160,3 +160,20 @@ is not part of this table yet.
 ### End-to-end checks (tools/e2e.sh)
 
 Run against the real shell in a nested niri with a throwaway home (test input only with `NEMO_TEST_IPC=1`). Results of the first run: panels 7/7, shortcut tiles 9/9 (do-not-disturb flips and flips back, coffee writes its state file), layouts 10/10 after fixing the save folder, gallery 1/1, split bar 5/5, island 6/6 after fixing the closing redraw (the pill stayed at full width until it vanished). Not covered: the keyboard backlight (needs the real LED), fractional placement after a resolution change, a live colour picture of the bar on the real desktop.
+
+## Install and uninstall proof (T3b, home folder part) — 2026-12-01
+Run in a throwaway `HOME` (`env -i`, `--no-sudo`, built from source, Fedora host), file list taken before, after install and after uninstall:
+
+| Step | Files in the home folder |
+|---|---|
+| empty home | 5 entries |
+| after `./install.sh --yes --no-sudo` | 2819 (of which about 2,500 are the build and font caches) |
+| after `./install.sh --uninstall` | binaries, units, fonts, desktop files, wallpaper and counters gone; what remains is listed below |
+
+What an uninstall keeps on purpose: `~/.config/nemo/shell.json` (your settings), the config snapshot in `~/.local/state/nemo/config-snapshots`,
+`~/.config/niri/config.kdl` (a plain niri config again, the replaced one is restored from its `.bak`), `~/Pictures/Screenshots` and
+`~/.cache/nemo/install.log` (the evidence). Empty directories and the caches of other programs (fontconfig, the package manager) stay.
+The first run found four files left that were not settings (`wallpaper.png`, `counted`, `niri-off`, `missing-packages`); uninstall now removes them.
+
+Not covered here, and needing a root shell or a VM: the login screen (`nemo-greet`, removed with the printed `sudo` line), system packages, and a
+full-system image diff. A clean-VM run stays on the list of hardware sessions.

@@ -40,7 +40,7 @@ uninstall() {
   rm -rf "$HOME/.local/share/fonts/nemo" "$HOME/.local/share/nemo" "$CFG/qt6ct/qss/nemo"
   # the one file 2.7 could put outside the home folder for NVIDIA
   { [[ -n $SU ]] || ((EUID == 0)); } && $SU rm -f /etc/nvidia/nvidia-application-profiles-rc.d/50-niri-vram.json
-  rm -f "$STATE/packages-needed" "$STATE/components-known" "$STATE/settings-newer.json" "$STATE/theme.py" "$STATE/restyle.json" "$STATE/templates.json"
+  rm -f "$STATE/wallpaper.png" "$STATE/counted" "$STATE/niri-off" "$CACHE/missing-packages" "$STATE/packages-needed" "$STATE/components-known" "$STATE/settings-newer.json" "$STATE/theme.py" "$STATE/restyle.json" "$STATE/templates.json"
   rm -rf -- "$STATE/built" "$STATE/snapshots"
   mime_forget nemo-files.desktop
   mime_forget nemo-view.desktop
