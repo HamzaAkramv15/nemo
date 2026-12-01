@@ -115,6 +115,9 @@ pub fn run(y: &Sty, args: &[&str]) -> i32 {
 
     let mut sys = String::new();
     sys += &format!("nemo-shell {}\n", env!("CARGO_PKG_VERSION"));
+    if let Ok(ms) = std::fs::read_to_string(nemo_px::paths::cache_dir().join("nemo/startup-ms")) {
+        sys += &format!("last start: ready in {} ms\n", ms.trim());
+    }
     sys += &out("niri", &["--version"]);
     sys += &out("uname", &["-srvm"]);
     sys += &std::fs::read_to_string("/etc/os-release").unwrap_or_default();

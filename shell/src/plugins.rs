@@ -4,7 +4,7 @@
 //   {"text": "21°", "icon": "temp", "color": "accent", "click": "xdg-open https://…", "interval": 600}
 // icon — любой значок 7×7 шелла (список в docs/CONFIG.md), color — роль темы (accent, bright, ok,
 // warn, text, dim). Скрипт, что работает постоянно, шлёт обновления строками; завершившийся
-// запускается снова через `interval` секунд (по умолчанию 60; раньше 10 — лишний запуск оболочки и утилит шесть раз в минуту). Каждый модуль — одна нить и одна
+// запускается снова через `interval` секунд (`interval: 0` — не запускается снова; по умолчанию 60; раньше 10 — лишний запуск оболочки и утилит шесть раз в минуту). Каждый модуль — одна нить и одна
 // группа процессов, и только пока он в баре; убирается из бара или падает шелл — группа
 // получает SIGTERM целиком (вместе с тем, что скрипт запустил сам: см. LEADER).
 // i18n: inline pairs
@@ -172,6 +172,8 @@ fn spawn(id: String, stop: Arc<AtomicBool>, pid: Arc<AtomicU32>, done: Arc<Atomi
     let path = dir().join(&id[2..]);
     std::thread::spawn(move || {
         let mut wait = 60u64;
+        // `interval: 0` — run once and stay as it is (a value that never changes costs no more runs)
+        let mut once = false;
         let mut crashes = 0u32;
         let off = Plug { text: "!".into(), icon: "close".into(), color: "warn".into(), click: String::new() };
         // выключен безопасным режимом раньше: молчит, значок «!» вместо вывода
@@ -221,6 +223,7 @@ fn spawn(id: String, stop: Arc<AtomicBool>, pid: Arc<AtomicU32>, done: Arc<Atomi
                     }
                     let (p, iv) = parse(&line);
                     if let Some(iv) = iv {
+                        once = iv == 0;
                         wait = iv.clamp(1, 86_400);
                     }
                     if tx.send(Msg::Plugin(id.clone(), p)).is_err() {
@@ -248,6 +251,12 @@ fn spawn(id: String, stop: Arc<AtomicBool>, pid: Arc<AtomicU32>, done: Arc<Atomi
                 }
             }
             // спим короткими шагами: убрали модуль из бара — он быстро останавливается
+            while once {
+                if stop.load(Ordering::SeqCst) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
             for _ in 0..wait * 4 {
                 if stop.load(Ordering::SeqCst) {
                     return;
@@ -276,6 +285,8 @@ mod tests {
     fn lines() {
         let (p, iv) = super::parse(r#"{"text":"21°","icon":"temp","color":"accent","interval":600}"#);
         assert_eq!((p.text.as_str(), p.icon.as_str(), p.color.as_str(), iv), ("21°", "temp", "accent", Some(600)));
+        let (_, iv) = super::parse(r#"{"text":"fixed","interval":0}"#);
+        assert_eq!(iv, Some(0), "interval 0 is read as «run once»");
         let (p, iv) = super::parse("  hello  ");
         assert_eq!((p.text.as_str(), iv), ("hello", None));
         assert!(super::name_ok("weather.sh") && !super::name_ok("../../bin/sh") && !super::name_ok("/usr/bin/x") && !super::name_ok(".hidden"));

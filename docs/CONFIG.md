@@ -403,7 +403,7 @@ express goes into your `~/.config/niri/config.kdl` below nemo's line, in plain n
 An executable file in `~/.config/nemo/scripts/<name>` becomes the bar module `x:<name>` (settings
 → bar lists it with the built-in ones). The script prints a line on every update, plain text or
 JSON; a script that keeps running streams lines, one that exits is run again after `interval`
-seconds (10 by default). The same script can also be a desktop widget (settings → widgets →
+seconds (60 by default; `"interval": 0` runs it once and never again). The same script can also be a desktop widget (settings → widgets →
 script), where `\n` in the JSON `text` starts a new line; the bar shows the first line.
 
 ```sh

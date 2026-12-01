@@ -875,6 +875,14 @@ pub fn run() {
             TimeoutAction::Drop
         })
         .expect("timer");
+    // how long the shell took from its first line to a loop that serves the screen; kept for the problem report and the soak script
+    if let Some(t) = crate::STARTED.get() {
+        let ms = t.elapsed().as_millis();
+        eprintln!("nemo-shell: ready in {ms} ms");
+        let d = nemo_px::paths::cache_dir().join("nemo");
+        let _ = std::fs::create_dir_all(&d);
+        let _ = std::fs::write(d.join("startup-ms"), ms.to_string());
+    }
     // started by systemd (Type=notify): ready now, and a ping every 20 s so the watchdog knows the shell is not frozen
     if crate::sdnotify::wanted() {
         crate::sdnotify::ready();

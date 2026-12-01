@@ -147,7 +147,10 @@ fn legacy_env_to_remove(get: impl Fn(&str) -> Option<String>) -> Vec<&'static st
     [("SDL_VIDEODRIVER", "wayland,x11")].into_iter().filter(|(k, v)| get(k).as_deref() == Some(*v)).map(|(k, _)| k).collect()
 }
 
+pub static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
 fn main() {
+    let _ = STARTED.set(std::time::Instant::now());
     // сеанс, начатый до исправления, ещё несёт эти переменные (niri кладёт их в окружение при входе, а перезапуск шелла на месте
     // окружение сохраняет): дети шелла (игры из лаунчера и файлов) не должны их получать
     for k in legacy_env_to_remove(|k| std::env::var(k).ok()) {
