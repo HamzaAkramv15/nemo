@@ -31,6 +31,9 @@ is not part of this table yet.
 | Scenario | Status | How | Result |
 |---|---|---|---|
 | Shell killed (`kill -9`) | Tested here | killed the running shell, timed until it answered again | back in 1.4 s (niri's start loop) |
+| Shell killed (`kill -9`), settings kept and the exit recorded | Tested here (2026-12-01) | `tools/resilience.sh`: the real start loop in a nested niri | back in 1.0 s, `shell.json` the same bytes, status 137 written to `shell-exits.log` |
+| Three kills in a row | Tested here (2026-12-01) | the same script | the next start is in safe mode (`safe-mode` marker) |
+| Leaks over time | Tested here (2026-12-01, 1 minute) | `tools/soak.sh`: 21 rounds of panels in a nested session | PSS 18651 → 18969 kB, threads 19 → 20, files 26 → 29: inside the limits; the day-long run is for the nightly |
 | Agents killed (`kill -9`) | Tested here | killed `nemo-agents`, waited 90 s | **failed**: never restarted until the shell restarted. Fixed: the shell checks the service's lock every 20 s and starts it again. Re-tested: back after 18 s. Unit-tested lock logic. |
 | Coffee (caffeine) across a shell restart | Tested here | switched on, restarted the shell, checked the logind lock and the state file | kept; unit-tested encode/decode and deadlines |
 | Compositor crash and recovery | Not tested | would end the session | manual: `pkill -x niri` from a TTY and check the login screen returns |

@@ -471,6 +471,8 @@ pub struct Settings {
     pub game_gamemode: bool,
     /// дискретная видеокарта выключена прошивкой намеренно (экономия батареи): не напоминать об этом как о проблеме
     pub game_gpu_eco_ok: bool,
+    /// the shell is started by systemd as a user service (`nemo session enable`) instead of niri's loop
+    pub session_units: bool,
     /// открыть при входе программы, что были открыты (session.rs)
     pub session_restore: bool,
     /// ночной свет (wlsunset): температура, координаты «lat, lon» или часы вкл/выкл
@@ -904,6 +906,7 @@ impl Default for Settings {
             game_profile: true,
             game_ntsync: true,
             game_gpu_eco_ok: false,
+            session_units: false,
             game_gamemode: true,
             session_restore: false,
             night: false,

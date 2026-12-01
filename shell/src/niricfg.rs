@@ -254,6 +254,17 @@ fn old_nemo(text: &str) -> bool {
     (text.contains("NEMO // niri") && text.contains("\"nemo-binds.kdl\"")) || (text.contains("YAMI // niri") && text.contains("\"yami-binds.kdl\""))
 }
 
+/// the line of nemo.kdl that starts the shell. The default is a loop: the shell is started again when it ends with an error (a clean exit
+/// stays quit), at most ten times, and every exit status is written to `shell-exits.log` (time and status; 137 is a kill) so there is a reason
+/// on record. With `session_units` on, systemd starts it as a service instead (`nemo session enable`): the environment the shell needs is handed
+/// over first, because a service started from the user manager would not have niri's.
+pub fn shell_start_line(set: &Settings) -> String {
+    if set.session_units {
+        return "spawn-sh-at-startup \"systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE DISPLAY; systemctl --user start nemo-session.target\"".into();
+    }
+    "spawn-sh-at-startup \"n=0; until nemo-shell; do rc=$?; mkdir -p $HOME/.local/state/nemo; echo $(date +%s) $rc >> $HOME/.local/state/nemo/shell-exits.log; n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"".into()
+}
+
 /// часть nemo: base.kdl из своей копии и nemo.kdl по настройкам. Пишется, только если другая:
 /// каждая запись — перечитывание конфига niri
 pub fn write_nemo(set: &Settings) {
@@ -272,7 +283,8 @@ pub fn write_nemo(set: &Settings) {
         }
     }
     t.push_str("\n// the shell (a second copy exits by itself) and the clipboard history\n");
-    t.push_str("spawn-sh-at-startup \"n=0; until nemo-shell; do n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"\n");
+    t.push_str(&shell_start_line(set));
+    t.push('\n');
     t.push_str("spawn-sh-at-startup \"wl-paste --type text --watch cliphist store\"\n");
     t.push_str("spawn-sh-at-startup \"wl-paste --type image --watch cliphist store\"\n");
     put(&d.join("nemo.kdl"), &t);
@@ -534,6 +546,11 @@ pub fn cli(y: &crate::cmd::Sty, args: &[&str]) -> i32 {
             let set = Settings::load();
             let parts: Vec<&str> = PARTS.iter().filter(|p| part_on(&set, p)).copied().collect();
             println!("{} {}", y.dim(&crate::tf!("части", "parts", "partes")), parts.join(" "));
+            0
+        }
+        "start-line" => {
+            // the line that starts the shell, for the default settings (tools/resilience.sh tests exactly this one)
+            println!("{}", shell_start_line(&Settings::default()));
             0
         }
         "connect" => {

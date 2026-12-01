@@ -224,7 +224,7 @@ pub fn probe() -> Probe {
     if let Ok(o) = std::process::Command::new("systemctl").args(["--failed", "--no-legend", "--plain"]).output() {
         p.system_failed = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.split_whitespace().next()).map(unit_name).collect();
     }
-    p.safe_mode = crate::crashlog::safe();
+    p.safe_mode = crate::crashlog::safe() || crate::crashlog::safe_marker();
     p.broken_config = crate::cfgsnap::broken_files().first().map(|f| f.display().to_string());
     p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("nemo")).unwrap_or(false);
     p

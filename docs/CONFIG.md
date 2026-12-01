@@ -324,6 +324,7 @@ monitors to `/var/lib/nemo-greet/look`; the login screen reads them at its next 
 | `gameApps` | `""` | your games' app-ids, comma separated; `name*` matches the start |
 | `gameNtsync` | `true` | `PROTON_USE_NTSYNC=1` for Proton when the kernel has `/dev/ntsync` (from the next login) |
 | `gameGpuEcoOk` | `false` | the dedicated graphics card is switched off by the laptop on purpose (battery): the games page stops treating it as a problem and says so quietly |
+| `sessionUnits` | `false` | the shell is started by systemd as a user service (`nemo session enable`) instead of niri's start loop: restart on failure, a watchdog, the reason of every exit in `journalctl --user -u nemo-shell` (from the next login) |
 | `gameGamemode` | `true` | the focused game is registered with gamemoded (no `gamemoderun %command%` needed) |
 
 MangoHud gets a config in the palette and the pixel font (`~/.config/MangoHud/MangoHud.conf`) as

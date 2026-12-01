@@ -325,6 +325,7 @@ text-color={{text}}
 | `gameApps` | `""` | app-id твоих игр через запятую; `name*` совпадает по началу |
 | `gameNtsync` | `true` | `PROTON_USE_NTSYNC=1` для Proton, когда в ядре есть `/dev/ntsync` (со следующего входа) |
 | `gameGpuEcoOk` | `false` | дискретная видеокарта выключена ноутбуком намеренно (батарея): страница игр перестаёт считать это проблемой и говорит об этом тихо |
+| `sessionUnits` | `false` | шелл запускает systemd как службу пользователя (`nemo session enable`), а не цикл niri: перезапуск при сбое, watchdog, причина каждого выхода в `journalctl --user -u nemo-shell` (со следующего входа) |
 | `gameGamemode` | `true` | игра в фокусе регистрируется в gamemoded (`gamemoderun %command%` не нужен) |
 
 MangoHud получает конфиг в палитре и пиксельном шрифте (`~/.config/MangoHud/MangoHud.conf`), пока

@@ -875,6 +875,16 @@ pub fn run() {
             TimeoutAction::Drop
         })
         .expect("timer");
+    // started by systemd (Type=notify): ready now, and a ping every 20 s so the watchdog knows the shell is not frozen
+    if crate::sdnotify::wanted() {
+        crate::sdnotify::ready();
+        handle
+            .insert_source(Timer::from_duration(Duration::from_secs(20)), |_, _, _app: &mut App| {
+                crate::sdnotify::watchdog();
+                TimeoutAction::ToDuration(Duration::from_secs(20))
+            })
+            .expect("timer");
+    }
     // the health service: a first look 20 s after the start, then every five minutes; a thread does the looking (a few small programs),
     // the shell only receives the findings
     handle

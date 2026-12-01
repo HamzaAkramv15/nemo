@@ -23,6 +23,40 @@ pub fn recent(log: &str, now: u64, window: u64) -> u32 {
     log.lines().filter_map(|l| l.split('\t').next()?.parse::<u64>().ok()).filter(|t| *t <= now && now - *t <= window).count() as u32
 }
 
+/// exits that were not clean, from the log niri's start loop keeps (`<unix time> <status>` per line; 0 is a quit by the person)
+pub fn recent_exits(log: &str, now: u64, window: u64) -> u32 {
+    log.lines()
+        .filter_map(|l| {
+            let mut it = l.split_whitespace();
+            let t: u64 = it.next()?.parse().ok()?;
+            let rc: i32 = it.next()?.parse().ok()?;
+            (rc != 0 && t <= now && now - t <= window).then_some(())
+        })
+        .count() as u32
+}
+
+pub fn exits_path() -> PathBuf {
+    crate::config::state_dir().join("shell-exits.log")
+}
+
+/// panics and bad exits in `window` seconds: a panic usually ends in an exit too, so the larger of the two, not their sum
+pub fn crashes_within(window: u64) -> u32 {
+    let n = now();
+    let p = recent(&std::fs::read_to_string(path()).unwrap_or_default(), n, window);
+    let e = recent_exits(&std::fs::read_to_string(exits_path()).unwrap_or_default(), n, window);
+    p.max(e)
+}
+
+/// a marker the running shell keeps while it is in safe mode, so a command line (`nemo health`) can see it too
+pub fn marker_path() -> PathBuf {
+    crate::config::state_dir().join("safe-mode")
+}
+
+/// is the running shell in safe mode? (for processes other than the shell)
+pub fn safe_marker() -> bool {
+    marker_path().exists()
+}
+
 pub const LIMIT: u32 = 3;
 pub const WINDOW: u64 = 600;
 
@@ -32,10 +66,14 @@ fn now() -> u64 {
 
 /// at the start of the shell: look at the log, decide on safe mode, and keep writing panics to it from now on
 pub fn start() {
-    let log = std::fs::read_to_string(path()).unwrap_or_default();
-    if recent(&log, now(), WINDOW) >= LIMIT {
+    if crashes_within(WINDOW) >= LIMIT {
         SAFE.store(true, Ordering::Relaxed);
+        let _ = std::fs::create_dir_all(marker_path().parent().unwrap_or(std::path::Path::new(".")));
+        let _ = std::fs::write(marker_path(), now().to_string());
         eprintln!("nemo: the shell panicked {LIMIT} times in the last {} minutes: starting in safe mode (your scripts are left out)", WINDOW / 60);
+    }
+    if !safe() {
+        let _ = std::fs::remove_file(marker_path());
     }
     let prev = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -53,7 +91,7 @@ pub fn start() {
 
 /// panics recorded in the last day
 pub fn last_day() -> u32 {
-    recent(&std::fs::read_to_string(path()).unwrap_or_default(), now(), 86400)
+    crashes_within(86400)
 }
 
 #[cfg(test)]
@@ -65,6 +103,14 @@ mod tests {
         let log = "1000\tboom\n1100\tboom\n1200\tboom\n";
         assert_eq!(recent(log, 1300, WINDOW), 3);
         assert!(recent(log, 1300, WINDOW) >= LIMIT);
+    }
+
+    #[test]
+    fn only_bad_exits_count_and_a_quit_does_not() {
+        let log = "1000 0\n1100 137\n1200 101\n1250 1\n";
+        assert_eq!(recent_exits(log, 1300, WINDOW), 3, "a kill (137), a panic exit (101) and a failure (1); the quit (0) is not a crash");
+        assert_eq!(recent_exits("junk\n1000 x\n", 1300, WINDOW), 0);
+        assert_eq!(recent_exits("100 9\n", 5000, WINDOW), 0, "old");
     }
 
     #[test]
