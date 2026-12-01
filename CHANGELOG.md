@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Safe mode after repeated crashes:** if the shell panics three times in ten minutes, the next start leaves your bar and widget scripts out, so the desktop stays usable, and `nemo health` says so and what to do. The panics are kept in `~/.local/state/nemo/crashes.log`.
 - **Health (`nemo health`, and the top of settings → diagnostics → status):** what is wrong on this machine, why, and what to do: the graphics card, parts of different releases, failed session services, a full disk, a worn battery, a failing update check, shell crashes. A choice you made on purpose (Eco) is not a problem. `nemo health --json` for scripts; exit code 1 when there are warnings.
 - **`nemo version` flags a half-finished update:** a component (files, view, play, shot, agents, greet) of another release than the shell says so and how to fix it (`nemo update`).
 - **`nemo config example`**: every setting with its default and a plain description, as a commented file to read (`nemo config example ru` in Russian). A test makes sure every setting has a row in both documents.

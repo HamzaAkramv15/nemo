@@ -45,6 +45,7 @@ mod doctor;
 mod dock;
 mod fonttab;
 mod gameboost;
+mod crashlog;
 mod gpu;
 mod health;
 mod games;
@@ -165,6 +166,7 @@ fn main() {
     // `nemo` (ссылка на этот бинарь) без команды — справка; `nemo-shell` без команды — шелл
     let me = args.first().map(|a| a.rsplit('/').next().unwrap_or(a).to_string()).unwrap_or_default();
     if args.len() == 1 && me != "nemo" && me != "nemo" {
+        crashlog::start(); // only the running shell: a command line that panics is not the desktop crashing
         app::run();
         return;
     }

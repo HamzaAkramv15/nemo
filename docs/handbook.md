@@ -76,3 +76,9 @@ it publishes. `tools/release.sh --check X.Y.Z` lists everything that is missing 
 
 The shell's size and idle cost are limits in `tools/budget.txt`; they change only by a recorded decision
 ([ADR 0001](adr/0001-binary-size-budget.md)). A feature that costs idle time is on demand, not always on.
+
+## Ratchets
+
+A ratchet is a number that may only go down, kept in a file next to its script: clippy warnings (`tools/lint-baseline`), colours written into
+the code instead of the theme (`tools/exposure-baseline`). When you fix some, lower the number with the script's `--update`; raising it to make
+a check pass is never the answer.

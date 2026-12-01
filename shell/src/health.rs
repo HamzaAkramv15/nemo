@@ -38,6 +38,8 @@ pub struct Probe {
     pub update_error: String,
     /// crashes of nemo-shell in the last day
     pub shell_crashes: u32,
+    /// the shell started in safe mode (repeated panics): scripts are left out
+    pub safe_mode: bool,
     /// the compositor is not nemo-niri (tearing and the privacy curtain need it)
     pub plain_niri: bool,
 }
@@ -92,6 +94,15 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             what: crate::tf!("Шелл падал за последние сутки", "The shell crashed in the last day", "O shell travou no último dia"),
             why: crate::tf!("Раз: {}", "Times: {}", "Vezes: {}", p.shell_crashes),
             fix: crate::tf!("nemo report соберёт всё для issue", "nemo report gathers everything for an issue", "nemo report reúne tudo para uma issue"),
+        });
+    }
+    if p.safe_mode {
+        v.push(Finding {
+            id: "safe",
+            sev: Sev::Error,
+            what: crate::tf!("Шелл запущен в безопасном режиме", "The shell started in safe mode", "O shell iniciou em modo seguro"),
+            why: crate::tf!("Он несколько раз подряд падал, поэтому ваши скрипты в баре и виджетах не запущены", "It crashed several times in a row, so your scripts in the bar and widgets are not running", "Ele travou várias vezes seguidas, então seus scripts na barra e nos widgets não estão rodando"),
+            fix: crate::tf!("Найдите, что падает (nemo report), поправьте и перезапустите: nemo restart", "Find what crashes (nemo report), fix it and restart: nemo restart", "Descubra o que trava (nemo report), corrija e reinicie: nemo restart"),
         });
     }
     if p.plain_niri {
@@ -151,7 +162,8 @@ pub fn probe() -> Probe {
     p.disk_free = [percent_free("/"), percent_free(&home.to_string_lossy())].into_iter().flatten().min();
     p.battery_health = crate::sys::Sys::new().bat.and_then(|b| b.health);
     p.update_error = crate::update::last().map(|i| i.err).unwrap_or_default();
-    p.shell_crashes = crashes_last_day();
+    p.shell_crashes = crashes_last_day().max(crate::crashlog::last_day());
+    p.safe_mode = crate::crashlog::safe();
     p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("nemo")).unwrap_or(false);
     p
 }
@@ -221,12 +233,13 @@ mod tests {
             battery_health: Some(40),
             update_error: "no route to host".into(),
             shell_crashes: 4,
+            safe_mode: true,
             plain_niri: true,
             ..Default::default()
         };
         let f = evaluate(&p);
         let got: Vec<&str> = f.iter().map(|x| x.id).collect();
-        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri"] {
+        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri", "safe"] {
             assert!(got.contains(&id), "{id} missing in {got:?}");
         }
         for x in &f {

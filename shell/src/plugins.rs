@@ -175,7 +175,7 @@ fn spawn(id: String, stop: Arc<AtomicBool>, pid: Arc<AtomicU32>, done: Arc<Atomi
         let mut crashes = 0u32;
         let off = Plug { text: "!".into(), icon: "close".into(), color: "warn".into(), click: String::new() };
         // выключен безопасным режимом раньше: молчит, значок «!» вместо вывода
-        if disabled().iter().any(|n| n == &id[2..]) {
+        if crate::crashlog::safe() || disabled().iter().any(|n| n == &id[2..]) {
             let _ = tx.send(Msg::Plugin(id.clone(), off));
             done.store(true, Ordering::SeqCst);
             return;
