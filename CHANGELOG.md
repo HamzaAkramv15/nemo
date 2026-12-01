@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **`nemo config example`**: every setting with its default and a plain description, as a commented file to read (`nemo config example ru` in Russian). A test makes sure every setting has a row in both documents.
+- **Documents for people who build Nemo:** a handbook (where things go and why), a glossary, nine decision records in `docs/adr/`, `CONTRIBUTING.md`, issue and pull request templates, and `tools/upstream-watch.sh` (what upstream Yami did since the last look).
 ## 3.3.0
 
 - **A dedicated graphics card you switched off on purpose** (settings → games): the page no longer calls it a problem once you say it is on purpose (battery); it shows one quiet line with the way back (`asusctl armoury set dgpu_disable 0`). A missing driver or a card Vulkan does not list stays a warning. New setting `gameGpuEcoOk`.

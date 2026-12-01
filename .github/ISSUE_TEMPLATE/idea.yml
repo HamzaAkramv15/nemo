@@ -1,0 +1,14 @@
+name: An idea
+description: Something Nemo could do, or do better
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what problem does it solve for you?
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Have you seen it done well somewhere?

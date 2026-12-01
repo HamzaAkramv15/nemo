@@ -13,6 +13,7 @@ const HELP: &str = "nemo-shell config [list | get KEY | set KEY VALUE | reset [K
   path            where the file is
   kdl [Nemo]      what the shell writes to ~/.config/nemo/niri/rules.kdl (Nemo: as for nemo-niri)
   lite-auto       lite mode on when this machine is weak or virtual and the file has no `lite` yet
+  example [ru]    every key with its default and a plain description, as a commented file to read (copy only what you change into shell.json)
   seed K=V …      (the installer) set keys in the file as they are: true/false or a string; look=\"78 0 100 50\"
   restyle \"LIST\" C  (the installer) what to restyle: themeApps = LIST, cursor = Nemo or system
   portals         write niri-portals.conf for the modules that are installed
@@ -192,6 +193,10 @@ pub fn config(args: &[String]) -> i32 {
             }
             println!("lite mode on: {why}");
         }
+        ["example"] | ["example", _] => {
+            let ru = args.get(1).map(|s| s.as_str()) == Some("ru");
+            print!("{}", example(ru));
+        }
         ["check"] => {
             let (bad, unknown) = Settings::problems(&file_json());
             for k in &bad {
@@ -235,4 +240,108 @@ pub fn binds(args: &[String]) -> i32 {
         }
     }
     0
+}
+
+
+/// what docs/CONFIG.md (or .ru.md) says about each key of `shell.json`, in the order of the document: a table row names one or more keys
+/// in its first cell; a key that only appears in a paragraph gets that paragraph
+fn doc_rows(ru: bool) -> Vec<(String, String)> {
+    let text = if ru { include_str!("../../docs/CONFIG.ru.md") } else { include_str!("../../docs/CONFIG.md") };
+    let known = defaults();
+    let idents = |cell: &str| -> Vec<String> {
+        let mut v = vec![];
+        let mut rest = cell;
+        while let Some(i) = rest.find('`') {
+            let Some(j) = rest[i + 1..].find('`') else { break };
+            let tok = &rest[i + 1..i + 1 + j];
+            if !tok.is_empty() && tok.chars().next().is_some_and(|c| c.is_ascii_lowercase()) && tok.chars().all(|c| c.is_ascii_alphanumeric()) && known.contains_key(tok) {
+                v.push(tok.to_string());
+            }
+            rest = &rest[i + j + 2..];
+        }
+        v
+    };
+    let mut out: Vec<(String, String)> = vec![];
+    let mut on = false;
+    for l in text.lines() {
+        if l.starts_with("## ") {
+            on = l.trim() == "## shell.json";
+            continue;
+        }
+        if !on || l.trim().is_empty() {
+            continue;
+        }
+        if l.starts_with("| `") {
+            let cells: Vec<&str> = l.trim_matches('|').splitn(3, '|').collect();
+            if cells.len() == 3 {
+                for k in idents(cells[0]) {
+                    if !out.iter().any(|(rk, _)| *rk == k) {
+                        out.push((k, cells[2].trim().to_string()));
+                    }
+                }
+            }
+        } else if !l.starts_with('|') {
+            for k in idents(l) {
+                if !out.iter().any(|(rk, _)| *rk == k) {
+                    out.push((k, l.trim().chars().take(260).collect()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// a commented example of shell.json: every key, its default and what it does (comments are for reading: shell.json itself has none)
+pub fn example(ru: bool) -> String {
+    let d = defaults();
+    let rows = doc_rows(ru);
+    let mut out = String::new();
+    out.push_str(if ru {
+        "// Пример shell.json: каждый ключ, значение по умолчанию и что он делает.\n// Это для чтения: в самом shell.json комментариев нет. Скопируйте только то, что меняете.\n{\n" // i18n-ok: the Russian copy of the header
+    } else {
+        "// An example shell.json: every key, its default and what it does.\n// This is for reading: shell.json itself has no comments. Copy only the keys you change.\n{\n"
+    });
+    let mut keys: Vec<&String> = vec![];
+    for (k, _) in &rows {
+        if d.contains_key(k) && !keys.contains(&k) {
+            keys.push(k);
+        }
+    }
+    let n = keys.len();
+    for (i, k) in keys.iter().enumerate() {
+        let desc = rows.iter().find(|(rk, _)| rk == *k).map(|(_, t)| t.as_str()).unwrap_or("");
+        let plain: String = desc.replace('`', "").replace("\\|", "|");
+        out.push_str(&format!("  // {plain}\n  \"{k}\": {}{}\n", serde_json::to_string(&tidy(&d[*k])).unwrap_or_default(), if i + 1 < n { "," } else { "" }));
+    }
+    out.push_str("}\n");
+    out
+}
+
+#[cfg(test)]
+mod example_tests {
+    use super::*;
+
+    /// every key of the settings has a row in both documents, and every documented key exists: the example is complete and honest
+    #[test]
+    fn the_documents_cover_every_setting() {
+        let d = defaults();
+        for ru in [false, true] {
+            let rows = doc_rows(ru);
+            let doc: Vec<&String> = rows.iter().map(|(k, _)| k).collect();
+            let missing: Vec<&String> = d.keys().filter(|k| !doc.contains(k)).collect();
+            assert!(missing.is_empty(), "{} lacks rows for: {:?}", if ru { "CONFIG.ru.md" } else { "CONFIG.md" }, missing);
+        }
+    }
+
+    #[test]
+    fn the_example_is_the_defaults_with_comments() {
+        let e = example(false);
+        let body: String = e.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        let v: Value = serde_json::from_str(&body).expect("the example without its comments is valid JSON");
+        let d = defaults();
+        for (k, x) in v.as_object().unwrap() {
+            assert_eq!(tidy(&d[k]), *x, "{k}");
+        }
+        assert!(v.as_object().unwrap().len() > 150);
+    }
 }

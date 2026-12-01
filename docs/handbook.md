@@ -1,0 +1,78 @@
+# Handbook
+
+How the project is laid out and why. The reasons matter more than the rules: when a rule gets in the way, change the rule with a record in
+[`adr/`](adr/README.md), do not step around it. Words used here are explained in the [glossary](GLOSSARY.md).
+
+## Where things go
+
+| What | Where | Why there |
+|---|---|---|
+| The desktop shell (bar, dock, popups, launcher, settings, lock, notifications) | `shell/src/` (one module per surface or service) | one binary, `nemo-shell`, also the `nemo` command line |
+| The drawing library every program shares | `shell/px/` (`nemo-px`) | one look; released with its own tag `px-vX.Y.Z` |
+| Background services (polkit agent, automount, screencast, notifications bridge) | `shell/agents/` (`nemo-agents`) | they run apart from the shell and must survive its restart |
+| Developer tools (docs checks, i18n checks, snapshots, flake lock) | `shell/dev/` (`nemo-dev`) | not shipped to users |
+| Apps (files, view, play, shot, greet, minnow) | their own repositories, pinned in `modules.lock` | they release and break independently of the shell |
+| niri configuration Nemo writes | `config/niri/` (templates), the user's `~/.config/nemo/niri/` (output) | written files are generated, never edited by hand |
+| Install, update, release, packaging | `install.sh`, `installer/`, `tools/release.sh`, `packaging/`, `nix/`, `flake.nix` | the installer stays bash with an install receipt |
+| Checks and measurements | `tools/` (`check.sh`, `golden.sh`, `budget.sh`, `e2e.sh`, `widget-audit.sh`, `lint.sh`) | one command before every commit: `tools/check.sh --fast` |
+| Reference pictures | `tools/golden.txt` (hashes), made by `tools/golden.sh --update` | a visual change must be looked at before it is accepted |
+| Documents | `docs/` (EN and RU twins), `README.md`, `CHANGELOG.md` and `.ru.md` | the twins are checked to be in step |
+| Plans | outside the repository (`~/nemo/plans/`); decisions that last go to `docs/adr/` | plans change daily, decisions should not |
+
+A new surface is a module in `shell/src/`, registered in the registry, with a shot target in `shell/src/shot.rs`, a golden picture, a settings
+page and a row in `docs/CONFIG.md` for every key it adds.
+
+## Naming
+
+- Settings keys are camelCase in `shell.json` (`gameNtsync`), snake_case fields in `config.rs`. Every key has a default and a row in
+  `docs/CONFIG.md` and `docs/CONFIG.ru.md`; a test fails when one is missing (`nemo config example` is generated from the same table).
+- Commands are `nemo <noun> <verb>` and read like the thing they do (`nemo update check`, `nemo doctor games`). Every command has help text.
+- Shot targets are `surface:state` (`settings:games-eco`), pictures are named by them.
+- Files are lower-case with underscores, one module per file; a module that grows past what one person can hold is split by responsibility.
+
+## Errors and exit codes
+
+Rule 1 of the project: never fail silently. An error says **what happened**, **why** when it is known, and **what to do**; an empty state has
+an icon, a sentence and an action. In code, an error path ends in a sentence a person can act on (`explain_fetch`, `charge_error`, `nm_reason`
+are examples), not in a raw message from a library or a program.
+
+Exit codes of the command line: `0` done or nothing to do, `1` the work failed or a check found a problem, `2` the command was used wrongly
+(help is printed). Output for people goes to stdout; machine-readable output is a flag, never the default.
+
+## Text and languages
+
+- Strings in the source are Russian (the source language) with English in `PAIRS`; Brazilian Portuguese is required for every string
+  (`i18n_pt_br.rs`); the other languages fall back to English and are listed in `nemo-dev check-i18n`.
+- Texts with values use `tf!(ru, en, pt, args…)` so the order of words can differ per language.
+- A string that is intentionally Russian in a test or a data table carries `// i18n-ok`.
+- Every picture is also rendered in English and in every language to check that text fits (`shot --fit`).
+
+## Tests and the gate
+
+`tools/check.sh --fast` builds without warnings and runs: i18n and docs checks, every panel rendered in English, text fitting, the widget audit,
+the golden pictures, clippy (a ratchet: warnings may only go down), `cargo deny`, the size and idle budget, unit tests, shell syntax, the niri
+configuration, and the installer dry run. `tools/e2e.sh` clicks the real shell in a nested niri. Both must be green before a commit; CI runs the
+first one on every push.
+
+**Pictures must not depend on the machine.** The golden run fixes the clock (`NEMO_FROZEN_NOW`), the time zone (UTC), the fonts (only the ones
+in the repository), the icons (none), the programs found (none) and the system state (the mock in `shot.rs`: Wi-Fi, battery, graphs). Anything
+that reads the real machine inside a picture shows up as a difference on CI; fix it at the source, never by loosening the check.
+
+## Changing things
+
+1. Change the code and its tests. If the change is visible, `tools/golden.sh` lists the pictures; look at them, then `--update`.
+2. Add a row to `docs/CONFIG.md` and `.ru.md` for a new key; add an entry to `CHANGELOG.md` and `.ru.md` under *Unreleased*.
+3. `tools/check.sh --fast`, then `tools/e2e.sh` for anything with a window.
+4. Commit with a message that says what changed and why. Deploy to the live desktop with `tools/deploy.sh --modules`; the previous commit is
+   the rollback.
+
+## Releases
+
+`tools/release.sh X.Y.Z` makes the version bump, the module tags (signed with the release key), the binaries and the signed tag, then asks before
+it publishes. `tools/release.sh --check X.Y.Z` lists everything that is missing without changing anything. A published tag is never moved
+(see [ADR 0006](adr/0006-update-trust.md)).
+
+## Budgets
+
+The shell's size and idle cost are limits in `tools/budget.txt`; they change only by a recorded decision
+([ADR 0001](adr/0001-binary-size-budget.md)). A feature that costs idle time is on demand, not always on.

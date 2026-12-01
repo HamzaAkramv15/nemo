@@ -1,0 +1,23 @@
+name: Something is broken
+description: Nemo did something wrong, or an error did not explain itself
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+  - type: textarea
+    id: report
+    attributes:
+      label: "The output of `nemo doctor` (it says which parts are involved; nothing private in it)"
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version (`nemo --version`)
