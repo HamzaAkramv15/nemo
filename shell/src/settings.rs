@@ -457,7 +457,7 @@ impl App {
                     let n = crate::setindex::search(&q).len().min(40);
                     if n > 0 {
                         let cur = crate::setindex::selected(&self.st, &q, n);
-                        let next = if e.keysym == Keysym::Down { (cur + 1).min(n - 1) } else { cur.saturating_sub(1) };
+                        let next = nemo_px::list::step(cur, n, e.keysym == Keysym::Down);
                         self.st.search_sel = (q, next);
                         // the list follows the selection down and up
                         let view = body_rect(SIZE.0, SIZE.1, SIDE_W).h;

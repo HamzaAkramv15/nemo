@@ -9,7 +9,7 @@ use crate::gfx::R;
 use crate::ui::{Act, Field, Tone, Ui};
 
 pub const W: i32 = 760;
-pub const H: i32 = 600;
+pub const H: i32 = 1150;
 
 fn heading(ui: &mut Ui, x: i32, y: i32, text: &str) -> i32 {
     let t = ui.t;
@@ -21,7 +21,7 @@ fn heading(ui: &mut Ui, x: i32, y: i32, text: &str) -> i32 {
 
 fn label(ui: &mut Ui, x: i32, y: i32, text: &str) {
     let t = ui.t;
-    ui.cv.text(ui.f, PX, x, y + 14, text, t.text_faint);
+    ui.cv.text(ui.f, PX, x, y + 12, text, t.text_faint);
 }
 
 /// `variant`: "" the shell's own look, "light" the light theme, "sakura" another accent: a component that only looks right in one of them shows here
@@ -90,7 +90,44 @@ pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
         let x = m + i as i32 * 72;
         ui.cv.fill(R::new(x, y, 64, 28), c);
         ui.cv.fill(R::new(x, y + 28, 64, 1), t.border);
-        ui.cv.text(ui.f, PX, x, y + 46, name, t.text_faint); // raw: the sheet names tokens, it is not translated and not clipped
+        ui.cv.text(ui.f, PX, x, y + 42, name, t.text_faint); // raw: the sheet names tokens, it is not translated and not clipped
+    }
+    y += 70;
+
+    y = heading(ui, m, y, "states: empty, loading, error (nemo_px::states)");
+    let bw = (w - 2 * m - 2 * 16) / 3;
+    for (i, name) in ["empty", "loading", "error"].into_iter().enumerate() {
+        let r = R::new(m + i as i32 * (bw + 16), y, bw, 236);
+        ui.cv.pxbox(r, &crate::gfx::BoxStyle::new(t.surface, t.border));
+        let inner = R::new(r.x, r.y, r.w, r.h);
+        match name {
+            "empty" => nemo_px::states::empty_state(ui, inner, "search", "nothing found", "try another word", Some(("clear the search", a.clone()))),
+            "loading" => nemo_px::states::loading_state(ui, inner, "looking around"),
+            _ => nemo_px::states::error_state(ui, inner, "could not connect", "the server did not answer in time", "check the network", Some(("try again", a.clone()))),
+        }
+    }
+    y += 252;
+
+    y = heading(ui, m, y, "key hints (nemo_px::keyhint)");
+    nemo_px::keyhint::hints(ui, m, y, w - m, &[("Enter", "open"), ("Esc", "close"), ("Ctrl+P", "pin"), ("Del", "delete"), ("Tab", "next")]);
+    y += 34;
+
+    y = heading(ui, m, y, "alerts: the scale (nemo_px::alert)");
+    use nemo_px::alert::{Alert, Severity};
+    for (i, (sev, what, why, fix)) in [
+        (Severity::Info, "Update checked", "nothing new", ""),
+        (Severity::Success, "Saved", "", ""),
+        (Severity::Warning, "The disk is getting full", "8% is free", "free some space"),
+        (Severity::Error, "Could not write the file", "the folder is read-only", "choose another folder"),
+        (Severity::Critical, "The battery is about to die", "3% left", "plug in the charger"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let al = Alert { severity: sev, what: what.into(), why: why.into(), fix: fix.into() };
+        let ry = y + i as i32 * 26;
+        ui.cv.icon(sev.icon(), m, ry + 3, 2, sev.color(&t));
+        ui.cv.text(ui.f, PX, m + 24, ry + 15, &al.plain(), t.text);
     }
     ui.cv.reach = ui.cv.reach.max(h);
 }

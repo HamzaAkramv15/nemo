@@ -3,6 +3,7 @@
 // приложений (файлы, диалог выбора файлов), чтобы они выглядели как одно целое.
 
 pub mod a11y;
+pub mod alert;
 pub mod brand;
 pub mod face;
 pub mod font;
@@ -12,9 +13,13 @@ pub mod gfx;
 pub mod i18n;
 pub mod icons;
 pub mod install;
+pub mod keyhint;
+pub mod list;
 pub mod look;
+pub mod matchx;
 pub mod night;
 pub mod paths;
+pub mod states;
 pub mod style;
 pub mod theme;
 pub mod time;

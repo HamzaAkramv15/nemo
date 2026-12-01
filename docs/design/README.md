@@ -44,11 +44,23 @@ Presets: `nemo` (violet on graphite, the default), `blood`, `ash`, `sakura`, `am
 Animations respect "reduce motion" (settings → accessibility) and the lite mode; transitions are short and never carry
 information alone. A signature sound set is planned (P9).
 
+## Shared widgets (`nemo-px`)
+
+| Module | What it gives | Used by |
+|---|---|---|
+| `matchx` | the words of a query, every-word matching, marked ranges, rank | settings search, launcher, clipboard |
+| `list` | row geometry, the window following the selection, the selection that belongs to its query, stepping | settings search (the launcher's list moves by its own rules for now) |
+| `states` | empty, loading and error states with an icon, a sentence, a hint and an action | settings search, clipboard, the gallery |
+| `keyhint` | a key cap and its label, a row of them | the gallery (screens migrate one at a time) |
+| `alert` | the five severities with icon, colour, auto-dismiss and the *what / why / fix* template | the gallery; `health` and notifications move to it |
+
+Every pure rule has a unit test in the module. A screen is moved to a shared widget only with an identical golden picture.
+
 ## The gallery
 
 `nemo-shell shot gallery` (and `gallery:light`, `gallery:sakura`) draws every component in every state on one sheet with the same code the
 shell uses: buttons (plain, primary, danger, ghost; normal, selected, disabled, with an icon), toggles, sliders, fields (empty, filled,
-focused, masked), a header, frames, the text roles and the palette swatches. The three sheets are golden pictures, so restyling a component
+focused, masked), a header, frames, the text roles, the palette swatches, and the shared widgets of `nemo-px`: empty, loading and error states, key hints and the scale of alerts. The three sheets are golden pictures, so restyling a component
 changes exactly these pictures. Source: `shell/src/gallery.rs`; add a component there when you add one to `nemo-px`.
 
 What the sheets showed when they were first drawn (findings, to be fixed in P3 with the popups and settings pass):

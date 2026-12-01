@@ -957,7 +957,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let nc = if cur { t.text_hi } else { t.text };
         // the letters of the query are marked in the name (not for calculator and command lines)
         let shown: String = if raw { name.to_string() } else { crate::i18n::tr(name).to_string() };
-        for (a, z) in crate::setindex::spans(&shown, &mark_q) {
+        for (a, z) in nemo_px::matchx::spans(&shown, &mark_q) {
             let x0 = x + if raw { ui.f.width(PX, &shown[..a]) } else { ui.w(PX, &shown[..a]) };
             let wd = if raw { ui.f.width(PX, &shown[a..z]) } else { ui.w(PX, &shown[a..z]) };
             if x0 + wd <= x + nw {
@@ -1002,12 +1002,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         } else {
             "ничего не нашлось"
         };
-        ui.text_center(PX, R::new(list.x, list.y + 20, list.w, 20), msg, t.text_faint);
-        // one more line that says what to do
+        // the shared empty state: one line, and one more that says what to do
         let help = if l.clip && q.is_empty() { Some("скопируй что-нибудь — оно появится здесь; Ctrl+P закрепляет") } else if l.clip { Some("попробуй другое слово или Esc, чтобы стереть запрос") } else { None };
-        if let Some(h) = help {
-            ui.text_center(PX, R::new(list.x, list.y + 46, list.w, 20), h, t.text_faint);
-        }
+        nemo_px::states::empty_lines(ui, list, msg, help);
     }
 
     // строка подсказок внизу

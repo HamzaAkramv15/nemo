@@ -20,10 +20,7 @@ pub struct Entry {
 
 include!("setindex_data.rs");
 
-/// слова запроса: по нижнему регистру, без пустых
-pub fn words(q: &str) -> Vec<String> {
-    q.to_lowercase().split_whitespace().map(str::to_string).collect()
-}
+pub use nemo_px::matchx::{spans, words};
 
 /// подходит ли запись: каждое слово есть в подписи (русской или переведённой), синонимах или названии вкладки
 pub fn matches(e: &Entry, q: &str) -> bool {
@@ -33,7 +30,7 @@ pub fn matches(e: &Entry, q: &str) -> bool {
     }
     let tab = crate::settings::find(e.tab).map(|t| format!("{} {}", t.name, crate::i18n::tr(t.name))).unwrap_or_default();
     let hay = format!("{} {} {} {}", e.label, crate::i18n::tr(e.label), e.kw, tab).to_lowercase();
-    w.iter().all(|x| hay.contains(x.as_str()))
+    nemo_px::matchx::all_words_in(&hay, &w)
 }
 
 /// найденные настройки: сначала те, где слово в самой подписи, потом по синонимам
@@ -43,8 +40,7 @@ pub fn search(q: &str) -> Vec<&'static Entry> {
         .filter(|e| matches(e, q))
         .map(|e| {
             let label = format!("{} {}", e.label, crate::i18n::tr(e.label)).to_lowercase();
-            let in_label = words(q).iter().all(|w| label.contains(w.as_str()));
-            (if in_label { 0 } else { 1 }, e)
+            (nemo_px::matchx::rank(&label, &words(q)), e)
         })
         .collect();
     v.sort_by_key(|(rank, _)| *rank);
@@ -61,41 +57,11 @@ pub const ROW: i32 = 54;
 pub const ROW_H: i32 = ROW - 6;
 pub const FIRST: i32 = 28;
 
-/// куда прокрутить, чтобы строка `i` была видна целиком: (текущий сдвиг, высота окна) → новый сдвиг; первая строка тянет за собой счётчик
-pub fn scroll_to_show(i: usize, off: i32, view: i32) -> i32 {
-    let top = FIRST + i as i32 * ROW;
-    let bottom = top + ROW_H;
-    if i == 0 || top < off {
-        if i == 0 { 0 } else { top - 6 }
-    } else if bottom + 8 > off + view {
-        bottom + 8 - view
-    } else {
-        off
-    }
-}
+const GEOM: nemo_px::list::Geom = nemo_px::list::Geom { row: ROW, row_h: ROW_H, first: FIRST };
 
-/// байтовые отрезки показанной подписи, где нашлись слова запроса (без учёта регистра); пересекающиеся склеены
-pub fn spans(shown: &str, q: &str) -> Vec<(usize, usize)> {
-    let lower = shown.to_lowercase();
-    if lower.len() != shown.len() {
-        return vec![];
-    }
-    let mut v: Vec<(usize, usize)> = vec![];
-    for w in words(q) {
-        if let Some(i) = lower.find(w.as_str()) {
-            v.push((i, i + w.len()));
-        }
-    }
-    v.sort();
-    let mut out: Vec<(usize, usize)> = vec![];
-    for (a, b) in v {
-        match out.last_mut() {
-            Some(l) if a <= l.1 => l.1 = l.1.max(b),
-            _ => out.push((a, b)),
-        }
-    }
-    out.retain(|(a, b)| shown.is_char_boundary(*a) && shown.is_char_boundary(*b));
-    out
+/// куда прокрутить, чтобы строка `i` была видна целиком (the rule is the shared one, nemo_px::list)
+pub fn scroll_to_show(i: usize, off: i32, view: i32) -> i32 {
+    GEOM.scroll_to_show(i, off, view)
 }
 
 /// группа, в которой лежит вкладка (для строки «группа › вкладка»)
@@ -105,7 +71,7 @@ fn group_of(tab: &str) -> &'static str {
 
 /// какая строка выбрана: Enter открывает её; сбрасывается на первую при новом запросе
 pub fn selected(st: &State, q: &str, n: usize) -> usize {
-    if st.search_sel.0 == q { st.search_sel.1.min(n.saturating_sub(1)) } else { 0 }
+    nemo_px::list::selected(&st.search_sel.0, st.search_sel.1, q, n)
 }
 
 /// найденные настройки, по одной на строку: значок вкладки, подпись с подсвеченным совпадением, «группа › вкладка»;
@@ -116,9 +82,7 @@ pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
     let hits = search(&q);
     let mut y = b.y;
     if hits.is_empty() {
-        ui.cv.icon("search", b.x + b.w / 2 - 14, y + 40, 4, t.text_faint);
-        ui.text_center(PX, R::new(b.x, y + 84, b.w, 24), "ничего не нашлось", t.text_dim);
-        ui.text_center(PX, R::new(b.x, y + 110, b.w, 24), "попробуй другое слово: кофе, ночь, часы, звук", t.text_faint);
+        nemo_px::states::empty_state(ui, R::new(b.x, y, b.w, 160), "search", "ничего не нашлось", "попробуй другое слово: кофе, ночь, часы, звук", None);
         return;
     }
     let shown_n = hits.len().min(40);
