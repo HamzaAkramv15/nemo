@@ -12,6 +12,8 @@ publish = false
 [features]
 # Tiny5 внутри бинаря (+0.4 МБ): модуль в чужой системе рисует пиксельный вид и без установленного шрифта
 tiny5 = []
+# the screen-reader bridge for every program (a11y_bridge.rs): the tree of controls over AT-SPI through AccessKit
+a11y = ["dep:accesskit", "dep:accesskit_unix"]
 
 [dependencies]
 ab_glyph = "0.2"
@@ -21,3 +23,5 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 serde = "1"
 serde_json = "1"
 libc = "0.2"
+accesskit = { version = "0.21", optional = true }
+accesskit_unix = { version = "0.17", optional = true, default-features = false, features = ["async-io"] }

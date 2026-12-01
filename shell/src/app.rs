@@ -513,7 +513,7 @@ pub struct App {
     pub set_saved: String,
     /// мост к экранному диктору (a11y.rs, feature `a11y`) и по чему видно, что дерево уже отдано
     #[cfg(feature = "a11y")]
-    pub a11y: Option<crate::a11y::bridge::Bridge>,
+    pub a11y: nemo_px::a11y_bridge::Sync,
     #[cfg(feature = "a11y")]
     pub(crate) a11y_stamp: Option<(usize, Option<usize>, &'static str)>,
     /// следующая запись настроек — это сама отмена: её состояние в историю не кладём
@@ -805,7 +805,7 @@ pub fn run() {
         st,
         set_saved,
         #[cfg(feature = "a11y")]
-        a11y: None,
+        a11y: Default::default(),
         #[cfg(feature = "a11y")]
         a11y_stamp: None,
         set_undoing: false,

@@ -117,125 +117,6 @@ impl App {
     }
 }
 
-// ── экранный диктор: дерево окна настроек через AccessKit по AT-SPI (cargo feature `a11y`) ─────────────────────────────────────────
-// Мост создаётся при первом открытии окна настроек: до этого он ничего не стоит. Дерево строится в главном потоке после каждой отрисовки;
-// просьбы диктора (сфокусировать, нажать) приходят из потока AccessKit и уходят в цикл шелла сообщением Msg::A11y.
-
-#[cfg(feature = "a11y")]
-pub mod bridge {
-    use super::*;
-    use accesskit::{Action, ActionHandler, ActionRequest, ActivationHandler, DeactivationHandler, Node, NodeId, Rect, Role as KRole, Toggled, Tree, TreeUpdate};
-    use std::sync::{Arc, Mutex};
-
-    const ROOT: NodeId = NodeId(0);
-
-    /// узел с индексом i в списке — NodeId(i + 1)
-    fn id(i: usize) -> NodeId {
-        NodeId(i as u64 + 1)
-    }
-
-    /// полное дерево окна: корень-окно, заголовок и элементы в порядке рисования
-    pub fn tree(nodes: &[a11y::Node], focus: Option<usize>, title: &str) -> TreeUpdate {
-        let mut out: Vec<(NodeId, Node)> = Vec::with_capacity(nodes.len() + 1);
-        let mut kids = Vec::new();
-        for (i, n) in nodes.iter().enumerate() {
-            let role = match n.role {
-                Role::Button if n.selected => KRole::Tab,
-                Role::Button => KRole::Button,
-                Role::Toggle => KRole::CheckBox,
-                Role::Slider => KRole::Slider,
-                Role::TextInput => KRole::TextInput,
-                Role::Heading => KRole::Heading,
-            };
-            let mut k = Node::new(role);
-            k.set_label(n.name.as_str());
-            k.set_bounds(Rect { x0: n.rect.x as f64, y0: n.rect.y as f64, x1: n.rect.right() as f64, y1: n.rect.bottom() as f64 });
-            match n.role {
-                Role::Toggle => {
-                    k.set_toggled(if n.checked { Toggled::True } else { Toggled::False });
-                    if !n.value.is_empty() {
-                        k.set_description(n.value.as_str());
-                    }
-                }
-                Role::Slider => {
-                    k.set_value(n.value.as_str());
-                    k.set_numeric_value(n.fraction as f64);
-                    k.set_min_numeric_value(0.0);
-                    k.set_max_numeric_value(1.0);
-                }
-                Role::TextInput => k.set_value(n.value.as_str()),
-                _ => {}
-            }
-            if n.selected && n.role == Role::Button {
-                k.set_selected(true);
-            }
-            if n.focusable() {
-                k.add_action(Action::Focus);
-                k.add_action(Action::Click);
-            }
-            out.push((id(i), k));
-            kids.push(id(i));
-        }
-        let mut root = Node::new(KRole::Window);
-        root.set_label(title);
-        root.set_children(kids);
-        out.push((ROOT, root));
-        let mut t = Tree::new(ROOT);
-        t.toolkit_name = Some("nemo-px".into());
-        t.toolkit_version = Some(env!("CARGO_PKG_VERSION").into());
-        TreeUpdate { nodes: out, tree: Some(t), focus: focus.map_or(ROOT, id) }
-    }
-
-    struct Act(calloop::channel::Sender<crate::app::Msg>);
-    impl ActionHandler for Act {
-        fn do_action(&mut self, r: ActionRequest) {
-            if r.target.0 == 0 {
-                return;
-            }
-            let click = matches!(r.action, Action::Click);
-            if click || matches!(r.action, Action::Focus) {
-                let _ = self.0.send(crate::app::Msg::A11y((r.target.0 - 1) as usize, click));
-            }
-        }
-    }
-
-    struct Wake(Arc<Mutex<Option<TreeUpdate>>>);
-    impl ActivationHandler for Wake {
-        fn request_initial_tree(&mut self) -> Option<TreeUpdate> {
-            self.0.lock().ok().and_then(|l| l.clone())
-        }
-    }
-
-    struct Off;
-    impl DeactivationHandler for Off {
-        fn deactivate_accessibility(&mut self) {}
-    }
-
-    pub struct Bridge {
-        adapter: accesskit_unix::Adapter,
-        latest: Arc<Mutex<Option<TreeUpdate>>>,
-    }
-
-    impl Bridge {
-        pub fn new(tx: calloop::channel::Sender<crate::app::Msg>) -> Bridge {
-            let latest = Arc::new(Mutex::new(None));
-            Bridge { adapter: accesskit_unix::Adapter::new(Wake(latest.clone()), Act(tx), Off), latest }
-        }
-
-        /// новое дерево: запомнить для диктора, что подключится позже, и отдать подключённому
-        pub fn publish(&mut self, update: TreeUpdate) {
-            if let Ok(mut l) = self.latest.lock() {
-                *l = Some(update.clone());
-            }
-            self.adapter.update_if_active(|| update);
-        }
-
-        pub fn window_focus(&mut self, on: bool) {
-            self.adapter.update_window_focus_state(on);
-        }
-    }
-}
-
 impl App {
     /// просьба экранного диктора: сфокусировать узел или нажать его
     pub fn a11y_request(&mut self, idx: usize, click: bool) {
@@ -255,24 +136,20 @@ impl App {
         #[cfg(feature = "a11y")]
         {
             if self.st.modal != Some(crate::app::Modal::Settings) {
-                if let Some(b) = self.a11y.as_mut() {
-                    b.window_focus(false);
-                }
+                self.a11y.blur();
                 return;
             }
             let stamp = (self.st.a11y_nodes.borrow().len(), self.st.a11y_focus, self.st.stab);
-            if self.a11y_stamp == Some(stamp) && self.a11y.is_some() {
+            if self.a11y_stamp == Some(stamp) {
                 return;
             }
-            if self.a11y.is_none() {
-                self.a11y = Some(bridge::Bridge::new(self.tx.clone()));
-            }
             let title = crate::i18n::tr("настройки").to_string();
-            let update = bridge::tree(&self.st.a11y_nodes.borrow(), self.st.a11y_focus, &title);
-            if let Some(b) = self.a11y.as_mut() {
-                b.publish(update);
-                b.window_focus(true);
-            }
+            let tx = self.tx.clone();
+            self.a11y.frame(&self.st.a11y_nodes.borrow(), self.st.a11y_focus, self.st.stab, &title, move || {
+                Box::new(move |idx, click| {
+                    let _ = tx.send(crate::app::Msg::A11y(idx, click));
+                })
+            });
             self.a11y_stamp = Some(stamp);
         }
     }

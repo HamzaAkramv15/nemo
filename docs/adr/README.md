@@ -14,6 +14,7 @@ A decision is changed by a new record that says it replaces the old one; the old
 | [0007](0007-shared-widgets-in-nemo-px.md) | Shared widgets live in `nemo-px`, and a gallery proves them | accepted |
 | [0008](0008-environment-policy.md) | The session environment is a short audited list | accepted |
 | [0009](0009-sandbox-untrusted-programs.md) | Programs Nemo did not verify run sandboxed | accepted (not built yet) |
+| [0010](0010-settings-schema.md) | A setting is one row of a schema; the type stays the truth about its value | accepted |
 
 ## Format
 

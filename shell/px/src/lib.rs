@@ -3,6 +3,8 @@
 // приложений (файлы, диалог выбора файлов), чтобы они выглядели как одно целое.
 
 pub mod a11y;
+#[cfg(feature = "a11y")]
+pub mod a11y_bridge;
 pub mod alert;
 pub mod brand;
 pub mod face;

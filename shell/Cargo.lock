@@ -816,6 +816,8 @@ name = "nemo-px"
 version = "3.2.3"
 dependencies = [
  "ab_glyph",
+ "accesskit",
+ "accesskit_unix",
  "image",
  "libc",
  "resvg",
@@ -828,8 +830,6 @@ dependencies = [
 name = "nemo-shell"
 version = "3.3.0"
 dependencies = [
- "accesskit",
- "accesskit_unix",
  "blocking",
  "calloop",
  "calloop-wayland-source",
