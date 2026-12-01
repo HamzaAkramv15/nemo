@@ -8,7 +8,10 @@
 | D-Bus on a private bus (`dbus-daemon`): the notification service answers the standard questions and handles the fixtures below | `shell/src/dbus.rs` (`bus_tests`) | `cargo test` (skips with a note when `dbus-daemon` is missing) |
 | Ratchets: clippy, hard-coded colours, hard-coded numbers, detail audit, binary size | `tools/check.sh` | the gate, CI |
 | Kill-the-shell and soak | `tools/resilience.sh`, `tools/soak.sh` | by hand, before a release |
-| Real shell in a nested niri | `tools/e2e.sh` | by hand (not in CI yet, see below) |
+| Smoke test: a real shell on a headless sway, every window opened and closed | `tools/smoke.sh` | CI (`smoke` workflow), by hand in a container |
+| Real shell in a nested niri | `tools/e2e.sh` | by hand (niri has no headless mode, so not in CI) |
+| Coverage-guided fuzzing (libFuzzer) of the ini, style-file and text-matching code | `shell/px/fuzz` | weekly in CI (`fuzz` workflow, nightly compiler) |
+| The same property tests with 50000 cases | `tools/fuzz.sh` | weekly in CI, by hand |
 
 ## Notification hint compliance (Desktop Notifications spec 1.2)
 | Item | State |
@@ -34,8 +37,24 @@
 | 18 | battery defaults | B1 | open |
 | 19 | the battery picture | PW1 | open |
 
+## Screen reader in the apps
+`nemo-px` 3.3.0 carries the AT-SPI bridge (`a11y_bridge::Reader`: three calls in an app) and `Ui::note` for hand-drawn rows.
+Verified against a real AT-SPI client (`pyatspi`) in a headless sway: the tree has the right roles and names, a press through AT-SPI acts like a click
+(in `nemo-files` it selects the file and the new state reaches the reader), and every change of state is republished.
+
+| App | State |
+|---|---|
+| nemo-shell (settings window) | done, with keyboard walk and focus ring |
+| nemo-files | branch `a11y`: toolbar and side buttons, every file row (name, selected) |
+| nemo-view, nemo-minnow, nemo-play | branch `a11y` (minnow verified against the reader; view and play build, same pattern; view hides its toolbar when idle, so the tree is empty then) |
+| nemo-shot | not done: a full-screen region overlay with one toolbar; needs its own design for the reader |
+| nemo-monitor | not done: its own table and chart drawing, on an older `nemo-px` |
+| nemo-greet | left alone on purpose (the login screen) |
+
+The branches build against `nemo-px` 3.3.0, whose tag `px-v3.3.0` is cut by `tools/release.sh` at the next release; merge them then.
+Known weakness: icon-only buttons are named by their icon (`left`, `menu`); real labels come with the tooltips.
+
 ## Not done yet
-- A nested-niri smoke test in CI (start the shell, open the launcher, settings and a popup, take a picture, check for a crash): `tools/e2e.sh` does it
-  on a machine with niri; CI images have none, so it needs a job that installs niri first.
-- `cargo fuzz` (the `proptest` suites stand in for it; a coverage-guided fuzzer for archive listing and bundle import is still to do).
 - Tray and MPRIS integration tests on the private bus.
+- `nemo-shot` and `nemo-monitor` for the screen reader (see the table).
+- niri itself in CI (no headless mode); `tools/smoke.sh` runs the shell on sway instead.
