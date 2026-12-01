@@ -59,6 +59,8 @@ pub enum Modal {
     Walls,
     /// шпаргалка по клавишам (cheat.rs)
     Cheat,
+    /// галерея компонентов (gallery.rs): `nemo open gallery`
+    Gallery,
 }
 
 #[derive(Clone, Debug, PartialEq)]

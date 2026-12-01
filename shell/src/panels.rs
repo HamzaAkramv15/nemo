@@ -58,6 +58,7 @@ impl App {
             Modal::Reply => crate::reply::SIZE,
             Modal::Walls => crate::walls::SIZE,
             Modal::Cheat => crate::cheat::SIZE,
+            Modal::Gallery => crate::gallery::SIZE,
         };
         self.st.modal = Some(m);
         match m {
@@ -76,6 +77,7 @@ impl App {
             }
             Modal::Power => self.st.power_cur = 0,
             Modal::Reply | Modal::Walls => {}
+            Modal::Gallery => crate::gallery::scroll_cell().store(0, std::sync::atomic::Ordering::Relaxed),
             Modal::Cheat => self.cheat_open(),
             Modal::Settings => {
                 self.st.mods_here = crate::welcome::Here::probe();
@@ -94,6 +96,7 @@ impl App {
             Modal::Reply => "nemo-reply",
             Modal::Walls => "nemo-walls",
             Modal::Cheat => "nemo-cheat",
+            Modal::Gallery => "nemo-gallery",
         }, Anchor::empty(), (w, h + 12), (0, 0, 0, 0), -1, KeyboardInteractivity::Exclusive);
         // мастер, который закрыли не пройдя: настройки возвращают в него
         if m == Modal::Settings {

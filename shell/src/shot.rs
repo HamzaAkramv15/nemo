@@ -87,6 +87,7 @@ const TARGETS: &[&str] = &[
     "popup:cal-groups",
     "cheat",
     "cheat:none",
+    "gallery-window",
     "tip:caffeine",
     "tip:night",
     "tip:battery",
@@ -747,6 +748,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.modal = Some(Modal::Power);
             crate::power::SIZE
         }
+        "gallery-window" => {
+            st.modal = Some(Modal::Gallery);
+            crate::gallery::SIZE
+        }
         "cheat" => {
             st.modal = Some(Modal::Cheat);
             // nothing matches: the shared empty state
@@ -1107,6 +1112,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "power" => crate::power::draw(&mut ui, st, w, h),
             "walls" => crate::walls::draw(&mut ui, st, w, h),
             "cheat" => crate::cheat::draw(&mut ui, st, w, h),
+            "gallery-window" => crate::gallery::window(&mut ui, st, w, h),
             "popup" => crate::popups::draw(&mut ui, st, w, h),
             "tip" => crate::tips::draw(&mut ui, st, w, h),
             "menu" => crate::menu::draw(&mut ui, st, w, h),

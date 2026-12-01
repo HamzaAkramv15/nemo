@@ -87,6 +87,7 @@ pub enum Act {
     WallPick(usize),
     WallsScroll,
     CheatScroll,
+    GalleryScroll,
     WallsDir,
     WallsFile,
     WallsBack,

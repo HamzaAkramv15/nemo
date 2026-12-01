@@ -254,7 +254,7 @@ impl<'a, 'b, A: Action> Ui<'a, 'b, A> {
         let h = if hov { 1.0 } else { 0.0 };
         let mut base = match tone {
             Tone::Primary => t.red,
-            Tone::Danger => t.blood,
+            Tone::Danger => t.err,
             Tone::Ghost => CLEAR,
             Tone::Plain => t.surface,
         };

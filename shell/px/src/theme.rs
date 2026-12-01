@@ -46,6 +46,8 @@ pub struct Theme {
     pub shade: C,
     pub ok: C,
     pub warn: C,
+    /// a destructive action (delete, reset): red whatever the accent is, so it never looks like a selected thing
+    pub err: C,
     pub glass: f32,
     pub light: bool,
 }
@@ -179,6 +181,7 @@ impl Theme {
             shade: C(0xb4000000),
             ok: C::hex(0x78c878),
             warn: C::hex(0xffaa28),
+            err: C::hex(0xb53b3b),
             glass,
             light: false,
         }
@@ -224,6 +227,7 @@ impl Theme {
             shade: text.alpha(0.32),
             ok: C::hex(0x2e8b3a),
             warn: C::hex(0xb86a00),
+            err: C::hex(0xc0392b),
             glass,
             light: true,
         }

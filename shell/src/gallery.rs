@@ -34,6 +34,12 @@ pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
     }
     let t = ui.t;
     ui.cv.clear(t.bg.alpha(t.glass.max(0.9)));
+    sheet(ui, st, w, h);
+}
+
+/// the components without clearing the canvas: the picture clears first, the window draws it inside a scrolling frame
+pub fn sheet(ui: &mut Ui, _st: &State, w: i32, h: i32) {
+    let t = ui.t;
     let m = 20;
     let mut y = 14;
     let a = Act::SCycle("gallery");
@@ -130,4 +136,57 @@ pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
         ui.cv.text(ui.f, PX, m + 24, ry + 15, &al.plain(), t.text);
     }
     ui.cv.reach = ui.cv.reach.max(h);
+}
+
+/// the window `nemo open gallery`: the same sheet in a frame that scrolls (the sheet is taller than most screens)
+pub const SIZE: (i32, i32) = (W + 6, 680);
+
+/// how far the sheet is scrolled, in px (kept in a cell: the sheet is static and the window is a viewer)
+pub fn scroll_cell() -> &'static std::sync::atomic::AtomicI32 {
+    static S: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+    &S
+}
+
+pub fn max_scroll() -> i32 {
+    (H - (SIZE.1 - 6 - 30)).max(0)
+}
+
+pub fn window(ui: &mut Ui, st: &State, w: i32, h: i32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let t = ui.t;
+    let fr = R::new(0, 0, w - 6, h - 6);
+    ui.frame(fr, false);
+    let off = scroll_cell().load(Relaxed).clamp(0, max_scroll());
+    let body = R::new(1, 31, fr.w - 2, fr.h - 32);
+    ui.cv.push_clip(body);
+    let oy = ui.cv.oy;
+    ui.cv.oy = oy + 31 - off;
+    sheet(ui, st, W, H);
+    ui.cv.oy = oy;
+    ui.cv.pop_clip();
+    ui.header(R::new(1, 1, fr.w - 2, 30), "gallery", "галерея компонентов", "");
+    ui.ghost(R::new(fr.right() - 28, 5, 24, 22), "close", Act::CloseModal);
+    ui.zone(body, Act::GalleryScroll, crate::ui::Cur::Default);
+    let _ = t;
+}
+
+impl crate::app::App {
+    pub fn gallery_scroll(&mut self, d: i32) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let c = scroll_cell();
+        c.store((c.load(Relaxed) + d).clamp(0, max_scroll()), Relaxed);
+        self.dirty(&crate::app::SKind::Modal);
+    }
+
+    pub fn gallery_key(&mut self, e: &smithay_client_toolkit::seat::keyboard::KeyEvent) {
+        use smithay_client_toolkit::seat::keyboard::Keysym;
+        match e.keysym {
+            Keysym::Escape => self.close_modal(),
+            Keysym::Down => self.gallery_scroll(60),
+            Keysym::Up => self.gallery_scroll(-60),
+            Keysym::Page_Down => self.gallery_scroll(400),
+            Keysym::Page_Up => self.gallery_scroll(-400),
+            _ => {}
+        }
+    }
 }

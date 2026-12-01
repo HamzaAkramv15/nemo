@@ -374,6 +374,7 @@ impl App {
             Act::Popup("sound" | "media") | Act::VolSlider | Act::VolMute => audio::step_volume(if up { 1 } else { -1 }),
             Act::WallPick(_) | Act::WallsScroll => self.walls_scroll(if up { -1 } else { 1 }),
             Act::CheatScroll => self.cheat_scroll(if up { -2 } else { 2 }),
+            Act::GalleryScroll => self.gallery_scroll(if up { -60 } else { 60 }),
             // ползунки панели управления: шаг 5 %
             Act::CtlVol => audio::step_volume(if up { 1 } else { -1 }),
             Act::CtlBright => {

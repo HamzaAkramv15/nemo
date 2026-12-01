@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Danger buttons are red:** close, power, delete and shut-down buttons now use a red of their own (`err` in the theme, both themes) instead of the accent's deep shade, so they no longer look like a selected item.
+- **Component gallery window:** `nemo-shell msg gallery` (or `nemo open gallery`) opens every component in every state in a scrolling window, drawn by the same code the shell uses; it is also a golden picture.
 - **Scripts and start time:** a script's `"interval": 0` runs it once and never again (the docs now say the real default, 60 s); the shell records how long it took to be ready (`~/.cache/nemo/startup-ms`, in the problem report).
 - **Dock gap:** a new slider in settings → dock sets the gap between the dock and the screen edge (0–24 px; was fixed at 6). The games page and the dock size now run on the settings schema (one row per setting), and `docs/design/INVENTORY.md` lists every hard-coded number with the reason it stays or the plan to expose it.
 - **Empty pages say what to do:** the hotkeys list with no match, startup apps with none, saved looks with none and a wallpaper folder with no pictures now show an icon, a sentence and a hint (the same layout as the settings search). `nemo-dev preview <target>` renders one surface on a checkerboard (`--watch` re-renders on every save, `--theme light`, `--lang ar`), and a gate step counts bare empty-state lines and hand-made matching, which may only fall.
