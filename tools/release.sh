@@ -316,6 +316,9 @@ preflight() { # ver
   ok "$(t "модули" "modules"): $(modules | wc -l)"
   git ls-remote origin HEAD >/dev/null 2>&1 && ok "GitHub" || no "$(t "GitHub не отвечает: нужно знать, что там уже есть" "GitHub does not answer: the release needs to know what is there")"
   dev check-docs >/dev/null 2>&1 && ok "$(t "документы EN и RU" "the EN and RU docs")" || no "$(t "документы EN и RU расходятся (nemo-dev check-docs)" "the EN and RU docs differ (nemo-dev check-docs)")"
+  # the rule of config compatibility (S-7): the configuration of the release being made is kept as a test file
+  [[ -f shell/data/config-golden/$1.json ]] && ok "$(t "конфигурация выпуска для проверки совместимости" "the release's configuration for the compatibility test")" ||
+    no "$(t "нет shell/data/config-golden/$1.json: nemo-shell config example | grep -v '^\s*//' > shell/data/config-golden/$1.json" "shell/data/config-golden/$1.json is missing: nemo-shell config example | grep -v '^\s*//' > shell/data/config-golden/$1.json")"
   local f h
   for f in CHANGELOG.md:Unreleased CHANGELOG.ru.md:"Не выпущено"; do
     h="${f#*:}"

@@ -318,6 +318,38 @@ pub fn example(ru: bool) -> String {
 }
 
 #[cfg(test)]
+mod compat_tests {
+    use super::*;
+
+    /// every old configuration of shell/data/config-golden loads with the current code: no key is a mistake, none is unknown, and
+    /// what a person had set comes out of `lenient` + `to_json` unchanged (a migration keeps the meaning, never loses a value)
+    #[test]
+    fn old_configurations_load_without_loss() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/config-golden");
+        let mut seen = 0;
+        for e in std::fs::read_dir(&dir).unwrap().flatten() {
+            let p = e.path();
+            if p.extension().and_then(|x| x.to_str()) != Some("json") {
+                continue;
+            }
+            seen += 1;
+            let text = std::fs::read_to_string(&p).unwrap();
+            let v: Value = serde_json::from_str(&text).unwrap_or_else(|_| panic!("{} is not JSON", p.display()));
+            let map = v.as_object().cloned().unwrap();
+            let (bad, unknown) = Settings::problems(&map);
+            assert!(bad.is_empty(), "{}: values the current code rejects: {bad:?}", p.display());
+            assert!(unknown.is_empty(), "{}: keys the current code does not know: {unknown:?} (migrate them, do not drop them)", p.display());
+            let back: Value = serde_json::from_str(&Settings::lenient(&text).to_json()).unwrap();
+            let back = back.as_object().unwrap();
+            for (k, x) in &map {
+                assert_eq!(tidy(&back[k]), tidy(x), "{}: {k} changed", p.display());
+            }
+        }
+        assert!(seen > 0, "no old configurations in {}", dir.display());
+    }
+}
+
+#[cfg(test)]
 mod example_tests {
     use super::*;
 
