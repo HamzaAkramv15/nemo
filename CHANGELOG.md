@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Light theme:** disabled buttons are easier to read.
 - **Danger buttons are red:** close, power, delete and shut-down buttons now use a red of their own (`err` in the theme, both themes) instead of the accent's deep shade, so they no longer look like a selected item.
 - **Component gallery window:** `nemo-shell msg gallery` (or `nemo open gallery`) opens every component in every state in a scrolling window, drawn by the same code the shell uses; it is also a golden picture.
 - **Scripts and start time:** a script's `"interval": 0` runs it once and never again (the docs now say the real default, 60 s); the shell records how long it took to be ready (`~/.cache/nemo/startup-ms`, in the problem report).

@@ -15,6 +15,7 @@ A decision is changed by a new record that says it replaces the old one; the old
 | [0008](0008-environment-policy.md) | The session environment is a short audited list | accepted |
 | [0009](0009-sandbox-untrusted-programs.md) | Programs Nemo did not verify run sandboxed | accepted (not built yet) |
 | [0010](0010-settings-schema.md) | A setting is one row of a schema; the type stays the truth about its value | accepted |
+| [0011](0011-keep-the-command-line-helpers.md) | Keep nmcli, pactl and playerctl until a measurement says otherwise | accepted |
 
 ## Format
 
