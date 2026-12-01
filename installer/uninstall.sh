@@ -39,7 +39,8 @@ uninstall() {
   head -1 "$CFG/MangoHud/MangoHud.conf" 2>/dev/null | grep -qE '^# nemo: written by (tools/theme.py|nemo recolor)' && rm -f "$CFG/MangoHud/MangoHud.conf"
   rm -rf "$HOME/.local/share/fonts/nemo" "$HOME/.local/share/nemo" "$CFG/qt6ct/qss/nemo"
   # the one file 2.7 could put outside the home folder for NVIDIA
-  { [[ -n $SU ]] || ((EUID == 0)); } && $SU rm -f /etc/nvidia/nvidia-application-profiles-rc.d/50-niri-vram.json
+  # (only where root is allowed: --no-sudo must never reach for a password)
+  { { ((SUDO)) && [[ -n $SU ]]; } || ((EUID == 0)); } && [[ -e /etc/nvidia/nvidia-application-profiles-rc.d/50-niri-vram.json ]] && $SU rm -f /etc/nvidia/nvidia-application-profiles-rc.d/50-niri-vram.json
   rm -f "$STATE/wallpaper.png" "$STATE/counted" "$STATE/niri-off" "$CACHE/missing-packages" "$STATE/packages-needed" "$STATE/components-known" "$STATE/settings-newer.json" "$STATE/theme.py" "$STATE/restyle.json" "$STATE/templates.json"
   rm -rf -- "$STATE/built" "$STATE/snapshots"
   mime_forget nemo-files.desktop
@@ -75,6 +76,12 @@ uninstall() {
     mv "$CFG/niri" "$CFG/niri.nemo-$STAMP" && mv "$b" "$CFG/niri"
     say "$(t "niri: вернул" "niri: restored" "niri: restaurado") $b"
   fi
+  # the starting config the installer wrote when there was none (only the header comment and nothing of yours): without a backup to restore, it goes
+  if [[ -z $b ]] && [[ -f $CFG/niri/config.kdl ]] && grep -q "^// niri's config: yours. nemo adds itself" "$CFG/niri/config.kdl" && ! grep -qvE '^[[:space:]]*(//.*)?$' "$CFG/niri/config.kdl"; then
+    rm -f "$CFG/niri/config.kdl"
+  fi
+  # directories that only Nemo made and that are empty now (rmdir takes nothing that has a file in it)
+  rmdir "$CFG/niri" "$CFG/environment.d" "$CFG/systemd/user/niri.service.d" "$HOME/.local/share/icons/hicolor/scalable/apps" "$HOME/.local/share/icons/hicolor/scalable" "$HOME/.local/share/icons/hicolor" "$HOME/.local/share/fonts" 2>/dev/null
   # the copies of the other programs' files that we kept (before the rename they ended in .bak-yami)
   while IFS= read -r b; do mv -f "$b" "${b%.bak-nemo}"; done < <(find "$CFG" -maxdepth 3 -name '*.bak-nemo' 2>/dev/null)
   while IFS= read -r b; do mv -f "$b" "${b%.bak-yami}"; done < <(find "$CFG" -maxdepth 3 -name '*.bak-yami' 2>/dev/null)

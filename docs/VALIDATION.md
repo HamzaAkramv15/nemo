@@ -162,18 +162,23 @@ is not part of this table yet.
 Run against the real shell in a nested niri with a throwaway home (test input only with `NEMO_TEST_IPC=1`). Results of the first run: panels 7/7, shortcut tiles 9/9 (do-not-disturb flips and flips back, coffee writes its state file), layouts 10/10 after fixing the save folder, gallery 1/1, split bar 5/5, island 6/6 after fixing the closing redraw (the pill stayed at full width until it vanished). Not covered: the keyboard backlight (needs the real LED), fractional placement after a resolution change, a live colour picture of the bar on the real desktop.
 
 ## Install and uninstall proof (T3b, home folder part) — 2026-12-01
-Run in a throwaway `HOME` (`env -i`, `--no-sudo`, built from source, Fedora host), file list taken before, after install and after uninstall:
+Run in a throwaway `HOME` (`env -i`, `--no-sudo`, built from source, Fedora host) inside a private PID namespace (`unshare -Urpf --mount-proc`, with
+`NEMO_AS_ROOT=1` because the namespace's user looks like root), file list taken before and after. The namespace matters: the uninstaller quits the
+running shell and kills the agents by name, and a first run without it took down the author's live desktop (restarted at once; a lesson for the
+test, not a flaw of the installer). Both steps exit 0 and the uninstall asks for no password (`--no-sudo` is honoured now; before it ran `sudo`
+for the NVIDIA profile file even then).
 
 | Step | Files in the home folder |
 |---|---|
 | empty home | 5 entries |
-| after `./install.sh --yes --no-sudo` | 2819 (of which about 2,500 are the build and font caches) |
-| after `./install.sh --uninstall` | binaries, units, fonts, desktop files, wallpaper and counters gone; what remains is listed below |
+| after `./install.sh --yes --no-sudo` | 2819 (about 2,500 of them build and font caches) |
+| after `./install.sh --uninstall` | the entries below, nothing else of Nemo's |
 
-What an uninstall keeps on purpose: `~/.config/nemo/shell.json` (your settings), the config snapshot in `~/.local/state/nemo/config-snapshots`,
-`~/.config/niri/config.kdl` (a plain niri config again, the replaced one is restored from its `.bak`), `~/Pictures/Screenshots` and
-`~/.cache/nemo/install.log` (the evidence). Empty directories and the caches of other programs (fontconfig, the package manager) stay.
-The first run found four files left that were not settings (`wallpaper.png`, `counted`, `niri-off`, `missing-packages`); uninstall now removes them.
+Left on purpose after the uninstall: `~/.config/nemo/shell.json` (your settings), the config snapshot in `~/.local/state/nemo/config-snapshots`,
+`~/Pictures/Screenshots` (your pictures), `~/.cache/nemo/install.log` (the evidence), the `counted` marker (so a later install is not counted
+twice) and a few empty parent directories. Caches of other programs (fontconfig, the package manager) are not Nemo's.
+Fixed by this proof: the starting `config.kdl` the installer wrote (comment only, no backup to restore) and the empty directories Nemo made are
+removed now, and `wallpaper.png`, `niri-off` and `missing-packages` no longer outlive the uninstall.
 
-Not covered here, and needing a root shell or a VM: the login screen (`nemo-greet`, removed with the printed `sudo` line), system packages, and a
-full-system image diff. A clean-VM run stays on the list of hardware sessions.
+Not covered, needs a root shell or a VM: the login screen (`nemo-greet`, removed with the `sudo` line the uninstaller prints; do not run it on a
+machine whose login screen you use), system packages, a full-system image diff. A clean-VM run stays on the list of hardware sessions.
