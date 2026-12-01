@@ -37,7 +37,8 @@
       ];
       forAll = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       version = lib.fileContents ./VERSION;
-      # only what the build reads: a change to docs, CI or the installer does not rebuild nemo. keys/: the
+      # only what the build reads: a change to CI or the installer does not rebuild nemo. The two config documents are read by
+      # the build (`nemo config example` is made from them); keys/: the
       # release keys are compiled into the shell (update.rs), so a check never trusts a file it is handed
       src = lib.fileset.toSource {
         root = ./.;
@@ -45,6 +46,8 @@
           ./LICENSE
           ./VERSION
           ./config
+          ./docs/CONFIG.md
+          ./docs/CONFIG.ru.md
           ./fonts
           ./keys
           (lib.fileset.difference ./shell (lib.fileset.maybeMissing ./shell/target))
