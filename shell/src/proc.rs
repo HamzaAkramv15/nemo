@@ -40,6 +40,10 @@ pub fn owned(cmd: &mut std::process::Command) -> &mut std::process::Command {
 /// исполняемый файл bin в PATH или в ~/.local/bin (туда ставит установщик): nemo-files, nemo-view и
 /// nemo-play ставятся по выбору, шелл без них открывает чужими программами
 pub fn have(bin: &str) -> bool {
+    // pictures (NEMO_FROZEN_NOW) must not depend on the programs installed on the machine they are made on
+    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+        return false;
+    }
     use std::os::unix::fs::PermissionsExt;
     let local = nemo_px::paths::home().join(".local/bin");
     let path = std::env::var_os("PATH").unwrap_or_default();
