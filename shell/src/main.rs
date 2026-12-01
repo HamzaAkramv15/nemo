@@ -46,6 +46,7 @@ mod dock;
 mod fonttab;
 mod gameboost;
 mod crashlog;
+mod gallery;
 mod gpu;
 mod health;
 mod games;

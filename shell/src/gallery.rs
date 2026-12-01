@@ -1,0 +1,96 @@
+// The component gallery: every component in every state on one sheet, drawn by the same code the shell uses. It is a golden picture
+// (shot target `gallery`), so a change to a button, a toggle or a field shows up as one picture changing, and a component that is
+// restyled by accident is seen before it ships. Drawn in both themes by `shot --theme`.
+// i18n: none (labels of the sheet are English on purpose: they name states, they are not interface text)
+
+use crate::app::State;
+use crate::font::PX;
+use crate::gfx::R;
+use crate::ui::{Act, Field, Tone, Ui};
+
+pub const W: i32 = 760;
+pub const H: i32 = 600;
+
+fn heading(ui: &mut Ui, x: i32, y: i32, text: &str) -> i32 {
+    let t = ui.t;
+    ui.cv.fill(R::new(x, y + 7, 6, 6), t.red);
+    ui.text_in(PX, R::new(x + 14, y, W - 2 * x - 14, 20), text, t.text);
+    ui.cv.fill(R::new(x, y + 22, W - 2 * x, 1), t.border);
+    y + 32
+}
+
+fn label(ui: &mut Ui, x: i32, y: i32, text: &str) {
+    let t = ui.t;
+    ui.cv.text(ui.f, PX, x, y + 14, text, t.text_faint);
+}
+
+/// `variant`: "" the shell's own look, "light" the light theme, "sakura" another accent: a component that only looks right in one of them shows here
+pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
+    let s = &st.set;
+    match variant {
+        "light" => ui.t = nemo_px::theme::Theme::new(s.accent_rgb(), s.tint, s.glass, s.lift, s.inner, true),
+        "sakura" => ui.t = nemo_px::theme::Theme::new(0xd9577c, s.tint, s.glass, s.lift, s.inner, false),
+        _ => {}
+    }
+    let t = ui.t;
+    ui.cv.clear(t.bg.alpha(t.glass.max(0.9)));
+    let m = 20;
+    let mut y = 14;
+    let a = Act::SCycle("gallery");
+
+    y = heading(ui, m, y, "buttons: plain · primary · danger · ghost; normal, selected, disabled");
+    for (row, (name, tone)) in [("plain", Tone::Plain), ("primary", Tone::Primary), ("danger", Tone::Danger), ("ghost", Tone::Ghost)].into_iter().enumerate() {
+        let ry = y + row as i32 * 34;
+        label(ui, m, ry + 4, name);
+        for (i, (text, selected, enabled)) in [("normal", false, true), ("selected", true, true), ("disabled", false, false)].into_iter().enumerate() {
+            ui.button(R::new(m + 100 + i as i32 * 150, ry, 140, 28), text, "", tone, selected, enabled, a.clone());
+        }
+        ui.button(R::new(m + 100 + 3 * 150, ry, 140, 28), "with icon", "folder", tone, false, true, a.clone());
+    }
+    y += 4 * 34 + 8;
+
+    y = heading(ui, m, y, "toggles and sliders");
+    let half = (w - 2 * m - 20) / 2;
+    ui.toggle(R::new(m, y, half, 40), "a toggle that is off", "and what it does, in a line", false, a.clone());
+    ui.toggle(R::new(m + half + 20, y, half, 40), "a toggle that is on", "and what it does, in a line", true, a.clone());
+    y += 46;
+    ui.slider(R::new(m, y, half, 40), "a slider", 0.3, "30 %", 20, a.clone());
+    ui.slider(R::new(m + half + 20, y, half, 40), "a full slider", 1.0, "100 %", 20, a.clone());
+    y += 50;
+
+    y = heading(ui, m, y, "fields: empty, filled, focused, masked");
+    let empty = Field::default();
+    let mut filled = Field::default();
+    filled.set("a value");
+    let mut secret = Field::default();
+    secret.set("hunter2");
+    let fw = (w - 2 * m - 3 * 12) / 4;
+    ui.field(R::new(m, y, fw, 30), &empty, "placeholder", false, false, a.clone());
+    ui.field(R::new(m + (fw + 12), y, fw, 30), &filled, "", false, false, a.clone());
+    ui.field(R::new(m + 2 * (fw + 12), y, fw, 30), &filled, "", true, false, a.clone());
+    ui.field(R::new(m + 3 * (fw + 12), y, fw, 30), &secret, "", true, true, a.clone());
+    y += 44;
+
+    y = heading(ui, m, y, "header, frame, text roles");
+    ui.header(R::new(m, y, 300, 34), "", "a header", "with a subtitle");
+    ui.frame(R::new(m + 320, y, 180, 60), false);
+    ui.text_in(PX, R::new(m + 332, y + 8, 160, 20), "a frame", t.text);
+    ui.text_in(PX, R::new(m + 332, y + 32, 160, 20), "its second line", t.text_dim);
+    ui.frame(R::new(m + 520, y, 200, 60), true);
+    ui.text_in(PX, R::new(m + 532, y + 8, 180, 20), "an accent frame", t.text);
+    ui.text_in(PX, R::new(m + 532, y + 32, 180, 20), "the focused one", t.text_dim);
+    y += 46;
+    for (i, (name, c)) in [("text", t.text), ("text_dim", t.text_dim), ("text_faint", t.text_faint), ("ok", t.ok), ("warn", t.warn), ("accent", t.red)].into_iter().enumerate() {
+        ui.text_in(PX, R::new(m + i as i32 * 120, y + 28, 118, 20), name, c);
+    }
+    y += 60;
+
+    y = heading(ui, m, y, "palette swatches");
+    for (i, (name, c)) in [("bg", t.bg), ("panel", t.panel), ("surface", t.surface), ("surface_hi", t.surface_hi), ("code_bg", t.code_bg), ("border", t.border), ("red", t.red), ("blood", t.blood), ("glow", t.glow), ("ember", t.ember)].into_iter().enumerate() {
+        let x = m + i as i32 * 72;
+        ui.cv.fill(R::new(x, y, 64, 28), c);
+        ui.cv.fill(R::new(x, y + 28, 64, 1), t.border);
+        ui.cv.text(ui.f, PX, x, y + 46, name, t.text_faint); // raw: the sheet names tokens, it is not translated and not clipped
+    }
+    ui.cv.reach = ui.cv.reach.max(h);
+}

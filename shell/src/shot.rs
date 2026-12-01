@@ -218,6 +218,9 @@ const TARGETS: &[&str] = &[
     "dock",
     "dock:badges",
     "icons",
+    "gallery",
+    "gallery:light",
+    "gallery:sakura",
 ];
 
 /// снимки тесноты: обрезка многоточием там задумана (--fit её не считает)
@@ -1034,6 +1037,8 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         }
         // значки программ во всех видах и размерах: как есть, пиксельные, в тонах палитры
         "icons" => (16 + 96 + ICON_APPS.len() as i32 * 56, 16 + 9 * 56),
+        // every component in every state (gallery.rs)
+        "gallery" => (crate::gallery::W, crate::gallery::H),
         "dock" => {
             st.set.dock_pins = vec!["org.kde.dolphin".into(), "kitty".into(), "firefox".into(), "steam".into()];
             if arg == "badges" {
@@ -1122,6 +1127,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "curtain" => crate::curtain::draw(&mut ui, st, "shot", w, h),
             "dock" => crate::dock::draw(&mut ui, st, w, h),
             "icons" => icons_grid(&mut ui, st),
+            "gallery" => crate::gallery::draw(&mut ui, st, arg, w, h),
             _ => {}
         }
     }

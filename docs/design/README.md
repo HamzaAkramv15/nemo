@@ -44,7 +44,14 @@ Presets: `nemo` (violet on graphite, the default), `blood`, `ash`, `sakura`, `am
 Animations respect "reduce motion" (settings → accessibility) and the lite mode; transitions are short and never carry
 information alone. A signature sound set is planned (P9).
 
-## Where this goes next
+## The gallery
 
-Phase P1 plans a component gallery (`nemo open gallery`) that renders every component in every state, in both themes, right-to-left and three
-accents, as one golden picture, so a visual change anywhere changes one picture. Until it exists, `tools/golden.txt` covers the surfaces.
+`nemo-shell shot gallery` (and `gallery:light`, `gallery:sakura`) draws every component in every state on one sheet with the same code the
+shell uses: buttons (plain, primary, danger, ghost; normal, selected, disabled, with an icon), toggles, sliders, fields (empty, filled,
+focused, masked), a header, frames, the text roles and the palette swatches. The three sheets are golden pictures, so restyling a component
+changes exactly these pictures. Source: `shell/src/gallery.rs`; add a component there when you add one to `nemo-px`.
+
+What the sheets showed when they were first drawn (findings, to be fixed in P3 with the popups and settings pass):
+- the *danger* button and the *selected* button share the same fill, so a selected danger button cannot be told from an unselected one;
+- in the light theme the disabled ghost button and the faint text are close to the background;
+- a right-to-left sheet and a focus ring on buttons are not drawn yet (the library has no focus ring: keyboard focus is shown by the selected row only).
