@@ -288,6 +288,13 @@ fn palette(y: &Sty, args: &[&str]) -> i32 {
     }
 }
 
+/// do two version strings name the same release? «3.3.0» and «v3.3.0» do; «3.3.0-nemo.1» is a build of 3.3.0; «3.2.2» is not
+pub fn same_release(found: &str, expected: &str) -> bool {
+    let core = |v: &str| v.trim().trim_start_matches('v').split(['-', '+', ' ']).next().unwrap_or("").to_string();
+    let f = core(found);
+    !f.is_empty() && f == core(expected)
+}
+
 fn version(y: &Sty) -> i32 {
     let st = crate::update::installed();
     let out = |c: &str| std::process::Command::new(c).arg("--version").output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
@@ -300,7 +307,13 @@ fn version(y: &Sty) -> i32 {
     row("nemo-shell", env!("CARGO_PKG_VERSION").into());
     for b in ["nemo-files", "nemo-view", "nemo-play", "nemo-shot", "nemo-agents", "nemo-greet"] {
         // каждое из них ставится по выбору (компоненты установщика): нет — не беда
-        row(b, out(b).map(|v| v.split_whitespace().last().unwrap_or("").to_string()).unwrap_or_else(|| y.dim(&crate::tf!("не установлен", "not installed", "não instalado"))));
+        let found = out(b).map(|v| v.split_whitespace().last().unwrap_or("").to_string());
+        row(b, match found {
+            // a component of another release than the shell is a half-finished update: say so, with the way out
+            Some(v) if !same_release(&v, env!("CARGO_PKG_VERSION")) => format!("{v}  {}", y.warn(&crate::tf!("не та версия: nemo update", "not this release: nemo update", "não é esta versão: nemo update"))),
+            Some(v) => v,
+            None => y.dim(&crate::tf!("не установлен", "not installed", "não instalado")),
+        });
     }
     row("niri", out("niri").unwrap_or_else(|| y.warn(&crate::tf!("не найден", "not found", "não encontrado"))));
     row(&crate::tf!("канал", "channel", "canal"), Settings::load().update_channel);
@@ -658,5 +671,21 @@ mod tests {
                 assert!(super::msg_ok(cmd.trim_end_matches(';').trim()), "{}: {cmd}", b.id);
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod version_tests {
+    use super::same_release;
+
+    #[test]
+    fn one_release_has_one_number() {
+        assert!(same_release("3.3.0", "3.3.0"));
+        assert!(same_release("v3.3.0", "3.3.0"));
+        assert!(same_release("3.3.0-nemo.1", "3.3.0"));
+        assert!(!same_release("3.2.2", "3.3.0"));
+        assert!(!same_release("", "3.3.0"));
+        assert!(!same_release("3.3", "3.3.0"));
     }
 }

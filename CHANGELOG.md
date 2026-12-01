@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **`nemo version` flags a half-finished update:** a component (files, view, play, shot, agents, greet) of another release than the shell says so and how to fix it (`nemo update`).
 - **`nemo config example`**: every setting with its default and a plain description, as a commented file to read (`nemo config example ru` in Russian). A test makes sure every setting has a row in both documents.
 - **Documents for people who build Nemo:** a handbook (where things go and why), a glossary, nine decision records in `docs/adr/`, `CONTRIBUTING.md`, issue and pull request templates, and `tools/upstream-watch.sh` (what upstream Yami did since the last look).
 ## 3.3.0
