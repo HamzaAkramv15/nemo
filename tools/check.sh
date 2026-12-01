@@ -83,6 +83,7 @@ if "$ROOT/tools/golden.sh" >"$TMP/golden.log" 2>&1; then ok "$(head -1 "$TMP/gol
 step "lint and budget"
 tools/lint.sh && ok "clippy ratchet and cargo-deny" || bad "lint (tools/lint.sh)"
 tools/exposure.sh && ok "exposure ratchet (colours written into the code)" || bad "exposure (tools/exposure.sh)"
+tools/detail-audit.sh && ok "detail audit ratchet (bare empty states, hand-made matching)" || bad "detail audit (tools/detail-audit.sh)"
 tools/budget.sh 8 && ok "size and idle budget" || bad "budget (tools/budget.sh)"
 
 step "unit tests"

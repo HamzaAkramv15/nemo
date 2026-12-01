@@ -86,6 +86,7 @@ const TARGETS: &[&str] = &[
     "popup:cal",
     "popup:cal-groups",
     "cheat",
+    "cheat:none",
     "tip:caffeine",
     "tip:night",
     "tip:battery",
@@ -748,6 +749,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         }
         "cheat" => {
             st.modal = Some(Modal::Cheat);
+            // nothing matches: the shared empty state
+            if arg == "none" {
+                st.cheat.field.set("zzzzqq");
+            }
             crate::cheat::SIZE
         }
         "walls" => {

@@ -257,8 +257,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     if loading {
         ui.text_center(PX, R::new(grid.x, GY + TH + GAP, grid.w, 24), "читаю папку…", t.text_faint);
     } else if wl.tiles.len() == 1 {
-        ui.text_center(PX, R::new(grid.x, GY + TH + GAP, grid.w, 24), "в папке нет картинок (png, jpg, webp)", t.text_faint);
-        ui.text_center(PX, R::new(grid.x, GY + TH + GAP + 24, grid.w, 24), "выбери другую папку", t.text_faint);
+        nemo_px::states::empty_state(ui, R::new(grid.x, GY + TH + GAP - 20, grid.w, 150), "image", "в папке нет картинок (png, jpg, webp)", "выбери другую папку", None);
     }
     // полоса прокрутки, если строк больше, чем видно
     let rows = wl.tiles.len().div_ceil(COLS);

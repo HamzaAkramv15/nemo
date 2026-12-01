@@ -18,7 +18,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R, head_w: i32) {
     let rows = ((b.bottom() - 92 - y) / (CARD_H + 8)).max(1);
     let shown = (rows * COLS) as usize;
     if st.themes.is_empty() {
-        ui.text_in(PX, R::new(b.x, y, b.w, 22), "пока пусто — сохрани текущий вид кнопкой ниже", t.text_faint);
+        nemo_px::states::empty_state(ui, R::new(b.x, y - 20, b.w, 150), "image", "пока пусто", "сохрани текущий вид кнопкой ниже", None);
     }
     for (i, c) in st.themes.iter().take(shown).enumerate() {
         let r = R::new(b.x + (i as i32 % COLS) * (cw + 8), y + (i as i32 / COLS) * (CARD_H + 8), cw, CARD_H);

@@ -28,7 +28,7 @@ pub enum Row {
 /// все строки: категории по порядку, внутри — бинды с сочетанием; свои команды — в конце
 pub fn rows(st: &State, query: &str) -> Vec<Row> {
     let words: Vec<String> = query.to_lowercase().split_whitespace().map(str::to_string).collect();
-    let hit = |hay: &str| words.iter().all(|w| hay.to_lowercase().contains(w.as_str()));
+    let hit = |hay: &str| words.is_empty() || nemo_px::matchx::all_words_in(&hay.to_lowercase(), &words); // no query: everything
     let mut out = vec![];
     for (id, ru, en) in CATS {
         let cat_name = crate::i18n::select(ru, en).to_string();
@@ -66,7 +66,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let list = R::new(14, 78, fr.w - 28, fr.h - 78 - 38);
     let all = rows(st, &st.cheat.field.text);
     if all.is_empty() {
-        ui.text_in(PX, R::new(list.x, list.y, list.w, 26), "ничего не нашлось", t.text_faint);
+        nemo_px::states::empty_state(ui, R::new(list.x, list.y, list.w, list.h.min(170)), "search", "ничего не нашлось", "попробуй другое слово или Esc, чтобы стереть запрос", None);
     }
     // две колонки: сначала первая половина, потом вторая
     let per = (all.len() as i32 + 1) / 2;

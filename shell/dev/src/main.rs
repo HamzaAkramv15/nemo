@@ -16,6 +16,7 @@ mod art;
 mod docs;
 mod flake;
 mod i18n;
+mod preview;
 mod shots;
 #[path = "../../src/recolor_data.rs"]
 #[allow(dead_code)]
@@ -46,8 +47,9 @@ fn main() {
         Some("nar-hash") => flake::run_nar(rest),
         Some("flake-lock") => flake::run_lock(rest),
         Some("shots") => shots::run(rest),
+        Some("preview") => preview::run(rest),
         _ => {
-            eprintln!("nemo-dev: check-docs [-v] | check-i18n [DIR…] | i18n-todo CODE [DIR|installer] | i18n-add CODE FILE [DIR|installer] | readme-art [#accent] | changelog VERSION | nar-hash DIR | flake-lock [MODULES] | shots …");
+            eprintln!("nemo-dev: check-docs [-v] | check-i18n [DIR…] | i18n-todo CODE [DIR|installer] | i18n-add CODE FILE [DIR|installer] | preview TARGET [--theme T] [--lang C] [--watch] [--open] | readme-art [#accent] | changelog VERSION | nar-hash DIR | flake-lock [MODULES] | shots …");
             2
         }
     });
