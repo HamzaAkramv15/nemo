@@ -223,6 +223,7 @@ const TARGETS: &[&str] = &[
     "gallery",
     "gallery:light",
     "gallery:sakura",
+    "gallery:rtl",
 ];
 
 /// снимки тесноты: обрезка многоточием там задумана (--fit её не считает)

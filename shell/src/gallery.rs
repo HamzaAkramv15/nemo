@@ -30,6 +30,8 @@ pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
     match variant {
         "light" => ui.t = nemo_px::theme::Theme::new(s.accent_rgb(), s.tint, s.glass, s.lift, s.inner, true),
         "sakura" => ui.t = nemo_px::theme::Theme::new(0xd9577c, s.tint, s.glass, s.lift, s.inner, false),
+        // right-to-left: the whole sheet mirrored, as the shell draws every window in an RTL language
+        "rtl" => ui.cv.mirror = true,
         _ => {}
     }
     let t = ui.t;
