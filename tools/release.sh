@@ -162,7 +162,7 @@ dist_ok() { # ver
   [[ -n $who ]] && ssh-keygen -q -Y verify -f "$KEYS" -I "$who" -n nemo-release -s dist/SHA256SUMS.sig <dist/SHA256SUMS >/dev/null 2>&1 || { echo "SHA256SUMS.sig"; return 1; }
   (cd dist && sha256sum -c --quiet SHA256SUMS) >/dev/null 2>&1 || { echo "SHA256SUMS"; return 1; }
 }
-gh_ok() { command -v gh >/dev/null && gh auth status >/dev/null 2>&1; }
+gh_ok() { command -v gh >/dev/null && gh api user --silent >/dev/null 2>&1; }  # the API answers: a token without read:org makes `gh auth status` fail, and publishing does not need that scope
 
 # the install counter (docs/SECURITY.md, «Install count»): one small file on one release that is never
 # «latest», made once. install.sh downloads it once per machine; never re-upload it, that zeroes the count
