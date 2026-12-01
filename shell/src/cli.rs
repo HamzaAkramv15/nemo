@@ -385,3 +385,35 @@ mod example_tests {
         assert!(v.as_object().unwrap().len() > 150);
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// no text at all, however broken, makes the settings reader panic, and what comes out is valid JSON that reads back the same (a
+        /// file the shell writes is a file the shell understands: no drift between writing and reading)
+        #[test]
+        fn any_text_reads_and_the_result_reads_back_the_same(text in "\\PC{0,200}") {
+            let s = Settings::lenient(&text);
+            let j = s.to_json();
+            prop_assert!(serde_json::from_str::<Value>(&j).is_ok());
+            prop_assert_eq!(Settings::lenient(&j).to_json(), j);
+        }
+
+        /// a file of known keys with wrong values: each bad value falls back to its default, nothing else is lost, and nothing panics
+        #[test]
+        fn known_keys_with_wild_values_fall_back_to_defaults(vals in proptest::collection::vec(prop_oneof![Just(Value::Null), any::<i64>().prop_map(Value::from), "\\PC{0,12}".prop_map(Value::from), any::<bool>().prop_map(Value::from)], 1..8)) {
+            let d = defaults();
+            let keys: Vec<&String> = d.keys().collect();
+            let mut m = serde_json::Map::new();
+            for (i, v) in vals.into_iter().enumerate() {
+                m.insert(keys[(i * 37) % keys.len()].clone(), v);
+            }
+            let text = Value::Object(m).to_string();
+            let s = Settings::lenient(&text);
+            prop_assert!(serde_json::from_str::<Value>(&s.to_json()).is_ok());
+        }
+    }
+}

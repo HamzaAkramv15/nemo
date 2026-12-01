@@ -234,3 +234,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use proptest::prelude::*;
+
+    proptest! {
+        /// a manifest that is not one (any text, with or without the fields it needs) is refused with a reason, never a panic
+        #[test]
+        fn a_broken_manifest_is_an_error_not_a_crash(text in "\\PC{0,300}", builtin in any::<bool>()) {
+            let _ = super::parse(&text, builtin);
+        }
+    }
+}

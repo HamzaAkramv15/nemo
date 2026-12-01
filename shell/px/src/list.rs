@@ -118,3 +118,30 @@ mod tests {
         assert_eq!(step(0, 0, true), 0);
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// for any list, window and starting offset, the row asked for is fully inside the window afterwards (when the window can hold a row)
+        #[test]
+        fn the_selected_row_is_always_shown(n in 1usize..200, i in 0usize..200, off in 0i32..20000, view in 120i32..900) {
+            let g = Geom { row: 54, row_h: 48, first: 28 };
+            let i = i % n;
+            let off = off.min(g.max_scroll(n, view));
+            let new = g.scroll_to_show(i, off, view).clamp(0, g.max_scroll(n, view));
+            let (top, bottom) = (g.top(i) - new, g.top(i) + g.row_h - new);
+            prop_assert!(top >= 0 || i == 0, "row {} top {} (offset {} view {})", i, top, new, view);
+            prop_assert!(bottom <= view || g.max_scroll(n, view) == new, "row {} bottom {} (offset {} view {})", i, bottom, new, view);
+        }
+
+        /// stepping never leaves the list
+        #[test]
+        fn stepping_stays_inside(n in 0usize..50, cur in 0usize..60, down in any::<bool>()) {
+            let r = step(cur.min(n.saturating_sub(1)), n, down);
+            prop_assert!(n == 0 && r == 0 || r < n);
+        }
+    }
+}

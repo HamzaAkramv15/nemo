@@ -650,3 +650,121 @@ pub fn spawn(tx: Sender<Msg>, notif: bool, tray: bool) {
         })
         .ok();
 }
+
+/// The notification service against a private session bus: the spec's fixtures go in through D-Bus, and what the shell would show comes out.
+/// `dbus-daemon` is started for the test and the test runs itself again in a child process with that bus (changing the bus of this process
+/// would disturb the other tests), so the outer test needs `dbus-daemon` and skips with a note when there is none.
+#[cfg(test)]
+mod bus_tests {
+    use super::*;
+    use std::collections::HashMap;
+    use std::process::{Command, Stdio};
+
+    /// the outer test: a private bus, the inner test in a child with DBUS_SESSION_BUS_ADDRESS pointing at it
+    #[test]
+    fn notifications_over_a_private_bus() {
+        let Ok(mut bus) = Command::new("dbus-daemon").args(["--session", "--nofork", "--print-address=1"]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+            eprintln!("no dbus-daemon: the private-bus test is skipped");
+            return;
+        };
+        use std::io::BufRead;
+        let mut addr = String::new();
+        std::io::BufReader::new(bus.stdout.take().unwrap()).read_line(&mut addr).unwrap();
+        let st = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "dbus::bus_tests::inner_notifications_over_the_bus", "--ignored", "--nocapture", "--test-threads=1"])
+            .env("DBUS_SESSION_BUS_ADDRESS", addr.trim())
+            .status()
+            .unwrap();
+        let _ = bus.kill();
+        let _ = bus.wait();
+        assert!(st.success(), "the inner test failed (run it by hand: DBUS_SESSION_BUS_ADDRESS=<a private bus> cargo test inner_notifications -- --ignored)");
+    }
+
+    fn collect(rx: calloop::channel::Channel<Msg>, want: usize) -> Vec<Msg> {
+        let mut ev: calloop::EventLoop<'static, Vec<Msg>> = calloop::EventLoop::try_new().unwrap();
+        ev.handle()
+            .insert_source(rx, |e, _, out: &mut Vec<Msg>| {
+                if let calloop::channel::Event::Msg(m) = e {
+                    out.push(m);
+                }
+            })
+            .unwrap();
+        let mut got = vec![];
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while got.len() < want && std::time::Instant::now() < end {
+            ev.dispatch(Some(std::time::Duration::from_millis(100)), &mut got).unwrap();
+        }
+        got
+    }
+
+    #[test]
+    #[ignore]
+    fn inner_notifications_over_the_bus() {
+        let (tx, rx) = calloop::channel::channel::<Msg>();
+        spawn(tx, true, false);
+        let c = {
+            // the service takes its name a moment after the thread starts
+            let mut c = None;
+            for _ in 0..50 {
+                if let Ok(conn) = zbus::blocking::Connection::session() {
+                    let owned = conn.call_method(Some("org.freedesktop.DBus"), "/org/freedesktop/DBus", Some("org.freedesktop.DBus"), "NameHasOwner", &"org.freedesktop.Notifications").ok().and_then(|m| m.body().deserialize::<bool>().ok()).unwrap_or(false);
+                    if owned {
+                        c = Some(conn);
+                        break;
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            c.expect("the notification service did not appear on the private bus")
+        };
+        fn call<B: serde::Serialize + zbus::zvariant::DynamicType>(c: &zbus::blocking::Connection, m: &str, body: &B) -> zbus::Message {
+            c.call_method(Some("org.freedesktop.Notifications"), "/org/freedesktop/Notifications", Some("org.freedesktop.Notifications"), m, body).unwrap()
+        }
+        // the standard questions
+        let caps: Vec<String> = call(&c, "GetCapabilities", &()).body().deserialize().unwrap();
+        for need in ["actions", "body", "body-markup", "persistence"] {
+            assert!(caps.iter().any(|x| x == need), "capability {need} missing in {caps:?}");
+        }
+        let (name, _vendor, _ver, spec): (String, String, String, String) = call(&c, "GetServerInformation", &()).body().deserialize().unwrap();
+        assert_eq!((name.as_str(), spec.as_str()), ("nemo-shell", "1.2"));
+        let hints: HashMap<&str, zbus::zvariant::Value> = HashMap::new();
+        let notify = |app: &str, replaces: u32, summary: &str, body: &str, actions: Vec<&str>, hints: &HashMap<&str, zbus::zvariant::Value>, timeout: i32| -> u32 {
+            call(&c, "Notify", &(app, replaces, "", summary, body, actions, hints, timeout)).body().deserialize().unwrap()
+        };
+        // 1. a plain one: the id is new, urgency defaults to normal, the timeout is the sender's
+        let id1 = notify("app", 0, "Hello", "plain body", vec![], &hints, -1);
+        assert!(id1 > 0);
+        // 2. replacing it keeps the id (only the sender's own can be replaced)
+        let id2 = notify("app", id1, "Hello again", "", vec![], &hints, 3000);
+        assert_eq!(id2, id1);
+        // 3. actions come as key/label pairs, an odd tail is dropped, and more than the limit are cut
+        let many: Vec<String> = (0..40).flat_map(|i| [format!("k{i}"), format!("label {i}")]).collect();
+        let many_ref: Vec<&str> = many.iter().map(|s| s.as_str()).collect();
+        let id3 = notify("app", 0, "Actions", "", many_ref, &hints, -1);
+        // 4. urgency critical, markup stripped, a very long body capped
+        let mut h = HashMap::new();
+        h.insert("urgency", zbus::zvariant::Value::U8(2));
+        let long = "x".repeat(MAX_BODY * 3);
+        let id4 = notify("app", 0, "<b>Bold</b> summary", &format!("<i>body</i> {long}"), vec![], &h, 0);
+        assert_ne!(id4, id3);
+        let got = collect(rx, 4);
+        assert_eq!(got.len(), 4, "four notifications must arrive");
+        let n = |m: &Msg| match m {
+            Msg::Notif(n) => n.id,
+            _ => 0,
+        };
+        let get = |id: u32| -> &Incoming { got.iter().rev().find_map(|m| if let Msg::Notif(i) = m { (i.id == id).then_some(i) } else { None }).unwrap() };
+        let _ = n;
+        let one = got.iter().find_map(|m| if let Msg::Notif(i) = m { (i.summary == "Hello").then_some(i) } else { None }).unwrap();
+        assert_eq!((one.body.as_str(), one.urgency, one.timeout, one.app.as_str()), ("plain body", 1, -1, "app"));
+        assert_eq!(get(id1).summary, "Hello again", "the replacement shows under the same id");
+        assert_eq!(get(id3).actions.len(), MAX_ACTIONS, "actions are capped");
+        assert_eq!(get(id3).actions[0], ("k0".to_string(), "label 0".to_string()));
+        let crit = get(id4);
+        assert_eq!(crit.urgency, 2);
+        assert_eq!(crit.summary, "Bold summary", "markup is text, never rendered");
+        assert!(crit.body.starts_with("body ") && !crit.body.contains('<'), "markup stripped: {:?}", &crit.body[..20.min(crit.body.len())]);
+        // capped to the limit, plus the ellipsis that says it was cut
+        assert!(crit.body.chars().count() <= MAX_BODY + 1 && crit.body.ends_with('…'), "a long body is capped and marked ({} chars)", crit.body.chars().count());
+    }
+}

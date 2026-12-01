@@ -85,3 +85,32 @@ mod tests {
         assert_eq!(rank("keep awake", &w), 1);
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// whatever the text and the query, marked ranges are inside the text, on character boundaries, in order and apart
+        #[test]
+        fn spans_are_always_valid_ranges(shown in "\\PC{0,40}", q in "\\PC{0,20}") {
+            let v = spans(&shown, &q);
+            let mut last_end = 0usize;
+            for (a, b) in v {
+                prop_assert!(a < b && b <= shown.len());
+                prop_assert!(shown.is_char_boundary(a) && shown.is_char_boundary(b));
+                prop_assert!(a >= last_end, "ranges overlap or are out of order");
+                last_end = b;
+            }
+        }
+
+        /// a word taken from the text is always found in it
+        #[test]
+        fn a_word_of_the_text_is_marked(ws in proptest::collection::vec("[a-z]{2,8}", 1..5)) {
+            let text = ws.join(" ");
+            let v = spans(&text, &ws[0]);
+            prop_assert!(!v.is_empty());
+        }
+    }
+}
