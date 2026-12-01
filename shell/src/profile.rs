@@ -76,8 +76,16 @@ pub fn refresh(set: Option<String>, tx: Sender<Msg>) {
     });
 }
 
+/// the active power profile is power-saver (kept here so `Settings::anim` can ask without a handle on the state)
+static SAVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn saver() -> bool {
+    SAVER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 impl App {
     pub fn on_prof(&mut self, p: Prof) {
+        SAVER.store(p.active == "power-saver", std::sync::atomic::Ordering::Relaxed);
         if p != self.st.prof {
             self.st.prof = p;
             self.dirty(&SKind::Bar);
@@ -114,6 +122,7 @@ impl App {
     pub fn prof_set(&mut self, p: String) {
         // сразу показать выбор, демон подтвердит
         self.st.prof.active = p.clone();
+        SAVER.store(p == "power-saver", std::sync::atomic::Ordering::Relaxed);
         self.dirty(&SKind::Bar);
         self.dirty(&SKind::Popup);
         refresh(Some(p), self.tx.clone());

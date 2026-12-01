@@ -1,0 +1,19 @@
+# Weekly: the property tests with 50000 cases each (tools/fuzz.sh). A failure prints the shrunk input.
+name: fuzz
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: shell
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libxkbcommon-dev libpam0g-dev pkg-config fontconfig fonts-dejavu-core python3-pil
+      - run: tools/fuzz.sh 50000

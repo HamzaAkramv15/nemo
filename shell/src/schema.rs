@@ -63,6 +63,7 @@ pub const ROWS: &[Row] = &[
     Row { field: "game_cache", key: "gameCache", tab: "games", label: "большой кеш шейдеров", hint: "меньше фризов в новых сценах", words: "", kind: Kind::Bool, level: Area },
     Row { field: "game_gpu_eco_ok", key: "gameGpuEcoOk", tab: "games", label: "дискретная видеокарта выключена намеренно", hint: "экономия батареи: страница перестаёт считать это проблемой", words: "games gpu nvidia eco battery dedicated graphics", kind: Kind::Bool, level: Area },
     Row { field: "dock_size", key: "dockSize", tab: "dock", label: "размер значков", hint: "the size of the icons in the dock, in pixels", words: "icon size dock", kind: Kind::Int { min: 24, max: 64, step: 4, unit: "px" }, level: Area },
+    Row { field: "saver_calm", key: "saverCalm", tab: "power", label: "тише в режиме экономии", hint: "animations stand still while the power profile is power-saver", words: "battery power saver animations calm", kind: Kind::Bool, level: Area },
     Row { field: "dock_margin", key: "dockMargin", tab: "dock", label: "отступ от края экрана", hint: "the gap between the dock and the screen edge, in pixels", words: "dock margin gap edge distance", kind: Kind::Int { min: 0, max: 24, step: 2, unit: "px" }, level: Area },
 ];
 
@@ -225,5 +226,39 @@ mod tests {
             }
         }
         assert!(changed.is_empty(), "defaults differ from shell/data/defaults.json: {changed:?}. If it is on purpose: nemo-shell config example | grep -v '^\\s*//' > shell/data/defaults.json");
+    }
+}
+
+/// the schema as JSON, with the default and the current value of each row: what `nemo-shell config schema` prints
+pub fn export_json(cur: &Settings) -> String {
+    let def = Settings::default();
+    let rows: Vec<serde_json::Value> = ROWS
+        .iter()
+        .map(|r| {
+            let (kind, extra, d, c) = match r.kind {
+                Kind::Bool => ("bool", serde_json::json!({}), serde_json::json!(get_bool(&def, r.field)), serde_json::json!(get_bool(cur, r.field))),
+                Kind::Int { min, max, step, unit } => ("int", serde_json::json!({"min": min, "max": max, "step": step, "unit": unit}), serde_json::json!(get_int(&def, r.field)), serde_json::json!(get_int(cur, r.field))),
+            };
+            serde_json::json!({
+                "key": r.key, "page": r.tab, "label": crate::i18n::tr(r.label), "hint": r.hint, "kind": kind, "range": extra,
+                "default": d, "value": c, "level": format!("{:?}", r.level).to_lowercase(),
+            })
+        })
+        .collect();
+    serde_json::to_string_pretty(&serde_json::json!({ "settings": rows })).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::*;
+
+    #[test]
+    fn the_export_lists_every_row_with_its_default() {
+        let v: serde_json::Value = serde_json::from_str(&export_json(&Settings::default())).unwrap();
+        let a = v["settings"].as_array().unwrap();
+        assert_eq!(a.len(), ROWS.len());
+        let dock = a.iter().find(|r| r["key"] == "dockSize").unwrap();
+        assert_eq!((dock["kind"].as_str(), dock["default"].as_i64(), dock["range"]["max"].as_i64()), (Some("int"), Some(40), Some(64)));
+        assert!(a.iter().all(|r| r["default"] == r["value"]), "with default settings every value is the default");
     }
 }

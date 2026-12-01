@@ -3,6 +3,7 @@
 const PT_BR: &[(&str, &str)] = &[
     ("gap from the screen edge", "distância da borda da tela"),
     ("component gallery", "galeria de componentes"),
+    ("calmer in power saver", "mais calmo na economia de energia"),
     ("programs that start at login will appear here", "os programas que iniciam no login aparecerão aqui"),
     ("nothing here yet", "nada aqui ainda"),
     ("save the current look with the button below", "salve o visual atual com o botão abaixo"),

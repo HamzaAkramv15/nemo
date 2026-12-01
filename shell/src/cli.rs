@@ -205,6 +205,10 @@ pub fn config(args: &[String]) -> i32 {
             let ru = args.get(1).map(|s| s.as_str()) == Some("ru");
             print!("{}", example(ru));
         }
+        // every setting that is a schema row, as JSON: key, page, label, hint, kind, range, default, current value (for tools, docs and a settings export)
+        ["schema"] => {
+            println!("{}", crate::schema::export_json(&Settings::load()));
+        }
         ["check"] => {
             let (bad, unknown) = Settings::problems(&file_json());
             for k in &bad {

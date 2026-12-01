@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Calmer in power saver:** while the power profile is power-saver, animations stand still (a switch in settings → devices → power; on by default). `nemo-shell config schema` prints the settings the UI is generated from, as JSON. `tools/fuzz.sh` and a weekly workflow run the property tests with 50000 cases each.
 - **Quality page:** `docs/QUALITY.md` lists what is tested and how, the notification hint compliance table, and the open findings with owners.
 - **Light theme:** disabled buttons are easier to read.
 - **Danger buttons are red:** close, power, delete and shut-down buttons now use a red of their own (`err` in the theme, both themes) instead of the accent's deep shade, so they no longer look like a selected item.

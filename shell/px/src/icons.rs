@@ -863,3 +863,21 @@ pub fn uri_path(u: &str) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStringExt;
     Some(PathBuf::from(std::ffi::OsString::from_vec(out)))
 }
+
+#[cfg(test)]
+mod property_tests {
+    use proptest::prelude::*;
+
+    proptest! {
+        /// an .ini or .desktop file of any content is read without a panic, and every section name and key is a piece of the text
+        #[test]
+        fn any_ini_text_reads(text in "\\PC{0,400}") {
+            for (name, kv) in super::parse_ini(&text) {
+                prop_assert!(text.contains(name.as_str()) || name.is_empty());
+                for k in kv.keys() {
+                    prop_assert!(text.contains(k.as_str()));
+                }
+            }
+        }
+    }
+}

@@ -256,6 +256,8 @@ pub struct Settings {
     /// профиль питания на батарее и от сети: пусто — не трогать; power-saver, balanced, performance
     pub profile_battery: String,
     pub profile_ac: String,
+    /// animations stand still while the power profile is power-saver (animated widgets, transitions): the battery lasts longer
+    pub saver_calm: bool,
     /// с какого дня начинается неделя в календаре: mon | sun | sat
     pub week_start: String,
     /// выходные в календаре: satsun — суббота и воскресенье, frisat — пятница и суббота (Египет, Ближний Восток)
@@ -789,6 +791,7 @@ impl Default for Settings {
             date_style: "dm".into(),
             personality: "quiet".into(),
             caffeine_auto: false,
+            saver_calm: true,
             island: false,
             profile_battery: String::new(),
             profile_ac: String::new(),
@@ -1513,7 +1516,7 @@ impl Settings {
 
     /// анимации на деле: выключены и сами, и в лёгком режиме
     pub fn anim(&self) -> bool {
-        self.animations && !self.lite && !self.reduce_motion
+        self.animations && !self.lite && !self.reduce_motion && !(self.saver_calm && crate::profile::saver())
     }
     /// размытие под панелями шелла и под терминалами на деле (лёгкий режим их снимает)
     /// рисовать обычные (векторные) значки: выбрано прямо или стиль нейтральный

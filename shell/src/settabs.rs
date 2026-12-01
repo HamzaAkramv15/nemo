@@ -495,6 +495,8 @@ pub(crate) fn tab_power(ui: &mut Ui, st: &State, b: R) {
     opt_btn(ui, R::new(lx, y, half, 26), "от батареи", prof_name(&s.profile_battery), Act::SCycle("prof_battery"));
     opt_btn(ui, R::new(rx, y, half, 26), "от сети", prof_name(&s.profile_ac), Act::SCycle("prof_ac"));
     y += 34;
+    crate::schema::toggle(ui, st, R::new(lx, y, b.w, 40), "saver_calm", None);
+    y += 46;
     // подсветка клавиатуры (kbdlight.rs): гаснет при простое, с первой клавишей возвращается; есть только у ноутбуков, где её можно менять
     if crate::kbdlight::present() {
         let mode = match s.kbd_light.as_str() {

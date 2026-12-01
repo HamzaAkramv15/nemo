@@ -758,3 +758,18 @@ mod tests {
         assert_eq!(super::backup_key(std::path::Path::new("/s/other.json")), None);
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// base64 of any bytes reads back as the same bytes, and any text (a damaged bundle) is refused or read, never a panic
+        #[test]
+        fn base64_round_trips_and_survives_garbage(data in proptest::collection::vec(any::<u8>(), 0..300), junk in "\\PC{0,200}") {
+            prop_assert_eq!(unb64(&b64(&data)), Some(data));
+            let _ = unb64(&junk);
+        }
+    }
+}

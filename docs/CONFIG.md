@@ -67,6 +67,7 @@ nemo-shell config set animSpeed 0.7
 nemo-shell config reset dockSide          # one key back to its default
 nemo-shell config reset                   # the whole file (the old one is kept as .json.bak)
 nemo-shell config check                   # bad values and unknown keys
+nemo-shell config schema                  # the settings the UI is generated from, as JSON: key, page, range, default, current value
 nemo-shell config kdl                     # what the shell writes to ~/.config/nemo/niri/rules.kdl
 nemo-shell config lite-auto               # lite mode on if this machine is weak or virtual (the installer runs it)
 nemo-shell binds list | print | write     # keybindings
@@ -121,6 +122,7 @@ bar and widget scripts left out, the file untouched.
 | `profileBattery`, `profileAc` | `""` | power profile to set on battery and on AC: `power-saver`, `balanced`, `performance`; empty leaves it alone |
 | `weekNumbers` | `false` | week numbers (ISO 8601) in the calendar |
 | `caffeineAuto` | `false` | turn the coffee on while a window is fullscreen, off when it leaves |
+| `saverCalm` | `true` | animations stand still while the power profile is power-saver (settings → devices → power) |
 | `notifMuted` | `""` | apps whose notifications skip the popup and go to history (comma separated) |
 | `island` | `false` | notifications and volume popups as pills at the top centre under the bar |
 | `personality` | `"quiet"` | the fish speaks on charger, caffeine and update events: `off` (never), `quiet` (system events only), `playful` (also a hello when you unlock the screen and a word when you clear all notifications). Each event has two or three phrases that take turns |

@@ -68,6 +68,7 @@ nemo-shell config set animSpeed 0.7
 nemo-shell config reset dockSide          # один ключ — к умолчанию
 nemo-shell config reset                   # весь файл (старый сохраняется как .json.bak)
 nemo-shell config check                   # негодные значения и неизвестные ключи
+nemo-shell config schema                  # настройки, из которых строится интерфейс, как JSON: ключ, страница, диапазон, умолчание, текущее значение
 nemo-shell config kdl                     # что шелл пишет в ~/.config/nemo/niri/rules.kdl
 nemo-shell config lite-auto               # лёгкий режим, если машина слабая или виртуальная (так делает установщик)
 nemo-shell binds list | print | write     # сочетания клавиш
@@ -122,6 +123,7 @@ nemo-shell binds list | print | write     # сочетания клавиш
 | `profileBattery`, `profileAc` | `""` | профиль питания на батарее и от сети: `power-saver`, `balanced`, `performance`; пусто — не трогать |
 | `weekNumbers` | `false` | номера недель (ISO 8601) в календаре |
 | `caffeineAuto` | `false` | включать кофе, пока окно на весь экран, и выключать, когда оно ушло |
+| `saverCalm` | `true` | анимации стоят, пока профиль питания — экономия (настройки → устройства → питание) |
 | `notifMuted` | `""` | программы, чьи уведомления не всплывают, а идут в историю (через запятую) |
 | `island` | `false` | уведомления и громкость пилюлями вверху по центру под баром |
 | `personality` | `"quiet"` | рыбка говорит о зарядке, кофе и обновлениях: `off` (молчит), `quiet` (только системные события), `playful` (ещё приветствие при разблокировке и слово, когда очистил все уведомления). На каждое событие две-три фразы, они чередуются |
