@@ -29,6 +29,12 @@ pub fn text(st: &State, key: &str) -> Option<Vec<String>> {
             };
             Some(vec![head, crate::tf!("щелчок: вкл/выкл · правая: срок", "click: on/off · right: duration", "clique: liga/desliga · direito: duração")])
         }
+        "health" => {
+            let bad: Vec<&crate::health::Finding> = st.health.iter().filter(|f| f.sev >= crate::health::Sev::Warning).collect();
+            let mut v: Vec<String> = bad.iter().take(3).map(|f| f.what.clone()).collect();
+            v.push(crate::tf!("щелчок: подробности и что делать", "click: details and what to do", "clique: detalhes e o que fazer"));
+            Some(v)
+        }
         "night" => {
             let s = &st.set;
             let head = if s.night { crate::tf!("ночной свет включён: {} К", "night light is on: {} K", "luz noturna ligada: {} K", s.night_temp) } else { crate::tf!("ночной свет выключен", "night light is off", "luz noturna desligada") };
@@ -146,6 +152,7 @@ pub fn key_of(a: &crate::ui::Act) -> Option<&'static str> {
     use crate::ui::Act;
     match a {
         Act::CaffeineToggle => Some("caffeine"),
+        Act::OpenTab("diag") => Some("health"),
         Act::NightToggle => Some("night"),
         Act::Popup("net") => Some("net"),
         Act::Popup("bt") => Some("bt"),

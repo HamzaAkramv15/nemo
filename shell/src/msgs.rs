@@ -183,6 +183,19 @@ impl App {
                 self.st.phone.checking = false;
                 self.dirty(&SKind::Modal);
             }
+            Msg::Health(f) => {
+                // a notification only when it got worse: a new warning or a worse one, never the same list again
+                let worst = |v: &[crate::health::Finding]| v.iter().map(|x| x.sev).max();
+                let old = worst(&self.st.health);
+                let new = worst(&f);
+                if new >= Some(crate::health::Sev::Warning) && new > old {
+                    if let Some(top) = f.iter().find(|x| Some(x.sev) == new) {
+                        self.toast_note(&crate::tf!("здоровье", "health", "saúde"), &format!("{}: {}", top.what, top.why));
+                    }
+                }
+                self.st.health = f;
+                self.dirty(&SKind::Bar);
+            }
             Msg::SysUpd(f) => {
                 self.st.sys_upd.found = Some(f);
                 self.st.sys_upd.checking = false;

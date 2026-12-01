@@ -149,6 +149,8 @@ pub struct LockSurf {
 pub enum Msg {
     /// итог проверки обновлений дистрибутива (sysupd.rs)
     SysUpd(crate::sysupd::Found),
+    /// what the health service found (health.rs): every five minutes and on request
+    Health(Vec<crate::health::Finding>),
     /// список устройств KDE Connect (phone.rs)
     Phone(crate::phone::Found),
     /// итог записи регулятора железа (hw.rs): Err — текст для уведомления
@@ -290,6 +292,8 @@ pub struct State {
     pub quip: crate::personality::Gate,
     /// обновления самого дистрибутива (sysupd.rs)
     pub sys_upd: crate::sysupd::Sys,
+    /// the latest findings of the health service (the bar indicator and the diagnostics page read them)
+    pub health: Vec<crate::health::Finding>,
     /// телефон через KDE Connect (phone.rs)
     pub phone: crate::phone::Phone,
     /// страница «обновлений»: 0 — рабочий стол (сам Nemo), 1 — софт (пакеты дистрибутива)
@@ -587,6 +591,7 @@ impl State {
             tip: None,
             quip: Default::default(),
             sys_upd: Default::default(),
+            health: vec![],
             phone: Default::default(),
             upd_page: 0,
             cheat: Default::default(),
@@ -868,6 +873,17 @@ pub fn run() {
                 crate::cfgsnap::mark_good();
             }
             TimeoutAction::Drop
+        })
+        .expect("timer");
+    // the health service: a first look 20 s after the start, then every five minutes; a thread does the looking (a few small programs),
+    // the shell only receives the findings
+    handle
+        .insert_source(Timer::from_duration(Duration::from_secs(20)), |_, _, app: &mut App| {
+            let tx = app.tx.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(Msg::Health(crate::health::evaluate(&crate::health::probe())));
+            });
+            TimeoutAction::ToDuration(Duration::from_secs(300))
         })
         .expect("timer");
     handle

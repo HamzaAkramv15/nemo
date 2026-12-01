@@ -33,6 +33,7 @@ pub const MODULES: &[Module] = &[
     Module { id: "night", name: "ночной свет", group: 4 },
     Module { id: "caffeine", name: "кофе", group: 4 },
     Module { id: "privacy", name: "приватность", group: 4 },
+    Module { id: "health", name: "здоровье", group: 4 },
     Module { id: "clock", name: "часы", group: 6 },
     Module { id: "notif", name: "уведомления", group: 6 },
     Module { id: "control", name: "панель управления", group: 6 },

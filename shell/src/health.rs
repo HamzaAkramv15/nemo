@@ -42,6 +42,18 @@ pub struct Probe {
     pub safe_mode: bool,
     /// a settings file the shell could not read was kept aside (cfgsnap): where
     pub broken_config: Option<String>,
+    /// no sound output device is known to the audio server
+    pub no_sound: bool,
+    /// no network interface is up
+    pub offline: bool,
+    /// the compositor reports no active screen
+    pub no_screen: bool,
+    /// the background services (polkit agent, automount, portals) are not running
+    pub agents_down: bool,
+    /// scripts that were switched off after crashing (safe mode of the script modules)
+    pub script_hits: Vec<String>,
+    /// system units that failed
+    pub system_failed: Vec<String>,
     /// the compositor is not nemo-niri (tearing and the privacy curtain need it)
     pub plain_niri: bool,
 }
@@ -106,6 +118,36 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             why: crate::tf!("Он несколько раз подряд падал, поэтому ваши скрипты в баре и виджетах не запущены", "It crashed several times in a row, so your scripts in the bar and widgets are not running", "Ele travou várias vezes seguidas, então seus scripts na barra e nos widgets não estão rodando"),
             fix: crate::tf!("Найдите, что падает (nemo report), поправьте и перезапустите: nemo restart", "Find what crashes (nemo report), fix it and restart: nemo restart", "Descubra o que trava (nemo report), corrija e reinicie: nemo restart"),
         });
+    }
+    if p.no_screen {
+        v.push(Finding {
+            id: "screen",
+            sev: Sev::Error,
+            what: crate::tf!("Нет ни одного включённого экрана", "No screen is active", "Nenhuma tela está ativa"),
+            why: crate::tf!("niri не видит включённого выхода: картинки не будет", "niri sees no enabled output: there will be no picture", "O niri não vê nenhuma saída ativa: não haverá imagem"),
+            fix: crate::tf!("Mod+P и «Только экран компьютера», или подключите экран", "Press Mod+P and choose PC screen only, or plug a screen in", "Pressione Mod+P e escolha só a tela do computador, ou conecte uma tela"),
+        });
+    }
+    if p.no_sound {
+        v.push(Finding { id: "sound", sev: Sev::Warning, what: crate::tf!("Нет устройства вывода звука", "No sound output device", "Nenhum dispositivo de saída de som"), why: crate::tf!("Звуковой сервер не знает ни одного выхода", "The sound server knows no output", "O servidor de som não conhece nenhuma saída"), fix: "systemctl --user status pipewire wireplumber".into() });
+    }
+    if p.agents_down {
+        v.push(Finding { id: "agents", sev: Sev::Warning, what: crate::tf!("Службы Nemo не запущены", "Nemo's background services are not running", "Os serviços de segundo plano do Nemo não estão rodando"), why: crate::tf!("Без них не работают окна паролей (polkit), автомонтирование и порталы", "Without them password windows (polkit), automount and the portals do not work", "Sem eles, janelas de senha (polkit), automontagem e portais não funcionam"), fix: "nemo restart".into() });
+    }
+    if !p.script_hits.is_empty() {
+        v.push(Finding {
+            id: "scripts",
+            sev: Sev::Warning,
+            what: crate::tf!("Скрипты выключены после сбоев", "Scripts were switched off after crashing", "Scripts foram desligados após falhas"),
+            why: p.script_hits.join(", "),
+            fix: crate::tf!("Поправьте или уберите скрипт в ~/.config/nemo/scripts", "Fix or remove the script in ~/.config/nemo/scripts", "Corrija ou remova o script em ~/.config/nemo/scripts"),
+        });
+    }
+    if !p.system_failed.is_empty() {
+        v.push(Finding { id: "sysunits", sev: Sev::Info, what: crate::tf!("Сломались системные службы", "System services failed", "Serviços do sistema falharam"), why: p.system_failed.join(", "), fix: "systemctl --failed".into() });
+    }
+    if p.offline {
+        v.push(Finding { id: "offline", sev: Sev::Info, what: crate::tf!("Нет сети", "No network connection", "Sem conexão de rede"), why: crate::tf!("Ни один сетевой интерфейс не поднят", "No network interface is up", "Nenhuma interface de rede está ativa"), fix: crate::tf!("Значок сети в баре: выберите Wi-Fi", "The network icon on the bar: choose a Wi-Fi", "O ícone de rede na barra: escolha um Wi-Fi") });
     }
     if let Some(path) = &p.broken_config {
         v.push(Finding {
@@ -174,10 +216,35 @@ pub fn probe() -> Probe {
     p.battery_health = crate::sys::Sys::new().bat.and_then(|b| b.health);
     p.update_error = crate::update::last().map(|i| i.err).unwrap_or_default();
     p.shell_crashes = crashes_last_day().max(crate::crashlog::last_day());
+    p.no_sound = std::process::Command::new("pactl").args(["list", "short", "sinks"]).env("LC_ALL", "C").output().map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim().is_empty()).unwrap_or(false);
+    p.offline = !interface_up();
+    p.no_screen = std::process::Command::new("niri").args(["msg", "--json", "outputs"]).output().ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()).map(|v| v.as_object().map(|m| m.is_empty()).unwrap_or(false)).unwrap_or(false);
+    p.agents_down = nemo_px::paths::pids("nemo-agents", "").is_empty();
+    p.script_hits = crate::plugins::disabled();
+    if let Ok(o) = std::process::Command::new("systemctl").args(["--failed", "--no-legend", "--plain"]).output() {
+        p.system_failed = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.split_whitespace().next()).map(unit_name).collect();
+    }
     p.safe_mode = crate::crashlog::safe();
     p.broken_config = crate::cfgsnap::broken_files().first().map(|f| f.display().to_string());
     p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("nemo")).unwrap_or(false);
     p
+}
+
+/// is any real network interface up? (loopback, containers and virtual bridges do not count)
+fn interface_up() -> bool {
+    let Ok(rd) = std::fs::read_dir("/sys/class/net") else { return true };
+    let mut any = false;
+    for e in rd.flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n == "lo" || ["docker", "veth", "virbr", "br-", "tun", "tap"].iter().any(|p| n.starts_with(p)) {
+            continue;
+        }
+        any = true;
+        if std::fs::read_to_string(e.path().join("operstate")).map(|s| s.trim() == "up").unwrap_or(false) {
+            return true;
+        }
+    }
+    !any // no interface at all (a container, a minimal machine) is not "offline"
 }
 
 fn crashes_last_day() -> u32 {
@@ -247,12 +314,18 @@ mod tests {
             shell_crashes: 4,
             safe_mode: true,
             broken_config: Some("/x/broken-1.json".into()),
+            no_screen: true,
+            no_sound: true,
+            agents_down: true,
+            script_hits: vec!["x.sh".into()],
+            system_failed: vec!["y.service".into()],
+            offline: true,
             plain_niri: true,
             ..Default::default()
         };
         let f = evaluate(&p);
         let got: Vec<&str> = f.iter().map(|x| x.id).collect();
-        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri", "safe", "config"] {
+        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri", "safe", "config", "screen", "sound", "agents", "scripts", "sysunits", "offline"] {
             assert!(got.contains(&id), "{id} missing in {got:?}");
         }
         for x in &f {
@@ -262,6 +335,13 @@ mod tests {
         assert!(f[0].sev >= f[f.len() - 1].sev);
         assert_eq!(f.iter().find(|x| x.id == "disk").unwrap().sev, Sev::Error);
         assert_eq!(f.iter().find(|x| x.id == "crashes").unwrap().sev, Sev::Error);
+    }
+
+    #[test]
+    fn no_screen_is_the_worst_thing_and_comes_first() {
+        let f = evaluate(&Probe { no_screen: true, disk_free: Some(8), ..Default::default() });
+        assert_eq!(f[0].id, "screen");
+        assert_eq!(f[0].sev, Sev::Error);
     }
 
     #[test]

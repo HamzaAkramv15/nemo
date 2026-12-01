@@ -632,6 +632,26 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
             }
             14
         }
+        "health" => {
+            // the health service (health.rs): nothing while all is well; a gauge and the number of warnings when it is not
+            let bad: Vec<&crate::health::Finding> = st.health.iter().filter(|f| f.sev >= crate::health::Sev::Warning).collect();
+            if bad.is_empty() {
+                return 0;
+            }
+            let n = bad.len().to_string();
+            let tw = ui.w(PX, &n) + 4;
+            let w = 14 + tw;
+            if !measure {
+                let r = R::new(x - 2, 0, w + 4, H - 1);
+                let hov = ui.hover(r);
+                let c = if hov { t.text_hi } else if bad.iter().any(|f| f.sev == crate::health::Sev::Error) { t.red } else { t.warn };
+                ui.cv.icon("gauge", x, cy - 7, 2, c);
+                ui.text_in(PX, R::new(x + 18, 0, tw, H - 1), &n, c);
+                ui.zone(r, Act::OpenTab("diag"), Cur::Pointer);
+                ui.tip(r, "health");
+            }
+            w
+        }
         "caffeine" => {
             // кофе (caffeine.rs): значок чашки; горит янтарным, пока включён; срок — цифрой рядом
             let left = st.caffeine.left_min().map(|m| if m >= 60 { format!("{}h", m.div_ceil(60)) } else { format!("{m}m") });
@@ -1177,6 +1197,14 @@ fn vmodule(ui: &mut Ui, st: &State, out: &str, m: &str, y: i32, measure: bool) -
             let hov = !measure && ui.hover(R::new(x0, y - 2, W, 18));
             let c = if hov { t.text_hi } else if st.night.on { t.warn } else { t.text_faint };
             vstack(ui, st, y, "moon", c, "", c, Act::NightToggle, measure)
+        }
+        "health" => {
+            let bad: Vec<&crate::health::Finding> = st.health.iter().filter(|f| f.sev >= crate::health::Sev::Warning).collect();
+            if bad.is_empty() {
+                return y;
+            }
+            let c = if bad.iter().any(|f| f.sev == crate::health::Sev::Error) { t.red } else { t.warn };
+            vstack(ui, st, y, "gauge", c, "", c, Act::OpenTab("diag"), measure)
         }
         "caffeine" => {
             let hov = !measure && ui.hover(R::new(x0, y - 2, W, 18));
