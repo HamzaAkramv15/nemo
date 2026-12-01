@@ -18,6 +18,8 @@ pub struct Diag {
     /// решений «поставить вопреки подписи» в журнале и последнее из них
     pub overrides: usize,
     pub last_override: String,
+    /// what the health service found (health.rs)
+    pub findings: Vec<crate::health::Finding>,
 }
 
 fn threads(pid: u32) -> u32 {
@@ -57,7 +59,8 @@ pub fn collect() -> Diag {
     }
     let niri = std::process::Command::new("niri").arg("--version").output().ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
     let (overrides, last_override) = std::fs::read_to_string(crate::upinstall::overrides_path()).map(|t| parse_overrides(&t)).unwrap_or_default();
-    Diag { procs, present, missing, niri, overrides, last_override }
+    let findings = crate::health::evaluate(&crate::health::probe());
+    Diag { procs, present, missing, niri, overrides, last_override, findings }
 }
 
 pub(crate) fn tab_diag(ui: &mut Ui, st: &State, b: R) {
@@ -67,7 +70,31 @@ pub(crate) fn tab_diag(ui: &mut Ui, st: &State, b: R) {
         return;
     };
     let half = (b.w - 12) / 2;
-    let mut y = title(ui, b.x, b.y, b.w, "запущено сейчас");
+    let mut y = title(ui, b.x, b.y, b.w, "здоровье");
+    if d.findings.is_empty() {
+        ui.text_in(PX, R::new(b.x, y, b.w, 22), "замечаний нет: всё в порядке", t.ok);
+        y += 26;
+    }
+    for f in &d.findings {
+        let c = match f.sev {
+            crate::health::Sev::Error => t.red,
+            crate::health::Sev::Warning => t.warn,
+            crate::health::Sev::Info => t.text_faint,
+        };
+        ui.cv.fill(R::new(b.x + 2, y + 7, 6, 6), c);
+        ui.text_in(PX, R::new(b.x + 16, y, b.w - 16, 22), &f.what, t.text);
+        y += 22;
+        if !f.why.is_empty() {
+            y += ui.wrap(PX, R::new(b.x + 16, y, b.w - 16, 60), &f.why, t.text_dim, 3) + 2;
+        }
+        if !f.fix.is_empty() {
+            ui.text_in(PX, R::new(b.x + 16, y, b.w - 16, 20), &format!("→ {}", f.fix), t.text_faint);
+            y += 22;
+        }
+        y += 6;
+    }
+    y += 6;
+    y = title(ui, b.x, y, b.w, "запущено сейчас");
     for (name, mb, th) in &d.procs {
         ui.text_in(PX, R::new(b.x, y, 220, 22), name, t.text);
         ui.text_in(PX, R::new(b.x + 230, y, b.w - 230, 22), &crate::tf!("{:.1} МБ памяти · потоков {}", "{:.1} MB of memory · {} threads", "{:.1} MB de memória · {} threads", mb, th), t.text_dim);

@@ -1,6 +1,8 @@
 // Brazilian Portuguese. Keys are the English reference labels.
 #[rustfmt::skip]
 const PT_BR: &[(&str, &str)] = &[
+    ("health", "saúde"),
+    ("nothing to report: all good", "nada a relatar: tudo certo"),
     ("dedicated graphics card is off on purpose", "placa de vídeo dedicada desligada de propósito"),
     ("battery saving: the page stops treating it as a problem", "economia de bateria: a página deixa de tratar isso como problema"),
     ("network not found: it is out of range or hidden", "rede não encontrada: fora de alcance ou oculta"),

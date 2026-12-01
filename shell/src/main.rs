@@ -46,6 +46,7 @@ mod dock;
 mod fonttab;
 mod gameboost;
 mod gpu;
+mod health;
 mod games;
 mod i18n;
 mod config;

@@ -474,6 +474,14 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     niri: "niri 26.04-nemo.6".into(),
                     overrides: 1,
                     last_override: "2026-11-20 14:02 · 3.2.1 · unsigned".into(),
+                    // a sample of the health section: a few findings of different weight
+                    findings: crate::health::evaluate(&crate::health::Probe {
+                        disk_free: Some(8),
+                        mismatched: vec![("nemo-files".into(), "3.2.0".into())],
+                        failed_units: vec!["app-picom@autostart.service".into()],
+                        battery_health: Some(52),
+                        ..Default::default()
+                    }),
                 });
             }
             // как на ноутбуке ASUS в режиме Eco: только встроенная карта, прошивка выключила дискретную (F6)
