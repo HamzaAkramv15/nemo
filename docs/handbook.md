@@ -16,6 +16,7 @@ How the project is laid out and why. The reasons matter more than the rules: whe
 | Install, update, release, packaging | `install.sh`, `installer/`, `tools/release.sh`, `packaging/`, `nix/`, `flake.nix` | the installer stays bash with an install receipt |
 | Checks and measurements | `tools/` (`check.sh`, `golden.sh`, `budget.sh`, `e2e.sh`, `widget-audit.sh`, `lint.sh`) | one command before every commit: `tools/check.sh --fast` |
 | Reference pictures | `tools/golden.txt` (hashes), made by `tools/golden.sh --update` | a visual change must be looked at before it is accepted |
+| Design tokens (colour, type, shape, motion) | `docs/design/README.md` | one place to check before writing a colour or a size |
 | Documents | `docs/` (EN and RU twins), `README.md`, `CHANGELOG.md` and `.ru.md` | the twins are checked to be in step |
 | Plans | outside the repository (`~/nemo/plans/`); decisions that last go to `docs/adr/` | plans change daily, decisions should not |
 
