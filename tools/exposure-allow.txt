@@ -1,0 +1,85 @@
+# file CONSTANT class reason. class: allow (kept in code, with the reason) or "expose" (a work item: it becomes a schema row or a token).
+# Every constant in the surface code must be here (tools/exposure.sh fails on one that is not); the number of "expose" rows may only fall.
+animtab.rs HOLD allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+app.rs BAR_H expose the height of the bar (also dock/bar size settings exist for part of it)
+app.rs TITLE_H expose the height of window title strips
+audio.rs BANDS allow a limit, a protocol or a measurement constant, not a look
+audio.rs N allow a limit, a protocol or a measurement constant, not a look
+audio.rs RATE allow a limit, a protocol or a measurement constant, not a look
+bar.rs MIN_TASK allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+bar.rs SHADE expose the size of the bar's hard shadow (a panel-shape token)
+bar.rs VTASK allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+bright.rs NETLINK_KOBJECT_UEVENT allow a limit, a protocol or a measurement constant, not a look
+bright.rs SO_ATTACH_FILTER allow a limit, a protocol or a measurement constant, not a look
+cfgsnap.rs EVERY allow a limit, a protocol or a measurement constant, not a look
+cfgsnap.rs KEEP allow a limit, a protocol or a measurement constant, not a look
+cheat.rs ROW allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+control.rs FOOT_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+control.rs MAX expose how many tiles the control panel holds (a setting limits it to 6)
+control.rs MEDIA_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+control.rs TOP_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+crashlog.rs LIMIT allow a limit, a protocol or a measurement constant, not a look
+crashlog.rs WINDOW allow a limit, a protocol or a measurement constant, not a look
+dbus.rs MAX_ACTIONS allow a limit, a protocol or a measurement constant, not a look
+dbus.rs MAX_BODY allow a limit, a protocol or a measurement constant, not a look
+dbus.rs MAX_SUMMARY allow a limit, a protocol or a measurement constant, not a look
+displays.rs REVERT_S allow a limit, a protocol or a measurement constant, not a look
+dock.rs SPARE allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+integrations.rs API allow a limit, a protocol or a measurement constant, not a look
+integrations.rs MAX_ACTIONS allow a limit, a protocol or a measurement constant, not a look
+integrations.rs MAX_ARGV allow a limit, a protocol or a measurement constant, not a look
+integrations.rs MAX_FILES allow a limit, a protocol or a measurement constant, not a look
+integrations.rs MAX_TITLE allow a limit, a protocol or a measurement constant, not a look
+island.rs MIN_PILL expose the minimum width of the island
+keys.rs ROW_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+launcher.rs MAX_THUMBS allow a limit, a protocol or a measurement constant, not a look
+launcher.rs ROW expose the height of a launcher row (density)
+launcher.rs ROWS expose how many results the launcher shows
+launcher.rs TH allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+launcher.rs TW allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+lyrics.rs MAX_LINES allow a limit, a protocol or a measurement constant, not a look
+menu.rs W_MIN expose the minimum width of menus
+notif.rs ACT_GAP allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+notif.rs ACT_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+notif.rs CHAMFER expose the cut corner of notification cards (a panel-shape token)
+notif.rs IMG_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+notif.rs IMG_W allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+notif.rs W expose the width of a notification card
+personality.rs EVENTS allow a limit, a protocol or a measurement constant, not a look
+plugins.rs CRASH_LIMIT allow a limit, a protocol or a measurement constant, not a look
+plugins.rs FAST_SECS allow a limit, a protocol or a measurement constant, not a look
+popups.rs LYR_SHORT expose the height of the short lyrics view
+popups.rs LYR_TALL expose the height of the lyrics view
+setindex.rs FIRST allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+setindex.rs ROW allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+settings.rs HEAD_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+settings.rs ROW_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+settings.rs SEARCH_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+settings.rs SIDE_W expose the width of the settings sidebar
+settings.rs WHEEL allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+sys.rs HIST allow a limit, a protocol or a measurement constant, not a look
+themetab.rs CARD_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+themetab.rs COLS allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+titles.rs GRIP allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+titles.rs GRIP_IN allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+titles.rs MIN_H allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+titles.rs MIN_W allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+wall.rs PARK allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs COLS allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs GAP allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs GX allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs GY allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs MAX allow a limit, a protocol or a measurement constant, not a look
+walls.rs ROWS allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs SPARE allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs TH allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+walls.rs TW expose the size of wallpaper thumbnails
+welcome.rs COL allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+welcome.rs FOOT allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+widgets.rs EDITBAR_W allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+widgets.rs GRID expose the widget grid step
+widgets.rs GRID_MAGNET allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+widgets.rs MAGNET allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+widgets.rs MARGIN expose the margin of widgets from the screen edge
+widgets.rs RISE allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+wizpages.rs CELL allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands

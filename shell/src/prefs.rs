@@ -294,7 +294,6 @@ pub fn settings_set_f32(s: &mut Settings, key: &str, v: f32) {
         "dim" => s.dim = (v * 100.0).round() / 100.0,
         "anim_speed" => s.anim_speed = (v * 10.0).round() / 10.0,
         "float_w" => s.float_w = (v * 20.0).round() / 20.0,
-        "dock_size" => s.dock_size = ((v / 4.0).round() * 4.0) as i32,
         "float_h" => s.float_h = (v * 20.0).round() / 20.0,
         "lock_after" => s.lock_after = v.round() as u32,
         "blur_strength" => s.blur_strength = v.round().clamp(1.0, 8.0) as i32,
@@ -307,7 +306,10 @@ pub fn settings_set_f32(s: &mut Settings, key: &str, v: f32) {
         "greet_dim" => s.greet_dim = ((v * 20.0).round() / 20.0).clamp(0.2, 0.9),
         "greet_off" => s.greet_off = v.round() as u32,
         "curtain_cell" => s.curtain_cell = ((v / 4.0).round() * 4.0) as i32,
-        _ => {}
+        // a whole-number setting that is a schema row (schema.rs)
+        other => {
+            crate::schema::set_int(s, other, v);
+        }
     }
 }
 
@@ -328,7 +330,6 @@ pub fn settings_get_f32(s: &Settings, key: &str) -> f32 {
         "dim" => s.dim,
         "anim_speed" => s.anim_speed,
         "float_w" => s.float_w,
-        "dock_size" => s.dock_size as f32,
         "float_h" => s.float_h,
         "lock_after" => s.lock_after as f32,
         "blur_strength" => s.blur_strength as f32,
@@ -341,7 +342,8 @@ pub fn settings_get_f32(s: &Settings, key: &str) -> f32 {
         "greet_dim" => s.greet_dim,
         "greet_off" => s.greet_off as f32,
         "curtain_cell" => s.curtain_cell as f32,
-        _ => 0.0,
+        // a whole-number setting that is a schema row (schema.rs)
+        other => crate::schema::get_int(s, other).map(|n| n as f32).unwrap_or(0.0),
     }
 }
 

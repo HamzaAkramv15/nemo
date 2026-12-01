@@ -158,18 +158,18 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 80), &text, if bad { t.warn } else { t.text_faint }, 4) + 8;
         // карту выключили ради батареи — это выбор; тумблер гасит тревогу (и снова включает её)
         if gv == crate::gpu::Verdict::OffByFirmware {
-            ui.toggle(R::new(b.x, y, b.w, 40), "дискретная видеокарта выключена намеренно", "экономия батареи: страница перестаёт считать это проблемой", s.game_gpu_eco_ok, Act::SBool("game_gpu_eco_ok"));
+            crate::schema::toggle(ui, st, R::new(b.x, y, b.w, 40), "game_gpu_eco_ok", None);
             y += 46;
         }
         y += 4;
     }
     // окна игр: как их открывает niri
     y = title(ui, b.x, y, b.w, "игровые окна");
-    ui.toggle(R::new(l, y, half, 40), "сразу на весь экран", "Steam, gamescope и свои ниже", s.game_fullscreen, Act::SBool("game_fullscreen"));
-    ui.toggle(R::new(r, y, half, 40), "VRR в играх", "экраны → VRR «в играх»", s.game_vrr, Act::SBool("game_vrr"));
+    crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_fullscreen", None);
+    crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_vrr", None);
     y += 46;
     let hint = if st.niri.nemo { "меньше задержка, возможны разрывы" } else { "нужен nemo-niri (наш форк)" };
-    ui.toggle(R::new(l, y, half, 40), "разрывы (tearing)", hint, s.game_tearing, Act::SBool("game_tearing"));
+    crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_tearing", Some(hint));
     y += 46;
     // свои игры: какие ещё окна считать играми
     let focused = st.field_focus == Some("game_apps");
@@ -179,16 +179,16 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 40), "app-id окна видно в «niri msg windows». * в конце — по началу имени.", t.text_faint, 2) + 10;
     // пока игра в фокусе — и обратно после
     y = title(ui, b.x, y, b.w, "пока играешь");
-    ui.toggle(R::new(l, y, half, 40), "не беспокоить", "уведомления — молча в историю", s.game_dnd, Act::SBool("game_dnd"));
+    crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_dnd", None);
     let ph = if st.prof.present { "потом — как было" } else { "нет power-profiles-daemon" };
-    ui.toggle(R::new(r, y, half, 40), "профиль «производительность»", ph, s.game_profile, Act::SBool("game_profile"));
+    crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_profile", Some(ph));
     y += 46;
     let gm = if p.gamemode { "игра в фокусе — сама" } else { "нет gamemoded" };
-    ui.toggle(R::new(l, y, half, 40), "GameMode", gm, s.game_gamemode, Act::SBool("game_gamemode"));
+    crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_gamemode", Some(gm));
     y += 52;
     // переменные окружения: действуют со следующего входа
     y = title(ui, b.x, y, b.w, "Proton и драйвер (со следующего входа)");
     let nt = if p.ntsync { "PROTON_USE_NTSYNC=1" } else { "нет /dev/ntsync" };
-    ui.toggle(R::new(l, y, half, 40), "ntsync для Proton", nt, s.game_ntsync, Act::SBool("game_ntsync"));
-    ui.toggle(R::new(r, y, half, 40), "большой кеш шейдеров", "меньше фризов в новых сценах", s.game_cache, Act::SBool("game_cache"));
+    crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_ntsync", Some(nt));
+    crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_cache", None);
 }

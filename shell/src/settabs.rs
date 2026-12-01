@@ -775,7 +775,9 @@ pub(crate) fn tab_dock(ui: &mut Ui, st: &State, b: R) {
     };
     opt_btn(ui, R::new(b.x, y, b.w, 26), "при наведении", anim, Act::SCycle("dock_anim"));
     y += 34;
-    ui.slider(R::new(b.x, y, b.w, 40), "размер значков", (s.dock_size as f32 - 24.0) / 40.0, &format!("{} px", s.dock_size), 10, Act::SSlider("dock_size", 24.0, 64.0, 10));
+    crate::schema::slider(ui, st, R::new(b.x, y, b.w, 40), "dock_size");
+    y += 50;
+    crate::schema::slider(ui, st, R::new(b.x, y, b.w, 40), "dock_margin");
     y += 50;
     y = title(ui, b.x, y, b.w, "закреплённые");
     let mut x = b.x;

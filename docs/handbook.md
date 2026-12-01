@@ -59,6 +59,15 @@ first one on every push.
 in the repository), the icons (none), the programs found (none) and the system state (the mock in `shot.rs`: Wi-Fi, battery, graphs). Anything
 that reads the real machine inside a picture shows up as a difference on CI; fix it at the source, never by loosening the check.
 
+## Adding a setting
+
+A yes/no or a whole number is one row of the schema (`shell/src/schema.rs`): the field and its default in `config.rs`, the row (label, hint,
+search words, page, level, kind), and the rows in `docs/CONFIG.md` and `.ru.md`. The page shows it with `schema::toggle` or `schema::slider`,
+the click needs no handler, settings search finds it, and the tests check that the row names a real setting with a default on its grid, that
+the document rows exist, and that the default matches the record (`shell/data/defaults.json`: a default changes on purpose or not at all;
+regenerate with `nemo-shell config example | grep -v '^\s*//' > shell/data/defaults.json`). The games page and the dock size are on the schema;
+other pages move over one at a time with identical pictures.
+
 ## Changing things
 
 1. Change the code and its tests. If the change is visible, `tools/golden.sh` lists the pictures; look at them, then `--update`.

@@ -312,6 +312,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("включён", "enabled"),
     ("выключен", "disabled"),
     ("здоровье", "health"),
+    ("отступ от края экрана", "gap from the screen edge"),
     ("программы, которые запускаются при входе, появятся здесь", "programs that start at login will appear here"),
     ("пока пусто", "nothing here yet"),
     ("сохрани текущий вид кнопкой ниже", "save the current look with the button below"),

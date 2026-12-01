@@ -1,0 +1,229 @@
+// The settings schema (Q2a): one row says what a setting is, and everything that used to be written by hand in six places follows from it:
+// the row on its page, the click that changes it, the entry in settings search, and the checks that the setting has a default, a place,
+// a plain label and a document row. A setting is still a field of `Settings` (the type is the truth about its value); the row says how a
+// person meets it. Pages move onto rows one at a time; old hand-written rows keep working until they are moved. The games page is first.
+//
+// Adding a yes/no setting: the field and its default in config.rs, one row below, and its rows in docs/CONFIG.md and .ru.md (a test checks
+// them). No click handler, no search entry, no drawing code.
+// i18n: the labels are Russian keys like everywhere else (PAIRS)
+
+use crate::app::State;
+use crate::config::Settings;
+use crate::gfx::R;
+use crate::ui::{Act, Ui};
+use std::sync::OnceLock;
+
+/// how much of a person's attention a setting deserves: Quick (a handful of big switches), Area (the page of its area), Everything (the
+/// token editor, behind "show more")
+// Quick and Everything are for the customize mode and the Look editor (CU3, CU4): the rows carry the level now so they do not have to be
+// revisited then
+#[allow(dead_code)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Quick,
+    Area,
+    Everything,
+}
+
+/// what a setting is: a yes/no, or a whole number in a range that moves by `step` (shown as a slider with a unit)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    Bool,
+    Int { min: i32, max: i32, step: i32, unit: &'static str },
+}
+
+#[allow(dead_code)] // `level`: see Level
+pub struct Row {
+    /// the field of `Settings` (snake_case): what `Act::SBool` carries
+    pub field: &'static str,
+    /// the key in shell.json (camelCase)
+    pub key: &'static str,
+    /// the settings page it lives on (settings::tabs ids)
+    pub tab: &'static str,
+    /// the label (a Russian key of the translation table)
+    pub label: &'static str,
+    /// the line under the label: what it does, in plain words
+    pub hint: &'static str,
+    /// other words a person may type to find it
+    pub words: &'static str,
+    pub kind: Kind,
+    pub level: Level,
+}
+
+use Level::Area;
+
+pub const ROWS: &[Row] = &[
+    Row { field: "game_fullscreen", key: "gameFullscreen", tab: "games", label: "сразу на весь экран", hint: "Steam, gamescope и свои ниже", words: "games fullscreen", kind: Kind::Bool, level: Area },
+    Row { field: "game_vrr", key: "gameVrr", tab: "games", label: "VRR в играх", hint: "экраны → VRR «в играх»", words: "", kind: Kind::Bool, level: Area },
+    Row { field: "game_tearing", key: "gameTearing", tab: "games", label: "разрывы (tearing)", hint: "меньше задержка, возможны разрывы", words: "games tearing latency", kind: Kind::Bool, level: Area },
+    Row { field: "game_dnd", key: "gameDnd", tab: "games", label: "не беспокоить", hint: "уведомления — молча в историю", words: "dnd do not disturb silent quiet notifications mute focus", kind: Kind::Bool, level: Area },
+    Row { field: "game_profile", key: "gameProfile", tab: "games", label: "профиль «производительность»", hint: "потом — как было", words: "", kind: Kind::Bool, level: Area },
+    Row { field: "game_gamemode", key: "gameGamemode", tab: "games", label: "GameMode", hint: "игра в фокусе — сама", words: "games gamemode performance", kind: Kind::Bool, level: Area },
+    Row { field: "game_ntsync", key: "gameNtsync", tab: "games", label: "ntsync для Proton", hint: "PROTON_USE_NTSYNC=1", words: "games ntsync proton wine", kind: Kind::Bool, level: Area },
+    Row { field: "game_cache", key: "gameCache", tab: "games", label: "большой кеш шейдеров", hint: "меньше фризов в новых сценах", words: "", kind: Kind::Bool, level: Area },
+    Row { field: "game_gpu_eco_ok", key: "gameGpuEcoOk", tab: "games", label: "дискретная видеокарта выключена намеренно", hint: "экономия батареи: страница перестаёт считать это проблемой", words: "games gpu nvidia eco battery dedicated graphics", kind: Kind::Bool, level: Area },
+    Row { field: "dock_size", key: "dockSize", tab: "dock", label: "размер значков", hint: "the size of the icons in the dock, in pixels", words: "icon size dock", kind: Kind::Int { min: 24, max: 64, step: 4, unit: "px" }, level: Area },
+    Row { field: "dock_margin", key: "dockMargin", tab: "dock", label: "отступ от края экрана", hint: "the gap between the dock and the screen edge, in pixels", words: "dock margin gap edge distance", kind: Kind::Int { min: 0, max: 24, step: 2, unit: "px" }, level: Area },
+];
+
+pub fn row(field: &str) -> Option<&'static Row> {
+    ROWS.iter().find(|r| r.field == field)
+}
+
+fn json(s: &Settings) -> serde_json::Map<String, serde_json::Value> {
+    serde_json::from_str::<serde_json::Value>(&s.to_json()).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default()
+}
+
+/// the value of a yes/no setting by its field name; None when the field is not a schema row or not a yes/no
+pub fn get_bool(s: &Settings, field: &str) -> Option<bool> {
+    let r = row(field)?;
+    json(s).get(r.key)?.as_bool()
+}
+
+/// flip a yes/no setting by its field name. True when it was a schema row and was flipped. The new file goes through the same
+/// `lenient` + sanitising path as any file, so a schema row can never put a value into Settings that a hand edit could not.
+pub fn toggle_field(s: &mut Settings, field: &str) -> bool {
+    let Some(r) = row(field) else { return false };
+    let mut m = json(s);
+    let Some(cur) = m.get(r.key).and_then(|v| v.as_bool()) else { return false };
+    m.insert(r.key.to_string(), serde_json::Value::Bool(!cur));
+    let text = serde_json::to_string(&serde_json::Value::Object(m)).unwrap_or_default();
+    *s = Settings::lenient(&text);
+    true
+}
+
+/// the value of a whole-number setting by its field name
+pub fn get_int(s: &Settings, field: &str) -> Option<i32> {
+    let r = row(field)?;
+    matches!(r.kind, Kind::Int { .. }).then_some(())?;
+    json(s).get(r.key)?.as_i64().map(|n| n as i32)
+}
+
+/// set a whole-number setting: clamped to its range and rounded to its step, through the same `lenient` path as a file. True when done.
+pub fn set_int(s: &mut Settings, field: &str, v: f32) -> bool {
+    let Some(r) = row(field) else { return false };
+    let Kind::Int { min, max, step, .. } = r.kind else { return false };
+    let n = (((v / step as f32).round() as i32) * step).clamp(min, max);
+    let mut m = json(s);
+    if m.get(r.key).and_then(|x| x.as_i64()).is_none() {
+        return false;
+    }
+    m.insert(r.key.to_string(), serde_json::Value::from(n));
+    *s = Settings::lenient(&serde_json::to_string(&serde_json::Value::Object(m)).unwrap_or_default());
+    true
+}
+
+/// a slider for a whole-number setting
+pub fn slider(ui: &mut Ui, st: &State, r: R, field: &'static str) {
+    let Some(row) = row(field) else { return };
+    let Kind::Int { min, max, step, unit } = row.kind else { return };
+    let v = get_int(&st.set, field).unwrap_or(min);
+    ui.slider(r, row.label, (v - min) as f32 / (max - min) as f32, &format!("{v} {unit}"), (max - min) / step, Act::SSlider(field, min as f32, max as f32, (max - min) / step));
+}
+
+/// the row on its page: a toggle with the schema's label and hint (`hint`: a line that depends on the machine replaces the plain one)
+pub fn toggle(ui: &mut Ui, st: &State, r: R, field: &'static str, hint: Option<&str>) {
+    let Some(row) = row(field) else { return };
+    let on = get_bool(&st.set, field).unwrap_or(false);
+    ui.toggle(r, row.label, hint.unwrap_or(row.hint), on, Act::SBool(field));
+}
+
+/// the schema's rows as entries of the settings search
+pub fn entries() -> &'static [crate::setindex::Entry] {
+    static E: OnceLock<Vec<crate::setindex::Entry>> = OnceLock::new();
+    E.get_or_init(|| ROWS.iter().map(|r| crate::setindex::Entry { tab: r.tab, label: r.label, kw: r.words }).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn defaults() -> serde_json::Map<String, serde_json::Value> {
+        json(&Settings::default())
+    }
+
+    #[test]
+    fn every_row_is_a_real_setting_with_a_place_a_label_and_a_hint() {
+        let d = defaults();
+        let mut seen = vec![];
+        for r in ROWS {
+            match r.kind {
+                Kind::Bool => assert!(d.get(r.key).is_some_and(|v| v.is_boolean()), "{}: «{}» is not a yes/no key of the settings", r.field, r.key),
+                Kind::Int { min, max, step, .. } => {
+                    let v = d.get(r.key).and_then(|v| v.as_i64()).unwrap_or_else(|| panic!("{}: «{}» is not a whole number key", r.field, r.key)) as i32;
+                    assert!(min < max && step > 0 && (max - min) % step == 0, "{}: a range that the step does not divide", r.field);
+                    assert!((min..=max).contains(&v) && (v - min) % step == 0, "{}: the default {v} is not on the grid {min}..{max} by {step}", r.field);
+                }
+            }
+            assert!(crate::settings::find(r.tab).is_some(), "{}: no settings page «{}»", r.field, r.tab);
+            assert!(!r.label.is_empty() && !r.hint.is_empty(), "{}: label and hint are required", r.field);
+            assert!(!seen.contains(&r.field), "{} twice", r.field);
+            seen.push(r.field);
+            // the snake_case field and the camelCase key name the same thing
+            let camel: String = r.field.split('_').enumerate().map(|(i, w)| if i == 0 { w.to_string() } else { w[..1].to_uppercase() + &w[1..] }).collect();
+            assert_eq!(camel, r.key, "{}: the field and the key disagree", r.field);
+        }
+    }
+
+    #[test]
+    fn a_row_flips_its_setting_and_only_that_one() {
+        let mut s = Settings::default();
+        let before = json(&s);
+        let was = get_bool(&s, "game_ntsync").unwrap();
+        assert!(toggle_field(&mut s, "game_ntsync"));
+        assert_eq!(get_bool(&s, "game_ntsync"), Some(!was));
+        let after = json(&s);
+        for (k, v) in &before {
+            if k != "gameNtsync" {
+                assert_eq!(after.get(k), Some(v), "{k} changed when only gameNtsync was flipped");
+            }
+        }
+        assert!(toggle_field(&mut s, "game_ntsync"));
+        assert_eq!(json(&s), before, "twice is back where it started");
+        assert!(!toggle_field(&mut s, "no_such_field"));
+    }
+
+    #[test]
+    fn a_number_row_clamps_and_snaps_to_its_step() {
+        let mut s = Settings::default();
+        assert!(set_int(&mut s, "dock_size", 47.0));
+        assert_eq!(get_int(&s, "dock_size"), Some(48), "47 snaps to the step of 4");
+        assert!(set_int(&mut s, "dock_size", 500.0));
+        assert_eq!(get_int(&s, "dock_size"), Some(64), "clamped to the top");
+        assert!(set_int(&mut s, "dock_size", -5.0));
+        assert_eq!(get_int(&s, "dock_size"), Some(24), "and the bottom");
+        assert!(!set_int(&mut s, "game_vrr", 1.0), "a yes/no is not a number");
+        assert!(!set_int(&mut s, "nonsense", 1.0));
+    }
+
+    #[test]
+    fn the_rows_are_found_by_settings_search() {
+        let hits = crate::setindex::search("tearing");
+        assert!(hits.iter().any(|e| e.label == "разрывы (tearing)"), "a schema row is in the search");
+        assert!(crate::setindex::tab_has_hit("games", "proton"), "and its tab lights up");
+    }
+
+    /// a default changes on purpose or not at all: `shell/data/defaults.json` is the record (nemo-shell config example | grep -v '^\s*//')
+    #[test]
+    fn a_default_changes_only_when_the_record_does() {
+        let text = include_str!("../data/defaults.json");
+        let rec: serde_json::Value = serde_json::from_str(text).expect("defaults.json is JSON");
+        let rec = rec.as_object().unwrap();
+        let now = defaults();
+        let tidy = |v: &serde_json::Value| -> String { crate::cli::tidy_for_tests(v) };
+        let mut changed = vec![];
+        for (k, v) in &now {
+            match rec.get(k) {
+                Some(r) if tidy(r) == tidy(v) => {}
+                Some(_) => changed.push(format!("{k} (changed)")),
+                None => changed.push(format!("{k} (new: add it to shell/data/defaults.json)")),
+            }
+        }
+        for k in rec.keys() {
+            if !now.contains_key(k) {
+                changed.push(format!("{k} (removed)"));
+            }
+        }
+        assert!(changed.is_empty(), "defaults differ from shell/data/defaults.json: {changed:?}. If it is on purpose: nemo-shell config example | grep -v '^\\s*//' > shell/data/defaults.json");
+    }
+}

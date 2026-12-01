@@ -185,15 +185,6 @@ impl App {
                     "dock_launcher" => s.dock_launcher = !s.dock_launcher,
                     "dock_trash" => s.dock_trash = !s.dock_trash,
                     "float_pip" => s.float_pip = !s.float_pip,
-                    "game_fullscreen" => s.game_fullscreen = !s.game_fullscreen,
-                    "game_vrr" => s.game_vrr = !s.game_vrr,
-                    "game_tearing" => s.game_tearing = !s.game_tearing,
-                    "game_cache" => s.game_cache = !s.game_cache,
-                    "game_dnd" => s.game_dnd = !s.game_dnd,
-                    "game_profile" => s.game_profile = !s.game_profile,
-                    "game_ntsync" => s.game_ntsync = !s.game_ntsync,
-                    "game_gpu_eco_ok" => s.game_gpu_eco_ok = !s.game_gpu_eco_ok,
-                    "game_gamemode" => s.game_gamemode = !s.game_gamemode,
                     "night" => s.night = !s.night,
                     "night_always" => s.night_always = !s.night_always,
                     "clock12" => s.clock12 = !s.clock12,
@@ -245,7 +236,10 @@ impl App {
                         self.dirty(&SKind::Modal);
                         return true;
                     }
-                    _ => {}
+                    // a yes/no setting that is a schema row needs no arm of its own (schema.rs)
+                    other => {
+                        crate::schema::toggle_field(s, other);
+                    }
                 }
                 self.settings_changed();
                 // «остров» меняет место карточек и громкости: поверхности — заново (якорь на лету не меняется)

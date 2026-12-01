@@ -47,6 +47,7 @@ mod fonttab;
 mod gameboost;
 mod cfgsnap;
 mod crashlog;
+mod schema;
 mod sdnotify;
 mod svcunits;
 mod gallery;

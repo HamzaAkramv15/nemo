@@ -387,6 +387,8 @@ pub struct Settings {
     /// never | smart | always
     pub dock_hide: String,
     pub dock_size: i32,
+    /// the gap between the dock and the screen edge, px
+    pub dock_margin: i32,
     /// анимация значков при наведении: grow | wave | lift | none
     pub dock_anim: String,
     /// прыжок значка при запуске
@@ -856,6 +858,7 @@ impl Default for Settings {
             dock_side: "bottom".into(),
             dock_hide: "smart".into(),
             dock_size: 40,
+            dock_margin: 6,
             dock_anim: "grow".into(),
             dock_bounce: true,
             dock_labels: true,

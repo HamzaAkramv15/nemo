@@ -35,6 +35,11 @@ fn defaults() -> serde_json::Map<String, Value> {
 }
 
 /// f32 настроек через Value выглядят как 1.2000000476837158: показываем как 1.2
+#[cfg(test)]
+pub(crate) fn tidy_for_tests(v: &Value) -> String {
+    tidy(v).to_string()
+}
+
 fn tidy(v: &Value) -> Value {
     match v {
         Value::Number(n) if n.is_f64() => n.as_f64().and_then(|x| format!("{}", x as f32).parse::<f64>().ok()).and_then(serde_json::Number::from_f64).map(Value::Number).unwrap_or(v.clone()),

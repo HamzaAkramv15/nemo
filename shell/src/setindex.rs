@@ -37,6 +37,7 @@ pub fn matches(e: &Entry, q: &str) -> bool {
 pub fn search(q: &str) -> Vec<&'static Entry> {
     let mut v: Vec<(u8, &'static Entry)> = INDEX
         .iter()
+        .chain(crate::schema::entries().iter())
         .filter(|e| matches(e, q))
         .map(|e| {
             let label = format!("{} {}", e.label, crate::i18n::tr(e.label)).to_lowercase();
@@ -49,7 +50,7 @@ pub fn search(q: &str) -> Vec<&'static Entry> {
 
 /// вкладка, у которой есть подходящая запись (для списка вкладок слева)
 pub fn tab_has_hit(tab: &str, q: &str) -> bool {
-    INDEX.iter().any(|e| e.tab == tab && matches(e, q))
+    INDEX.iter().chain(crate::schema::entries().iter()).any(|e| e.tab == tab && matches(e, q))
 }
 
 pub const ROW: i32 = 54;
@@ -151,6 +152,9 @@ mod tests {
 
     /// подписи из вызовов toggle/slider/opt_btn/num_btn в файлах вкладок: первая строка после R::new(…)
     fn labels_in(src: &str) -> Vec<String> {
+        // a row that comes from the schema names a field, not a label; the schema's own rows are in the search by construction (schema.rs)
+        let owned = src.replace("schema::toggle(", "schema_row(").replace("schema::slider(", "schema_row(");
+        let src: &str = &owned;
         let mut out = vec![];
         for name in ["toggle(", "slider(", "opt_btn(", "num_btn("] {
             let mut rest = src;

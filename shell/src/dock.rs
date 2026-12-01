@@ -16,7 +16,6 @@ use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, La
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 
-pub const MARGIN: i32 = 6;
 /// место над панелью: подсказка и подъём значка
 pub const SPARE: i32 = 34;
 
@@ -452,8 +451,9 @@ impl App {
         let (bt, br, bb, bl) = self.bar_reserve(&out);
         // отступ от края: док с исключённой зоной niri ставит уже за баром, без неё — от края экрана
         let side = self.st.set.dock_side.clone();
+        let dock_margin = self.st.set.dock_margin;
         let margin_of = |excl: i32| {
-            let m = MARGIN;
+            let m = dock_margin;
             let bar = |r: i32| if excl > 0 { 0 } else { r };
             match side.as_str() {
                 "top" => (m + bar(bt), 0, 0, 0),
@@ -476,7 +476,7 @@ impl App {
                 self.destroy(id);
             }
             let thick = self.st.set.dock_size + 24;
-            let excl = if self.st.set.dock_hide == "never" { thick + MARGIN } else { -1 };
+            let excl = if self.st.set.dock_hide == "never" { thick + self.st.set.dock_margin } else { -1 };
             let p = panel(&self.st, w, h);
             match dock {
                 Some(id) => {
@@ -632,11 +632,12 @@ impl App {
         let Some(s) = self.surfs.get(&sid) else { return (self.focus_out(), 0, 0, R::default()) };
         let (ow, oh) = self.output_size(&s.output);
         let (bt, br, bb, bl) = self.bar_reserve(&s.output);
+        let margin = self.st.set.dock_margin;
         let (x, y) = match self.st.set.dock_side.as_str() {
-            "top" => ((ow - s.w) / 2, MARGIN + bt),
-            "left" => (MARGIN + bl, (oh - s.h) / 2),
-            "right" => (ow - MARGIN - s.w - br, (oh - s.h) / 2),
-            _ => ((ow - s.w) / 2, oh - MARGIN - s.h - bb),
+            "top" => ((ow - s.w) / 2, margin + bt),
+            "left" => (margin + bl, (oh - s.h) / 2),
+            "right" => (ow - margin - s.w - br, (oh - s.h) / 2),
+            _ => ((ow - s.w) / 2, oh - margin - s.h - bb),
         };
         (s.output.clone(), x, y, panel(&self.st, s.w, s.h))
     }
