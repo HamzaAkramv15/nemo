@@ -97,6 +97,22 @@ nemo-shell binds list | print | write     # сочетания клавиш
 | `lang` | `ru`, `en`, `pt-BR`, `es`, `de`, `fr`, `uk`, `pl` | пусто — как в системе |
 | `colors` | объект из `#rrggbb` | любой из `bg` `panel` `surface` `surfaceHi` `codeBg` `border` `dim` `accent` `deep` `glow` `bright` `selection` `text` `textDim` `textFaint` `onAccent` `textHi` `ok` `warn` |
 
+## Страховка настроек
+
+Что бы вы ни меняли, файл настроек в прежнем виде сохраняется: снимок делается перед записью (не чаще раза в десять минут, последние 30
+хранятся) в `~/.local/state/nemo/config-snapshots/`, а конфигурация, с которой шелл проработал 90 секунд, — как `last-good.json`.
+
+| Команда | Что делает |
+|---|---|
+| `nemo config snapshots` | список, новые сверху (1 — самый новый), и `last-good` |
+| `nemo config snapshot` | сделать снимок сейчас |
+| `nemo config restore N` или `last-good` | вернуть; то, что было, сохраняется снимком `before_restore`, так что возврат можно отменить |
+| `nemo config reset` | всё к настройкам Nemo, после снимка (`before_reset`) |
+
+Если `shell.json` — не JSON, шелл копирует его в сторону (`broken-<время>.json` в той же папке), запускается с настройками по умолчанию, а
+`nemo health` говорит, где повреждённый файл. После трёх падений шелла за десять минут шелл запускается в безопасном режиме: вид по
+умолчанию, ваши скрипты в баре и виджетах не запускаются, файл не тронут.
+
 ## shell.json
 
 ### Цвет и вид

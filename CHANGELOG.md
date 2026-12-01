@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **A safety net for your settings:** a snapshot is kept before settings change, the last good configuration is remembered, and `nemo config snapshots | snapshot | restore N|last-good | reset` bring any of them back (a restore can itself be undone). A damaged `shell.json` is copied aside and the shell starts with the defaults; `nemo health` says where it went.
 - **Old configurations stay readable:** the full `shell.json` of each release is kept in `shell/data/config-golden/` and a test loads it with the current code; a release cannot be made without its file.
 - **Safe mode after repeated crashes:** if the shell panics three times in ten minutes, the next start leaves your bar and widget scripts out, so the desktop stays usable, and `nemo health` says so and what to do. The panics are kept in `~/.local/state/nemo/crashes.log`.
 - **Health (`nemo health`, and the top of settings → diagnostics → status):** what is wrong on this machine, why, and what to do: the graphics card, parts of different releases, failed session services, a full disk, a worn battery, a failing update check, shell crashes. A choice you made on purpose (Eco) is not a problem. `nemo health --json` for scripts; exit code 1 when there are warnings.

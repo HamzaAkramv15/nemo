@@ -13,6 +13,7 @@ const HELP: &str = "nemo-shell config [list | get KEY | set KEY VALUE | reset [K
   path            where the file is
   kdl [Nemo]      what the shell writes to ~/.config/nemo/niri/rules.kdl (Nemo: as for nemo-niri)
   lite-auto       lite mode on when this machine is weak or virtual and the file has no `lite` yet
+  snapshots | snapshot | restore N|last-good   the safety net: snapshots of the settings (made before changes), the way back, reset everything
   example [ru]    every key with its default and a plain description, as a commented file to read (copy only what you change into shell.json)
   seed K=V …      (the installer) set keys in the file as they are: true/false or a string; look=\"78 0 100 50\"
   restyle \"LIST\" C  (the installer) what to restyle: themeApps = LIST, cursor = Nemo or system
@@ -106,6 +107,7 @@ pub fn config(args: &[String]) -> i32 {
         ["seed", rest @ ..] => return seed(rest),
         ["restyle", list, cursor] => return restyle(list, cursor),
         ["portals"] => crate::agents::write_portals(&Settings::load()),
+        ["snapshots"] | ["snapshot"] | ["restore", _] => return crate::cfgsnap::cli(&a),
         [] | ["list"] => {
             let cur = serde_json::to_value(Settings::load()).unwrap_or_default();
             let def = defaults();
@@ -154,6 +156,7 @@ pub fn config(args: &[String]) -> i32 {
         }
         ["reset"] => {
             let p = settings_path();
+            crate::cfgsnap::take("before_reset"); // the way back: nemo config restore 1
             let _ = std::fs::copy(&p, p.with_extension("json.bak"));
             if !save(&Settings::default()) {
                 return 1;

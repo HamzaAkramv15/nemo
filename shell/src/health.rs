@@ -40,6 +40,8 @@ pub struct Probe {
     pub shell_crashes: u32,
     /// the shell started in safe mode (repeated panics): scripts are left out
     pub safe_mode: bool,
+    /// a settings file the shell could not read was kept aside (cfgsnap): where
+    pub broken_config: Option<String>,
     /// the compositor is not nemo-niri (tearing and the privacy curtain need it)
     pub plain_niri: bool,
 }
@@ -105,6 +107,15 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             fix: crate::tf!("Найдите, что падает (nemo report), поправьте и перезапустите: nemo restart", "Find what crashes (nemo report), fix it and restart: nemo restart", "Descubra o que trava (nemo report), corrija e reinicie: nemo restart"),
         });
     }
+    if let Some(path) = &p.broken_config {
+        v.push(Finding {
+            id: "config",
+            sev: Sev::Warning,
+            what: crate::tf!("Файл настроек был повреждён", "The settings file was damaged", "O arquivo de configurações estava danificado"),
+            why: crate::tf!("Шелл не смог его прочитать, взял настройки по умолчанию, а повреждённый файл сохранил: {}", "The shell could not read it, used the defaults, and kept the damaged file: {}", "O shell não conseguiu lê-lo, usou os padrões e guardou o arquivo danificado: {}", path),
+            fix: crate::tf!("Поправьте файл или вернитесь к снимку: nemo config restore last-good", "Repair the file or go back to a snapshot: nemo config restore last-good", "Corrija o arquivo ou volte a um snapshot: nemo config restore last-good"),
+        });
+    }
     if p.plain_niri {
         v.push(Finding { id: "niri", sev: Sev::Info, what: crate::tf!("niri не от Nemo", "niri is not the Nemo build", "O niri não é o do Nemo"), why: crate::tf!("Без nemo-niri не работают тиринг и занавес приватности", "Without nemo-niri tearing and the privacy curtain do not work", "Sem o nemo-niri, tearing e a cortina de privacidade não funcionam"), fix: "nemo niri".into() });
     }
@@ -164,6 +175,7 @@ pub fn probe() -> Probe {
     p.update_error = crate::update::last().map(|i| i.err).unwrap_or_default();
     p.shell_crashes = crashes_last_day().max(crate::crashlog::last_day());
     p.safe_mode = crate::crashlog::safe();
+    p.broken_config = crate::cfgsnap::broken_files().first().map(|f| f.display().to_string());
     p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("nemo")).unwrap_or(false);
     p
 }
@@ -234,12 +246,13 @@ mod tests {
             update_error: "no route to host".into(),
             shell_crashes: 4,
             safe_mode: true,
+            broken_config: Some("/x/broken-1.json".into()),
             plain_niri: true,
             ..Default::default()
         };
         let f = evaluate(&p);
         let got: Vec<&str> = f.iter().map(|x| x.id).collect();
-        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri", "safe"] {
+        for id in ["gpu", "versions", "units", "disk", "battery", "update", "crashes", "niri", "safe", "config"] {
             assert!(got.contains(&id), "{id} missing in {got:?}");
         }
         for x in &f {

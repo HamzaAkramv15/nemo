@@ -1,12 +1,30 @@
 # Validation matrix
 
-What has been checked, how, and what could not be. Last updated 2026-11-20 on one machine: a laptop with one internal
+What has been checked, how, and what could not be. Last updated 2026-12-01 (passport) and 2026-11-20 (the scenario tables) on one machine: a laptop with one internal
 display (1920×1080 @ 144 Hz), Fedora 45, niri 26.04-nemo.6, integrated graphics only. Nothing here is a claim about
 hardware that was not available.
 
 **Status words.** *Tested here*: done by hand or by script on this machine, result recorded. *Unit-tested*: a test in
 the repository covers the logic, not the real environment. *Not tested*: not done; the reason and the manual procedure
 are given.
+
+## Machine passport
+
+One row per machine, one dated cell per area. A cell says what was checked and when, or **not tested**; blank rows are the machines Nemo has
+not been on yet, and a session on such a machine fills its row (the first three rows of the phase plan's validation sessions are
+marked 🔑 there). Nothing in a blank cell is a claim.
+
+| Machine | Graphics | Screens | Scale | Suspend | Lid | Audio | Bluetooth | Battery | Install | Update | Uninstall |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ASUS TUF Gaming F15 FX507VV, Intel i7-13620H, 15 GB, Fedora 45, niri 26.04-nemo.6 | Intel UHD (Raptor Lake-P) used; the NVIDIA card is switched off by the firmware, the owner's choice for battery (2026-11-30); `nemo doctor games` explains it | one internal 1920×1080 @ 144 Hz, VRR supported (2026-12-01) | 1.0 only | not tested | not tested | PipeWire + WirePlumber active, volume and mute events seen by the shell (2026-12-01) | controller present and powered; pairing flows unit-tested only | read and shown, charging seen (2026-11-30); charge-limit write explained when refused (unit-tested) | dry run in the gate; `tools/deploy.sh` onto the live session (2026-12-01) | check against GitHub works (2026-11-30); apply from a signed release not run on this machine since 3.3.0 was published | not tested |
+| An AMD laptop or desktop | | | | | | | | | | | |
+| A virtual machine per distribution (Fedora, Debian/Ubuntu, Arch, openSUSE) | | | | | | | | | | | |
+| A machine with an external monitor (VRR, HDMI TV) | | | | | | | | | | | |
+| A HiDPI screen (scale 1.5 / 2) | | | | | | | | | | | |
+| A machine with only a NVIDIA card | | | | | | | | | | | |
+
+Install and uninstall proof (a recorded file list and an empty diff after uninstall in a throwaway home) is planned work: it needs a VM and
+is not part of this table yet.
 
 ## Crash and recovery
 

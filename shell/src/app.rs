@@ -861,6 +861,15 @@ pub fn run() {
     app.side_sync();
     // «стол» при входе включится, когда придёт список окон (см. on_msg)
 
+    // 90 s of running well: this configuration is the last good one (cfgsnap.rs; not in safe mode, that run proves nothing)
+    handle
+        .insert_source(Timer::from_duration(Duration::from_secs(90)), |_, _, _app: &mut App| {
+            if !crate::crashlog::safe() {
+                crate::cfgsnap::mark_good();
+            }
+            TimeoutAction::Drop
+        })
+        .expect("timer");
     handle
         .insert_source(Timer::from_duration(Duration::from_millis(300)), |_, _, app: &mut App| {
             app.tick();

@@ -96,6 +96,22 @@ file for one run. The files are reread when they change.
 | `lang` | `ru`, `en`, `pt-BR`, `es`, `de`, `fr`, `uk`, `pl` | empty: as the system |
 | `colors` | an object of `#rrggbb` | any of `bg` `panel` `surface` `surfaceHi` `codeBg` `border` `dim` `accent` `deep` `glow` `bright` `selection` `text` `textDim` `textFaint` `onAccent` `textHi` `ok` `warn` |
 
+## The safety net
+
+Whatever you change, the settings file as it was is kept: a snapshot is made before a write (at most one in ten minutes, the last 30 are kept) in
+`~/.local/state/nemo/config-snapshots/`, and the configuration the shell has run well with for 90 seconds is kept as `last-good.json`.
+
+| Command | What it does |
+|---|---|
+| `nemo config snapshots` | the list, newest first (1 is the newest), and `last-good` |
+| `nemo config snapshot` | make one now |
+| `nemo config restore N` or `last-good` | put it back; what was there before is kept as the snapshot `before_restore`, so a restore can be undone |
+| `nemo config reset` | everything back to Nemo's defaults; a snapshot (`before_reset`) is made first |
+
+If `shell.json` is not valid JSON, the shell copies it aside (`broken-<time>.json` in the same folder), starts with the defaults and
+`nemo health` says where the damaged file is. After three shell crashes in ten minutes the shell starts in safe mode: the default look, your
+bar and widget scripts left out, the file untouched.
+
 ## shell.json
 
 ### Colour and look

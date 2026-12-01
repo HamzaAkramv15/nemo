@@ -5,7 +5,16 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-pub use nemo_px::paths::{config_dir, data_dir, home, state_dir, write_atomic};
+pub use nemo_px::paths::{config_dir, data_dir, home, state_dir};
+
+/// every write of the settings file goes through here: the file as it is now is snapshotted first (at most once in ten minutes),
+/// so whatever a person does there is a way back (cfgsnap.rs)
+pub fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    if path == settings_path() {
+        crate::cfgsnap::before_write();
+    }
+    nemo_px::paths::write_atomic(path, text)
+}
 
 pub fn settings_path() -> PathBuf {
     nemo_px::paths::shell_settings()
@@ -935,8 +944,14 @@ impl Default for Settings {
 impl Settings {
     pub fn load() -> Settings {
         let p = settings_path();
+        // safe mode (repeated crashes): the default look, the file is left exactly as it is for repair
+        if crate::crashlog::safe() {
+            return Settings::default();
+        }
         match std::fs::read_to_string(&p) {
             Ok(t) => {
+                // a file that is not JSON is kept aside before anything can write over it
+                let _ = crate::cfgsnap::keep_broken();
                 let mut s = Settings::lenient(&t);
                 s.migrate(&t);
                 s.migrate_theme_apps(&t);

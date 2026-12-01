@@ -45,6 +45,7 @@ mod doctor;
 mod dock;
 mod fonttab;
 mod gameboost;
+mod cfgsnap;
 mod crashlog;
 mod gallery;
 mod gpu;
