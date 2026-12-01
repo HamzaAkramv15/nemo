@@ -182,3 +182,13 @@ removed now, and `wallpaper.png`, `niri-off` and `missing-packages` no longer ou
 
 Not covered, needs a root shell or a VM: the login screen (`nemo-greet`, removed with the `sudo` line the uninstaller prints; do not run it on a
 machine whose login screen you use), system packages, a full-system image diff. A clean-VM run stays on the list of hardware sessions.
+
+## Clean-system install and uninstall (T3b, container) — 2026-12-01
+`tools/clean-install.sh` runs the installer in a fresh Fedora container (podman, an ordinary user with sudo, packages and the build from source),
+lists every file of the system before, after the install and after the uninstall. Result of the run: install exit 0, uninstall exit 0.
+- The uninstall leaves nothing of Nemo's outside the home folder: no file under `/usr/local`, no unit, no login screen file.
+- In the home folder only `~/.config/nemo/shell.json` and one config snapshot remain (kept on purpose, see above).
+- The packages the installer asked the package manager for (niri and its dependencies, the build tools) stay installed: they belong to the
+  package manager, and the uninstall says so rather than removing software other programs may need.
+This is a container, not a machine: a boot, the login manager and a real GPU are not part of it. A run on a virtual machine with a graphical
+login stays on the list of hardware sessions (QEMU is installed on the author's machine for it).
