@@ -191,6 +191,18 @@ impl Reader {
         self.sync.frame(&self.nodes, None, page, title, on_request);
     }
 
+    /// like `end`, for a program that draws several surfaces and only some have controls: a frame with nothing recorded leaves the tree as it was
+    /// (returns false then; true when this frame went out)
+    pub fn end_if_any(&mut self, page: &str, title: &str, on_request: impl FnOnce() -> OnRequest) -> bool {
+        let n = crate::a11y::take();
+        if n.is_empty() {
+            return false;
+        }
+        self.nodes = n;
+        self.sync.frame(&self.nodes, None, page, title, on_request);
+        true
+    }
+
     pub fn node(&self, i: usize) -> Option<&PxNode> {
         self.nodes.get(i)
     }
