@@ -85,9 +85,128 @@ fn activatable(c: &zbus::blocking::Connection, name: &str) -> bool {
     zbus::blocking::fdo::DBusProxy::new(c).ok().and_then(|p| p.list_activatable_names().ok()).map(|l| l.iter().any(|n| n.as_str() == name)).unwrap_or(false)
 }
 
+// ── the same rows, as data: `nemo doctor --json` (the monitor reads it). One code path: the rows of every check go through `line` and
+// `sec`, which print them or, when a collector is set, keep them. The text and the JSON can therefore never disagree.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Row {
+    /// ok | note | warn | bad
+    pub status: &'static str,
+    pub name: String,
+    pub detail: String,
+    /// the command that fixes it, when the check knows one
+    pub fix: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sec {
+    pub title: String,
+    pub rows: Vec<Row>,
+}
+
+thread_local! {
+    static COLLECT: std::cell::RefCell<Option<Vec<Sec>>> = const { std::cell::RefCell::new(None) };
+}
+
+fn collecting() -> bool {
+    COLLECT.with(|c| c.borrow().is_some())
+}
+
+/// the colours and the mark of a styled mark string, as a status word
+pub fn status_of(mark: &str) -> &'static str {
+    if mark.contains('✓') {
+        "ok"
+    } else if mark.contains('✕') {
+        "bad"
+    } else if mark.contains('!') {
+        "warn"
+    } else {
+        "note"
+    }
+}
+
+fn plain(s: &str) -> String {
+    // remove terminal colour sequences (ESC [ … m)
+    let mut out = String::new();
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c == '\u{1b}' {
+            for d in it.by_ref() {
+                if d == 'm' {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn sec(y: &Sty, name: &str) {
+    if collecting() {
+        COLLECT.with(|c| c.borrow_mut().as_mut().unwrap().push(Sec { title: name.to_string(), rows: vec![] }));
+    } else {
+        y.section(name);
+    }
+}
+
 fn line(y: &Sty, mark: &str, what: &str, note: &str) {
+    if collecting() {
+        COLLECT.with(|c| {
+            let mut b = c.borrow_mut();
+            let v = b.as_mut().unwrap();
+            if v.is_empty() {
+                v.push(Sec { title: String::new(), rows: vec![] });
+            }
+            v.last_mut().unwrap().rows.push(Row { status: status_of(mark), name: what.to_string(), detail: plain(note), fix: String::new() });
+        });
+        return;
+    }
     let pad = 22usize.saturating_sub(what.chars().count());
     println!("   {mark} {}{}{}", what, " ".repeat(pad), y.dim(note));
+}
+
+/// the command that fixes the row above (bold in the text, a field in the data)
+fn fix(y: &Sty, text: &str) {
+    if collecting() {
+        COLLECT.with(|c| {
+            if let Some(r) = c.borrow_mut().as_mut().and_then(|v| v.last_mut()).and_then(|s| s.rows.last_mut()) {
+                r.fix = plain(text);
+            }
+        });
+    } else {
+        println!("   {}", y.bold(text));
+    }
+}
+
+/// the whole check as data
+pub fn gather_rows(y: &Sty) -> (Vec<Sec>, u32) {
+    COLLECT.with(|c| *c.borrow_mut() = Some(vec![]));
+    let mut problems = 0;
+    gather(y, &mut problems);
+    let v = COLLECT.with(|c| c.borrow_mut().take()).unwrap_or_default();
+    (v.into_iter().filter(|s| !s.rows.is_empty()).collect(), problems)
+}
+
+/// the JSON of `nemo doctor --json` (schema 1)
+pub fn to_json(sections: &[Sec], problems: u32, at: u64, lang: &str) -> serde_json::Value {
+    serde_json::json!({
+        "schema": 1,
+        "at": at,
+        "lang": lang,
+        "problems": problems,
+        "sections": sections.iter().map(|s| serde_json::json!({
+            "title": s.title,
+            "rows": s.rows.iter().map(|r| serde_json::json!({ "status": r.status, "name": r.name, "detail": r.detail, "fix": r.fix })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+pub fn run_json(y: &Sty) -> i32 {
+    let (secs, problems) = gather_rows(y);
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    println!("{}", serde_json::to_string_pretty(&to_json(&secs, problems, at, &crate::i18n::code())).unwrap_or_default());
+    i32::from(problems > 0)
 }
 
 /// экран входа: nemo-greet стоит, greetd — менеджер входа, вид шелла до него доходит, как прошёл
@@ -97,7 +216,7 @@ fn login(y: &Sty) {
     if !greet && !std::path::Path::new("/usr/share/sddm/themes/nemo").exists() {
         return;
     }
-    y.section(&crate::tf!("экран входа", "login screen", "tela de login"));
+    sec(y, &crate::tf!("экран входа", "login screen", "tela de login"));
     if !greet {
         line(y, &y.warn("·"), "SDDM", &crate::tf!("тема Nemo до 2.6; свой экран входа: nemo setup", "the Nemo theme of before 2.6; our own login screen: nemo setup", "o tema Nemo de antes da 2.6; nossa própria tela de login: nemo setup"));
         return;
@@ -120,7 +239,7 @@ fn login(y: &Sty) {
     }
     if let Some(cmd) = sddm_unused(&last) {
         line(y, &y.warn("·"), "SDDM", &crate::tf!("стоит, но не нужен: убери, если им не пользуется KDE или другой стол", "installed but unused: remove it unless KDE or another desktop uses it", "instalado, mas sem uso: remova se o KDE ou outra área de trabalho não o usar"));
-        println!("   {}", y.bold(&cmd));
+        fix(y, &cmd);
     }
 }
 
@@ -148,7 +267,7 @@ fn sddm_unused(last: &str) -> Option<String> {
 /// службы D-Bus: (имя, для чего RU, EN); ours — должен держать шелл (если служба включена)
 fn services(y: &Sty, problems: &mut u32) {
     let set = crate::config::Settings::load();
-    y.section(&crate::tf!("службы", "services", "serviços"));
+    sec(y, &crate::tf!("службы", "services", "serviços"));
     if let Ok(c) = zbus::blocking::Connection::session() {
         for (name, ru, en, want) in [
             ("org.freedesktop.Notifications", "уведомления", "notifications", set.agent_notif.then_some("nemo-shell")),
@@ -209,7 +328,7 @@ fn path_of(c: &str) -> Option<std::path::PathBuf> {
 /// собственные части Nemo: команда `nemo`, fish для kitty, место по часовому поясу, файл экрана входа.
 /// Только предупреждения: ничего из этого не мешает работать, но подсказывает, что не договорено
 fn nemo_parts(y: &Sty) {
-    y.section("Nemo");
+    sec(y, "Nemo");
     // команда nemo: наша ссылка, чужая программа с тем же именем (файловый менеджер Cinnamon) или нет вовсе
     let me = std::fs::canonicalize(nemo_px::paths::self_exe()).ok();
     match path_of("nemo") {
@@ -243,35 +362,35 @@ fn nemo_parts(y: &Sty) {
     }
 }
 
-pub fn run(y: &Sty) -> i32 {
-    let mut problems = 0u32;
-    y.section(&crate::tf!("программы", "programs", "programas"));
+/// every check, in order, into `problems` (the count); printed or collected, see `line`
+fn gather(y: &Sty, problems: &mut u32) {
+    sec(y, &crate::tf!("программы", "programs", "programas"));
     for (c, ru, en, req) in DEPS {
         let what = crate::i18n::select(ru, en);
         if which(c) {
             line(y, &y.ok("✓"), c, what);
         } else if *req {
-            problems += 1;
+            *problems += 1;
             line(y, &y.bad("✕"), c, &crate::tf!("нужен: {}", "required: {}", "necessário: {}", what));
         } else {
             line(y, &y.warn("·"), c, &crate::tf!("нет — не будет: {}", "missing, no {}", "ausente, sem {}", what));
         }
     }
-    services(y, &mut problems);
+    services(y, problems);
     nemo_parts(y);
     // новым функциям не хватает пакетов (установщик записал, обновление без sudo не поставило)
     if let Some(n) = crate::need::load() {
-        y.section(&crate::tf!("не поставлено из выбранного при установке", "not installed of what the install chose", "não instalado do que a instalação escolheu"));
+        sec(y, &crate::tf!("не поставлено из выбранного при установке", "not installed of what the install chose", "não instalado do que a instalação escolheu"));
         line(y, &y.warn("·"), &n.what(), "");
-        println!("   {}  {}", y.bold(&n.line()), y.dim("nemo update need --run"));
+        fix(y, &n.line());
     }
-    y.section(&crate::tf!("настройки", "config", "configuração"));
+    sec(y, &crate::tf!("настройки", "config", "configuração"));
     let (bad, unknown) = crate::config::Settings::problems(&crate::cli::file_json());
     if bad.is_empty() && unknown.is_empty() {
         line(y, &y.ok("✓"), "shell.json", &crate::config::settings_path().display().to_string());
     }
     for k in &bad {
-        problems += 1;
+        *problems += 1;
         line(y, &y.bad("✕"), k, &crate::tf!("негодное значение, взято по умолчанию", "bad value, default used", "valor inválido; usando o padrão"));
     }
     for k in &unknown {
@@ -284,14 +403,14 @@ pub fn run(y: &Sty) -> i32 {
         if ok {
             line(y, &y.ok("✓"), &name, &crate::tf!("проходит проверку", "validates", "válido"));
         } else {
-            problems += 1;
+            *problems += 1;
             line(y, &y.bad("✕"), &name, &crate::tf!("не проходит: niri validate", "fails: niri validate", "falhou: niri validate"));
         }
         // клавиши, правила и вид nemo приходят в niri одной строкой include
         if crate::niricfg::status().connected {
             line(y, &y.ok("✓"), "nemo ↔ niri", &crate::tf!("часть nemo подключена", "nemo's part is connected", "a parte do nemo está conectada"));
         } else {
-            problems += 1;
+            *problems += 1;
             line(y, &y.warn("·"), "nemo ↔ niri", &crate::tf!("не подключён: nemo niri connect (клавиш шелла пока нет)", "not connected: nemo niri connect (the shell's keys are missing)", "não conectado: nemo niri connect (faltam os atalhos do shell)"));
         }
     }
@@ -299,17 +418,22 @@ pub fn run(y: &Sty) -> i32 {
     // слабая или виртуальная машина: эффекты съедают её, лёгкий режим их снимает
     if let Some(why) = crate::lite::reason() {
         let set = crate::config::Settings::load();
-        y.section(&crate::tf!("машина", "machine", "máquina"));
+        sec(y, &crate::tf!("машина", "machine", "máquina"));
         let note = if set.lite { crate::tf!("лёгкий режим включён", "lite mode is on", "o modo leve está ativado") } else { crate::tf!("включи лёгкий режим: nemo config set lite true (настройки → вид)", "turn on lite mode: nemo config set lite true (settings → look)", "ative o modo leve: nemo config set lite true (configurações → visual)") };
         line(y, &if set.lite { y.ok("✓") } else { y.warn("·") }, &why, &note);
     }
     // кеш сборки лежит на диске, пока его не уберут: не проблема, но гигабайты стоит показать
     let cache = crate::clean::total();
     if cache >= 100 << 20 {
-        y.section(&crate::tf!("диск", "disk", "disco"));
+        sec(y, &crate::tf!("диск", "disk", "disco"));
         line(y, &y.dim("·"), &crate::tf!("кеш сборки", "build cache", "cache de compilação"), &crate::tf!("{} — nemo clean убирает (нужен только следующей сборке)", "{}: nemo clean removes it (only the next build needs it)", "{}: nemo clean remove (necessário apenas na próxima compilação)", crate::clean::human(cache)));
     }
     snapshots(y);
+}
+
+pub fn run(y: &Sty) -> i32 {
+    let mut problems = 0u32;
+    gather(y, &mut problems);
     println!("   {}", y.dim(&crate::tf!("игры: nemo doctor games", "games: nemo doctor games", "jogos: nemo doctor games")));
     println!();
     if problems == 0 {
@@ -322,7 +446,7 @@ pub fn run(y: &Sty) -> i32 {
 }
 
 pub fn status(y: &Sty) {
-    y.section(&crate::tf!("работает", "running", "em execução"));
+    sec(y, &crate::tf!("работает", "running", "em execução"));
     match shell_pids().into_iter().find(|p| *p != std::process::id()) {
         Some(pid) => line(y, &y.ok("✓"), "nemo-shell", &crate::tf!("pid {}, {:.1} МБ", "pid {}, {:.1} MB", "pid {}, {:.1} MB", pid, pss_mb(pid))),
         None => line(y, &y.bad("✕"), "nemo-shell", &crate::tf!("не запущен", "not running", "fora de execução")),
@@ -360,7 +484,7 @@ fn snapshots(y: &Sty) {
     if fs != "btrfs" && fs != "zfs" {
         return;
     }
-    y.section(&crate::tf!("снимки системы", "system snapshots", "instantâneos do sistema"));
+    sec(y, &crate::tf!("снимки системы", "system snapshots", "instantâneos do sistema"));
     let tool = ["snapper", "timeshift", "zfs"].into_iter().find(|t| which(t));
     let (mark, note) = match tool {
         Some("snapper") => (y.ok("✓"), crate::tf!("перед большим обновлением: sudo snapper create -d 'before nemo update'", "before a big update: sudo snapper create -d 'before nemo update'", "antes de uma atualização grande: sudo snapper create -d 'before nemo update'")),
@@ -369,4 +493,47 @@ fn snapshots(y: &Sty) {
         None => (y.dim("·"), crate::tf!("корень на {}, но нет snapper или timeshift: систему откатить нечем", "the root is {} but there is no snapper or timeshift: nothing rolls the system back", "a raiz é {}, mas não há snapper nem timeshift: não é possível reverter o sistema", fs)),
     };
     line(y, &mark, &fs, &note);
+}
+
+#[cfg(test)]
+mod json_tests {
+    use super::*;
+
+    #[test]
+    fn marks_become_status_words_with_or_without_colour() {
+        assert_eq!(status_of("✓"), "ok");
+        assert_eq!(status_of("\u{1b}[32m✓\u{1b}[0m"), "ok");
+        assert_eq!(status_of("✕"), "bad");
+        assert_eq!(status_of("!"), "warn");
+        assert_eq!(status_of("·"), "note");
+        assert_eq!(plain("\u{1b}[1mnemo update need --run\u{1b}[0m"), "nemo update need --run");
+    }
+
+    #[test]
+    fn the_json_of_doctor_is_schema_1_and_keeps_every_row() {
+        let secs = vec![Sec { title: "programs".into(), rows: vec![Row { status: "ok", name: "niri".into(), detail: "the compositor".into(), fix: String::new() }, Row { status: "bad", name: "setsid".into(), detail: "required".into(), fix: "sudo dnf install util-linux".into() }] }];
+        let j = to_json(&secs, 1, 1234, "en");
+        assert_eq!((j["schema"].as_u64(), j["at"].as_u64(), j["lang"].as_str(), j["problems"].as_u64()), (Some(1), Some(1234), Some("en"), Some(1)));
+        assert_eq!(j["sections"][0]["title"], "programs");
+        assert_eq!(j["sections"][0]["rows"][1]["fix"], "sudo dnf install util-linux");
+        assert_eq!(j["sections"][0]["rows"][0]["status"], "ok");
+    }
+
+    #[test]
+    fn rows_and_fixes_collect_in_order_and_a_fix_belongs_to_the_row_above() {
+        let y = Sty::new(&crate::config::Settings::default());
+        COLLECT.with(|c| *c.borrow_mut() = Some(vec![]));
+        sec(&y, "one");
+        line(&y, &y.ok("✓"), "a", "first");
+        line(&y, &y.warn("·"), "b", "second");
+        fix(&y, "run this");
+        sec(&y, "two");
+        line(&y, &y.bad("✕"), "c", "third");
+        let v = COLLECT.with(|c| c.borrow_mut().take()).unwrap();
+        assert_eq!(v.iter().map(|s| (s.title.as_str(), s.rows.len())).collect::<Vec<_>>(), [("one", 2), ("two", 1)]);
+        assert_eq!((v[0].rows[1].status, v[0].rows[1].fix.as_str()), ("note", "run this"));
+        assert!(v[0].rows[0].fix.is_empty());
+        assert_eq!(v[1].rows[0].status, "bad");
+        assert!(!collecting(), "the collector is off again, so the text mode prints");
+    }
 }

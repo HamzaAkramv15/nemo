@@ -252,11 +252,24 @@ fn crashes_last_day() -> u32 {
     String::from_utf8_lossy(&o.stdout).lines().filter(|l| !l.trim().is_empty() && !l.contains("No coredumps")).count() as u32
 }
 
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// the JSON of `nemo health --json` (schema 1): an envelope, so that a reader can tell the version and the time
+pub fn to_json(findings: &[Finding], at: u64, lang: &str) -> serde_json::Value {
+    serde_json::json!({
+        "schema": 1,
+        "at": at,
+        "lang": lang,
+        "findings": findings.iter().map(|f| serde_json::json!({ "id": f.id, "severity": format!("{:?}", f.sev).to_lowercase(), "what": f.what, "why": f.why, "fix": f.fix })).collect::<Vec<_>>(),
+    })
+}
+
 pub fn cli(args: &[&str]) -> i32 {
     let findings = evaluate(&probe());
     if args.contains(&"--json") {
-        let arr: Vec<serde_json::Value> = findings.iter().map(|f| serde_json::json!({ "id": f.id, "severity": format!("{:?}", f.sev).to_lowercase(), "what": f.what, "why": f.why, "fix": f.fix })).collect();
-        println!("{}", serde_json::to_string_pretty(&arr).unwrap_or_default());
+        println!("{}", serde_json::to_string_pretty(&to_json(&findings, now_secs(), &crate::i18n::code())).unwrap_or_default());
     } else if findings.is_empty() {
         println!("{}", crate::tf!("Всё в порядке: замечаний нет.", "All good: nothing to report.", "Tudo certo: nada a relatar."));
     } else {
@@ -358,5 +371,21 @@ mod tests {
         assert!(evaluate(&p).is_empty(), "Eco on purpose is a calm note, not a finding");
         let p = Probe { gpu_eco_ok: false, ..p };
         assert_eq!(ids(&p), vec!["gpu"]);
+    }
+}
+
+#[cfg(test)]
+mod json_tests {
+    use super::*;
+
+    #[test]
+    fn the_json_of_health_is_an_envelope_with_every_finding() {
+        let f = vec![Finding { id: "disk", sev: Sev::Warning, what: "The disk is getting full".into(), why: "8 % free".into(), fix: "free some space".into() }];
+        let j = to_json(&f, 99, "en");
+        assert_eq!((j["schema"].as_u64(), j["at"].as_u64(), j["lang"].as_str()), (Some(1), Some(99), Some("en")));
+        assert_eq!(j["findings"][0]["id"], "disk");
+        assert_eq!(j["findings"][0]["severity"], "warning");
+        assert_eq!(j["findings"][0]["fix"], "free some space");
+        assert!(to_json(&[], 1, "en")["findings"].as_array().unwrap().is_empty(), "nothing wrong: an empty list, not a missing field");
     }
 }

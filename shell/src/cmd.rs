@@ -102,7 +102,8 @@ fn help(y: &Sty, me: &str) {
     y.row("update apply", &crate::tf!("собрать и поставить новое (прежнее — в откат)", "build and install it (the old one is kept)", "compilar e instalar (a versão anterior é preservada)"));
     y.row("update rollback", &crate::tf!("вернуть то, что было до обновления", "go back to what was there before", "voltar ao que havia antes"));
     y.row("update status | log", &crate::tf!("что стоит, откуда, последний лог", "what is installed, from where, the last log", "o que está instalado, de onde veio e o último registro"));
-    y.row("doctor", &crate::tf!("проверить зависимости и службы, сказать, чего нет", "check dependencies and services, say what is missing", "verificar dependências e serviços e informar o que falta"));
+    y.row("resilience [--json]", &crate::tf!("как держится рабочий стол: выходы и паники шелла, безопасный режим, снимки настроек", "how the desktop holds up: shell exits and panics, safe mode, config snapshots", "como a área de trabalho aguenta: saídas e panics do shell, modo seguro, instantâneos"));
+    y.row("doctor [--json]", &crate::tf!("проверить зависимости и службы, сказать, чего нет", "check dependencies and services, say what is missing", "verificar dependências e serviços e informar o que falta"));
     y.row("session [enable|disable]", &crate::tf!("запускать шелл службой systemd (причины сбоев в журнале, watchdog) или циклом niri", "start the shell as a systemd service (reasons of crashes in the journal, watchdog) or by niri's loop", "iniciar o shell como serviço systemd (motivos de falhas no journal, watchdog) ou pelo laço do niri"));
     y.row("health [--json]", &crate::tf!("что не так на этом компьютере, почему и что делать (код 1, если есть предупреждения)", "what is wrong on this machine, why, and what to do (exit 1 when there are warnings)", "o que está errado neste computador, por quê e o que fazer (código 1 se houver avisos)"));
     y.row("doctor games", &crate::tf!("ntsync, gamemode, MangoHud: что есть и как добавить", "ntsync, gamemode, MangoHud: what is there, how to add it", "ntsync, gamemode e MangoHud: o que há e como adicionar"));
@@ -610,7 +611,9 @@ pub fn run(args: &[String], me: &str) -> i32 {
         Some("restart") => restart(&y, a.contains(&"--force")),
         Some("status") => status(&y),
         Some("health") => crate::health::cli(&a[1..]),
+        Some("resilience") => crate::resilience::cli(&a[1..]),
         Some("doctor") if a.get(1) == Some(&"games") => crate::gameboost::doctor(&y),
+        Some("doctor") if a.contains(&"--json") => crate::doctor::run_json(&y),
         Some("doctor") => crate::doctor::run(&y),
         Some("report") => crate::report::run(&y, &a[1..]),
         // первая настройка — окно самого шелла: язык, вид, бар, клавиши, niri, модули

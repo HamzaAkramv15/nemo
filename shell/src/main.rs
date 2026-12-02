@@ -46,6 +46,7 @@ mod dock;
 mod fonttab;
 mod gameboost;
 mod cfgsnap;
+mod resilience;
 mod crashlog;
 mod schema;
 mod sdnotify;
