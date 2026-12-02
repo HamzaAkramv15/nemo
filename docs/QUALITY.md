@@ -45,15 +45,15 @@ Verified against a real AT-SPI client (`pyatspi`) in a headless sway: the tree h
 | App | State |
 |---|---|
 | nemo-shell (settings window) | done, with keyboard walk and focus ring |
-| nemo-files | branch `a11y`: toolbar and side buttons, every file row (name, selected) |
-| nemo-view, nemo-minnow, nemo-play | branch `a11y` (minnow verified against the reader; view and play build, same pattern; view hides its toolbar when idle, so the tree is empty then) |
-| nemo-shot | not done: a full-screen region overlay with one toolbar; needs its own design for the reader |
-| nemo-monitor | not done: its own table and chart drawing, on an older `nemo-px` |
+| nemo-files | merged to main: toolbar and side buttons, every file row (name, selected); verified with a reader |
+| nemo-minnow | merged to main; verified with a reader (tree, roles, names, selected state, press delivered) |
+| nemo-view, nemo-play, nemo-shot | merged to main; build and pass their tests against `px-v3.3.0`, not run against a reader (view hides its toolbar when idle, so its tree is empty then; shot has its toolbar on one output only) |
+| nemo-monitor | already has it: it is built on egui, whose AccessKit support is on in its build (not checked with a reader) |
 | nemo-greet | left alone on purpose (the login screen) |
 
-The branches build against `nemo-px` 3.3.0, whose tag `px-v3.3.0` is cut by `tools/release.sh` at the next release; merge them then.
+The apps build against `nemo-px` 3.3.0 (signed tag `px-v3.3.0`, `Cargo.lock` updated in each app). `tools/release.sh` meets an existing tag at the next release.
 Known weakness: icon-only buttons are named by their icon (`left`, `menu`); real labels come with the tooltips.
 
 ## Not done yet
-- `nemo-shot` and `nemo-monitor` for the screen reader (see the table).
+- A check of `nemo-view`, `nemo-play`, `nemo-shot` and `nemo-monitor` with a real reader.
 - niri itself in CI (no headless mode); `tools/smoke.sh` runs the shell on sway instead.
