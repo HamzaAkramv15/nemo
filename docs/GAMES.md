@@ -1,0 +1,80 @@
+# Games
+
+`nemo-game` is the game list and the launcher (P2 of the plan). It never downloads or installs anything by itself; what is missing is shown by
+`nemo doctor games`, with the command that adds it.
+
+## The list
+One file per game in `~/.local/share/nemo/games/ID.json`:
+
+```json
+{ "id": "being-a-dik", "name": "Being a DIK", "kind": "native", "exe": "/home/me/Games/BeingADIK/BeingADIK.sh",
+  "gpu": "discrete", "env": { "MANGOHUD": "1" } }
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | `steam` (Steam starts it), `windows` (umu-launcher and a Proton runner, a prefix of its own), `native` (a Linux program) |
+| `gpu` | `auto` (the system's way), `integrated` (kept off the dedicated card), `discrete` (the dedicated card; if it is off or without a driver the game runs on what works, and doctor says why) |
+| `env` | variables you set for this game; they win over everything else |
+| `fixes` | variables that made a failed start work; written by the launcher, not by hand |
+| `runner` | a Proton runner by folder name; empty means the newest found |
+
+```
+nemo-game list                                  the games on the list
+nemo-game scan                                  add the games of Steam's library
+nemo-game add "Name" /path/to/program [--windows|--native]
+nemo-game info ID                               the file, the variables it starts with, the command, or why it cannot start
+nemo-game run ID                                start it
+nemo-game wrap %command%                        Steam's launch option for a Steam game (card, fixes, log, retry)
+nemo-game diagnose LOGFILE                      what the table of failures says about a log
+```
+
+The log of each game is `~/.local/state/nemo/games/ID.log`.
+
+## Any Windows program: just click it
+A `.exe` (or `.msi`) opens with `nemo-game open` from the file manager, the browser's download list and the launcher, with no question asked. A Windows
+program cannot run natively on Linux: something has to translate it. Nemo uses Proton (Wine with the graphics and compatibility fixes games need)
+through umu-launcher, and hides all of it: one shared hidden Windows folder (`~/.local/share/nemo/prefixes/default`) for programs you only click, a
+folder of its own for each program you add to the list. If it fails you get a notification with the cause.
+
+```
+nemo-game prepare      once: fetches the Proton-GE runner (about 600 MB, checked against the release's checksum, which shows the file is whole
+                       but not who made it) and installs nothing else; umu fetches its own small runtime the first time it runs
+nemo-game register     makes .exe and .msi open with nemo-game (the installer does it; a program you chose yourself for them is left alone)
+```
+
+An installer (`setup.exe`) is a program like any other: it runs in the shared folder, and `nemo-game add "Name" /path/to/installed.exe` puts what it
+installed on the game list.
+
+## When a game does not start
+The launcher reads the log. A game that dies within 25 seconds with a known cause is started again (at most twice) with that cause's fix, and the fix
+that works is kept in the game's file. Causes with no fix of their own get a sentence that says what to do.
+
+| Cause (the log says…) | What happens |
+|---|---|
+| Direct3D 11 could not start on Vulkan | again with `PROTON_USE_WINED3D=1` (OpenGL) |
+| no usable Vulkan (the 32-bit loader is the usual reason) | again with `PROTON_USE_WINED3D=1` |
+| ntsync failed | again with `PROTON_USE_NTSYNC=0` |
+| Direct3D 12 device failed | advice: choose the dedicated card |
+| a Windows library is missing | advice: `protontricks vcrun2022` / `dotnet` |
+| the prefix is damaged | advice: rename its folder |
+| no X display | advice: start xwayland-satellite |
+| the 32-bit OpenGL driver is missing | advice: install 32-bit Mesa |
+| too few memory maps | advice: `sysctl vm.max_map_count` |
+| an anti-cheat that Linux does not run | advice |
+| the game crashed / closed at once with no cause / was killed | advice: another runner, the log |
+
+A new failure is one row in `shell/game/src/rules.rs` and one line in its test.
+
+## What the desktop does when a game fails
+- the terminal gets the sentence and the log's path;
+- the desktop gets a notification (critical urgency, so it is not lost behind a full-screen game): «GAME: did not start» with up to three causes and the log;
+- a game that cannot even be started (no program, no Proton runner, Steam missing) says so the same way;
+- the shell is not involved in the failure and keeps running.
+
+`tools/game-faults.sh` proves this: fake games fail in every way of the table while a real shell runs on a headless sway, and it checks each exit
+code, the sentence, the fix and the notification, and that the shell still answers (`tools/game-faults.sh` needs sway, dbus and the release builds).
+
+## What Nemo does not do
+No cracks, no key generators, no patched executables, and no help with taking a repacked installer apart. A game you own runs through Steam or its
+own installer.

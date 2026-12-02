@@ -839,6 +839,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nemo-game"
+version = "3.3.0"
+dependencies = [
+ "nemo-gpu",
+ "nemo-px",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nemo-gpu"
 version = "3.3.0"
 dependencies = [

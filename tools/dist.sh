@@ -130,7 +130,7 @@ build() { # the crate's Cargo.toml, cargo arguments
 }
 BUILT="$TARGET/x86_64-unknown-linux-gnu/release"
 say "nemo-shell $VER"
-build "$ROOT/shell/Cargo.toml" -p nemo-shell -p nemo-agents
+build "$ROOT/shell/Cargo.toml" -p nemo-shell -p nemo-agents -p nemo-game
 locked() { awk -v r="$1" '$1 == r { print $2 }' "$ROOT/modules.lock"; }
 for m in "${PROGS[@]}"; do
   [[ -f $MODS/$m/Cargo.toml ]] || { echo "dist: no $MODS/$m" >&2; exit 1; }
@@ -152,6 +152,7 @@ mkdir -p "$T/bin" "$T/modules"
 strip_to() { install -m755 "$BUILT/$1" "$T/bin/$1"; }
 strip_to nemo-shell
 strip_to nemo-agents
+strip_to nemo-game
 for m in "${PROGS[@]}"; do strip_to "$m"; done
 glibc_of() { objdump -T "$1" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1 | cut -d_ -f2; }
 for b in "$T"/bin/*; do

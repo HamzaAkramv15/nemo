@@ -54,6 +54,8 @@ let
         "nemo-shell"
         "-p"
         "nemo-agents"
+        "-p"
+        "nemo-game"
       ];
       buildInputs = common.buildInputs ++ [ linux-pam ];
       postInstall = ''

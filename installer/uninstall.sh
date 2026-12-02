@@ -25,7 +25,7 @@ uninstall() {
   local data="${XDG_DATA_HOME:-$HOME/.local/share}"
   pkill -f "$BIN/nemo-files --portal" 2>/dev/null
   pkill -x nemo-agents 2>/dev/null
-  rm -f "$BIN/nemo-fedora-update" "$BIN/nemo-setup" "$BIN/nemo-shot" "$BIN/nemo-agents" "$data/xdg-desktop-portal/portals/nemo-agents.portal" "$data/dbus-1/services/org.freedesktop.impl.portal.desktop.nemoagents.service" "$STATE/first-run" "$STATE/source"
+  rm -f "$BIN/nemo-fedora-update" "$BIN/nemo-setup" "$BIN/nemo-shot" "$BIN/nemo-agents" "$BIN/nemo-game" "$data/xdg-desktop-portal/portals/nemo-agents.portal" "$data/dbus-1/services/org.freedesktop.impl.portal.desktop.nemoagents.service" "$STATE/first-run" "$STATE/source"
   # ~/.config/nemo: its niri part goes, the settings (*.json), themes, templates and scripts stay
   rm -rf "$HOME/.local/share/nemo/modules" "$CFG/nemo/niri"
   rm -f "$BIN/nemo-files" "$BIN/nemo-view" "$BIN/nemo-play" "$data/applications/nemo-files.desktop" "$data/applications/nemo-view.desktop" "$data/applications/nemo-play.desktop" "$data/xdg-desktop-portal/portals/nemo.portal" \

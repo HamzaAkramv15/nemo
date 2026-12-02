@@ -1,0 +1,24 @@
+[package]
+name = "nemo-game"
+version = "3.3.0"
+edition = "2021"
+description = "The game list, the launch wrapper and the table of why games fail (GX3 of the plan)"
+license = "MIT"
+repository = "https://github.com/HamzaAkramv15/nemo"
+publish = false
+
+[lib]
+name = "nemo_game"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nemo-game"
+path = "src/main.rs"
+
+[dependencies]
+nemo-gpu = { path = "../gpu" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+nemo-px = { path = "../px" }

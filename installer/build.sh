@@ -73,13 +73,14 @@ built_mark() { # binary source-tree
   printf '%s\n' "${rev:--}" >"$CACHE/built-$1"
 }
 do_build_shell() {
-  rm -f "$CACHE/built-nemo-shell" "$CACHE/built-nemo-agents"
+  rm -f "$CACHE/built-nemo-shell" "$CACHE/built-nemo-agents" "$CACHE/built-nemo-game"
   # the services (nemo-agents) are part of the shell: built from the same tree, with it
-  src_installed nemo-shell "$ROOT" && src_installed nemo-agents "$ROOT" && return 99
+  src_installed nemo-shell "$ROOT" && src_installed nemo-agents "$ROOT" && src_installed nemo-game "$ROOT" && return 99
   need_rust || return 1
-  cargo_build "$ROOT/shell/Cargo.toml" -p nemo-shell -p nemo-agents || return 1
+  cargo_build "$ROOT/shell/Cargo.toml" -p nemo-shell -p nemo-agents -p nemo-game || return 1
   built_mark nemo-shell "$ROOT"
   built_mark nemo-agents "$ROOT"
+  built_mark nemo-game "$ROOT"
 }
 do_build_module() {
   local repo src
@@ -94,14 +95,16 @@ do_build_module() {
 # every build has passed: all at once. A record per binary says which source it came from
 do_install_bins() {
   local b rev any=0
-  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents; do
+  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game; do
     [[ -f $CACHE/built-$b ]] || continue
     put_bin "$b" || return 1
     any=1
   done
   ((any)) || return 99
   # ready binaries: nothing worth keeping in the cache (nemo-greet is taken after this step, login.sh)
-  ((PREBUILT)) && for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents; do rm -f "$CACHE/target/release/$b"; done
+  ((PREBUILT)) && for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game; do rm -f "$CACHE/target/release/$b"; done
+  # Windows programs (.exe, .msi) open with Nemo's launcher from the file manager and the browser; only a type with no program chosen is taken
+  [[ -x $BIN/nemo-game ]] && "$BIN/nemo-game" register >/dev/null 2>&1
   # the separate setup program of the development tree is part of the shell now (`nemo setup`)
   rm -f "$BIN/nemo-setup" "$STATE/built/nemo-setup"
   # `nemo <command>`: the same binary, help instead of the shell when started without a command. Another program
@@ -122,7 +125,7 @@ do_install_bins() {
     install -Dm755 "$ROOT/tools/nemo-fedora-update" "$BIN/nemo-fedora-update"
   fi
   mkdir -p "$STATE/built"
-  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents; do
+  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game; do
     [[ -f $CACHE/built-$b ]] || continue
     rev="$(cat "$CACHE/built-$b")"
     if [[ $rev == - ]]; then rm -f "$STATE/built/$b"; else printf '%s\n' "$rev" >"$STATE/built/$b"; fi
