@@ -8,10 +8,16 @@
 //   nemo-game open FILE.exe              run a Windows program through Proton (what double-clicking it in the file manager does)
 //   nemo-game register                   make Windows programs open with it from the file manager and the browser
 //   nemo-game prepare                    fetch the Proton-GE runner once (checksum-checked) if there is none
+//   nemo-game set ID KEY VALUE           change a setting of one game (nemo-game set ID help: the keys)
+//   nemo-game preset ID balanced|performance|quality|compatibility
+//   nemo-game check ID | doctor          the steps of a start and the first that fails (doctor: every game)
+//   nemo-game install SETUP.exe [NAME] [--net] [--no-sandbox] [--force]   run an installer in a sandbox, checksums first
+//   nemo-game saves ID backup|restore|list      copy the game's saves with Ludusavi
+//   nemo-game record start [SECS]|save|pause|stop|status     instant replay and recording (gpu-screen-recorder, else wf-recorder)
 //   nemo-game diagnose LOGFILE           what the table of failures says about a log
 // The log of each game is ~/.local/state/nemo/games/ID.log.
 
-use nemo_game::{env_for, launch, registry, rules, run_with_retry, slug, Game, Kind};
+use nemo_game::{check, env_for, install, launch, record, registry, rules, run_with_retry, saves, slug, tune, Game, Kind};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -43,6 +49,24 @@ fn show_findings(f: &[rules::Finding]) {
     }
 }
 
+/// the size of the first output in pixels, from niri; (0, 0) when niri does not say
+fn output_size() -> (u32, u32) {
+    let Ok(o) = std::process::Command::new("niri").args(["msg", "--json", "outputs"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() else { return (0, 0) };
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_default();
+    let first = v.as_object().and_then(|m| m.values().next().cloned()).or_else(|| v.as_array().and_then(|a| a.first().cloned())).unwrap_or_default();
+    let cur = first.get("current_mode").and_then(|i| i.as_u64()).unwrap_or(0) as usize;
+    let mode = first.get("modes").and_then(|m| m.as_array()).and_then(|m| m.get(cur)).cloned().unwrap_or_default();
+    (mode.get("width").and_then(|x| x.as_u64()).unwrap_or(0) as u32, mode.get("height").and_then(|x| x.as_u64()).unwrap_or(0) as u32)
+}
+
+fn tools() -> tune::Tools {
+    tune::Tools { gamescope: on_path("gamescope"), mangohud: on_path("mangohud"), gamemoderun: on_path("gamemoderun"), out: output_size() }
+}
+
+fn runtime_dir() -> PathBuf {
+    PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into()))
+}
+
 /// run `argv` as the game `g`: the card, the fixes, a log, the retry; remembers the variables that made a failed start work
 fn start(mut g: Game, argv: Vec<String>, extra: Vec<(String, String)>, cwd: Option<&Path>) -> ExitCode {
     let report = nemo_gpu::scan(Path::new("/"));
@@ -53,7 +77,26 @@ fn start(mut g: Game, argv: Vec<String>, extra: Vec<(String, String)>, cwd: Opti
         env.push((k, v));
     }
     let log = log_of(&g.id);
-    match run_with_retry(&argv, &env, cwd, &log, Duration::from_secs(25), 2) {
+    // the game's own settings: gamescope, MangoHud, GameMode, the sync and cache variables; a tool that is not there is said, not fatal
+    let cache = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".cache")).join("nemo/shaders");
+    let l = tune::build_launch(&g, &argv, &tools(), &cache);
+    for n in &l.notes {
+        eprintln!("nemo-game: {n}");
+    }
+    for (k, v) in &l.env {
+        env.retain(|(x, _)| x != k);
+        env.push((k.clone(), v.clone()));
+    }
+    let argv = l.argv;
+    let result = run_with_retry(&argv, &env, cwd, &log, Duration::from_secs(25), 2);
+    // the saves, after the game ended, when the game asks for it and Ludusavi is there
+    if g.backup_saves {
+        if let Some(t) = saves::tool(&on_path, saves::flatpak_has()) {
+            let cmd = saves::command(&t, saves::Op::Backup, &g.name, &saves::dir(&home()));
+            let _ = std::process::Command::new(&cmd[0]).args(&cmd[1..]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+        }
+    }
+    match result {
         Ok(o) => {
             if o.code == Some(0) && !o.added.is_empty() {
                 for (k, v) in &o.added {
@@ -127,7 +170,14 @@ fn main() -> ExitCode {
                 println!("  {k}={v}");
             }
             match launch::command_for(&g, &h, &on_path) {
-                Ok((argv, e)) => println!("command: {}{}", e.iter().map(|(k, v)| format!("{k}={v} ")).collect::<String>(), argv.join(" ")),
+                Ok((argv, e)) => {
+                    let cache = h.join(".cache/nemo/shaders");
+                    let l = tune::build_launch(&g, &argv, &tools(), &cache);
+                    println!("command: {}{}", e.iter().chain(l.env.iter()).map(|(k, v)| format!("{k}={v} ")).collect::<String>(), l.argv.join(" "));
+                    for n in l.notes {
+                        println!("note: {n}");
+                    }
+                }
                 Err(why) => println!("cannot start: {why}"),
             }
             ExitCode::SUCCESS
@@ -217,6 +267,71 @@ fn main() -> ExitCode {
                 }
             }
         }
+        ["set", id, "help"] => {
+            for (k, v) in tune::KEYS {
+                println!("{k:<14}{v}");
+            }
+            let _ = id;
+            ExitCode::SUCCESS
+        }
+        ["set", id, key, value] => {
+            let Some(mut g) = registry::find(&h, id) else { eprintln!("nemo-game: no game {id}"); return ExitCode::from(1) };
+            match tune::set_field(&mut g, key, value).and_then(|_| g.save(&h).map_err(|e| e.to_string())) {
+                Ok(()) => {
+                    println!("{} · {key} = {value}", g.name);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("nemo-game: {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        ["preset", id, name] => {
+            let Some(mut g) = registry::find(&h, id) else { eprintln!("nemo-game: no game {id}"); return ExitCode::from(1) };
+            let Some(p) = tune::Preset::parse(name) else { eprintln!("nemo-game: presets: balanced, performance, quality, compatibility"); return ExitCode::from(2) };
+            tune::apply_preset(&mut g, p);
+            match g.save(&h) {
+                Ok(()) => {
+                    println!("{} · preset {}", g.name, p.name());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("nemo-game: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ["check", id] => {
+            let Some(g) = registry::find(&h, id) else { eprintln!("nemo-game: no game {id}"); return ExitCode::from(1) };
+            if print_check(&g, &h) { ExitCode::SUCCESS } else { ExitCode::from(1) }
+        }
+        ["doctor"] => {
+            let all = registry::load_all(&h);
+            if all.is_empty() {
+                println!("no games on the list: nemo-game scan, or nemo-game add");
+            }
+            let mut bad = false;
+            for g in all {
+                bad |= !print_check(&g, &h);
+            }
+            if bad { ExitCode::from(1) } else { ExitCode::SUCCESS }
+        }
+        ["saves", id, op] => {
+            let Some(g) = registry::find(&h, id) else { eprintln!("nemo-game: no game {id}"); return ExitCode::from(1) };
+            let op = match *op { "backup" => saves::Op::Backup, "restore" => saves::Op::Restore, "list" => saves::Op::List, _ => { eprintln!("nemo-game: saves ID backup|restore|list"); return ExitCode::from(2) } };
+            let Some(t) = saves::tool(&on_path, saves::flatpak_has()) else {
+                eprintln!("nemo-game: Ludusavi is not installed: flatpak install flathub com.mtkennerly.ludusavi (or the program from github.com/mtkennerly/ludusavi)");
+                return ExitCode::from(1);
+            };
+            let cmd = saves::command(&t, op, &g.name, &saves::dir(&h));
+            match std::process::Command::new(&cmd[0]).args(&cmd[1..]).status() {
+                Ok(s) => ExitCode::from(s.code().unwrap_or(1).clamp(0, 255) as u8),
+                Err(e) => { eprintln!("nemo-game: {e}"); ExitCode::from(127) }
+            }
+        }
+        ["record", rest @ ..] => record_cmd(rest, &h),
+        ["install", rest @ ..] if !rest.is_empty() => install_cmd(rest, &h),
         ["diagnose", file] => {
             let log = std::fs::read_to_string(file).unwrap_or_default();
             let f = rules::diagnose(&log, Some(1), 1000.0);
@@ -229,6 +344,182 @@ fn main() -> ExitCode {
         _ => {
             eprintln!("usage: nemo-game list | scan | add NAME PROGRAM [--windows|--native] | info ID | run ID | wrap -- COMMAND… | diagnose LOGFILE");
             ExitCode::from(2)
+        }
+    }
+}
+
+/// the steps of a start for one game, one line each; true when every step is fine
+fn print_check(g: &Game, h: &Path) -> bool {
+    let report = nemo_gpu::scan(Path::new("/"));
+    let lib32 = ["usr/lib/libvulkan.so.1", "usr/lib32/libvulkan.so.1", "usr/lib/i386-linux-gnu/libvulkan.so.1"].iter().any(|p| Path::new("/").join(p).exists());
+    let log = std::fs::read_to_string(log_of(&g.id)).ok();
+    let m = check::Machine { home: h, on_path: &on_path, rt: &report, x_display: std::env::var_os("DISPLAY").is_some(), lib32_vulkan: lib32, last_log: log.as_deref() };
+    let steps = check::check(g, &m);
+    match check::first_failure(&steps) {
+        None => {
+            println!("✓ {:<28}can start ({} steps checked)", g.name, steps.len());
+            true
+        }
+        Some(s) => {
+            println!("✗ {:<28}stops at «{}»: {}", g.name, s.name, s.detail);
+            false
+        }
+    }
+}
+
+fn record_cmd(rest: &[&str], h: &Path) -> ExitCode {
+    let rt = runtime_dir();
+    let fail = |e: String| {
+        eprintln!("nemo-game: {e}");
+        ExitCode::from(1)
+    };
+    match rest {
+        ["start", secs @ ..] => {
+            if let Some((pid, _, _)) = std::fs::read_to_string(record::state_file(&rt)).ok().and_then(|t| record::parse_state(&t)) {
+                if record::alive(pid) {
+                    return fail("a recording is already running".into());
+                }
+            }
+            let Some(b) = record::detect(&on_path) else { return fail("no recorder: sudo dnf install gpu-screen-recorder (or wf-recorder)".into()) };
+            let secs: u32 = secs.first().and_then(|s| s.parse().ok()).unwrap_or(60);
+            let dir = h.join("Videos/nemo-replays");
+            let _ = std::fs::create_dir_all(&dir);
+            let stamp = std::process::Command::new("date").arg("+%Y-%m-%d_%H-%M-%S").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_else(|_| "recording".into());
+            let argv = record::start_argv(b, &dir, if b == record::Backend::GpuScreenRecorder { secs } else { 0 }, "portal", &stamp);
+            match std::process::Command::new(&argv[0]).args(&argv[1..]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn() {
+                Ok(c) => {
+                    let name = if b == record::Backend::GpuScreenRecorder { "gsr" } else { "wf" };
+                    let _ = std::fs::write(record::state_file(&rt), format!("{} {name} {}", c.id(), dir.display()));
+                    // the shell's red dot looks at this file (pid and the folder)
+                    let dot = rt.join("nemo-record.pid");
+                    if !dot.exists() {
+                        let _ = std::fs::write(dot, format!("{} {}", c.id(), dir.display()));
+                    }
+                    println!("recording ({name}) → {}{}", dir.display(), if b == record::Backend::GpuScreenRecorder { format!(" · the last {secs} s are kept; `nemo-game record save` writes them") } else { String::new() });
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(format!("could not start {}: {e}", argv[0])),
+            }
+        }
+        ["save"] => record::send(&rt, record::Op::Save).map(|_| println!("saving the replay")).map_or_else(fail, |_| ExitCode::SUCCESS),
+        ["pause"] => record::send(&rt, record::Op::Pause).map(|_| println!("paused / resumed")).map_or_else(fail, |_| ExitCode::SUCCESS),
+        ["stop"] => {
+            let r = record::send(&rt, record::Op::Stop);
+            let _ = std::fs::remove_file(rt.join("nemo-record.pid"));
+            r.map(|_| println!("stopped")).map_or_else(fail, |_| ExitCode::SUCCESS)
+        }
+        ["status"] => {
+            match std::fs::read_to_string(record::state_file(&rt)).ok().and_then(|t| record::parse_state(&t)).filter(|(p, _, _)| record::alive(*p)) {
+                Some((pid, b, dir)) => println!("recording ({b:?}, pid {pid}) → {dir}"),
+                None => println!("not recording"),
+            }
+            ExitCode::SUCCESS
+        }
+        _ => {
+            eprintln!("usage: nemo-game record start [SECONDS] | save | pause | stop | status");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn install_cmd(rest: &[&str], h: &Path) -> ExitCode {
+    let flags: Vec<&&str> = rest.iter().filter(|a| a.starts_with("--")).collect();
+    let args: Vec<&&str> = rest.iter().filter(|a| !a.starts_with("--")).collect();
+    let (net, no_sandbox, force) = (flags.contains(&&"--net"), flags.contains(&&"--no-sandbox"), flags.contains(&&"--force"));
+    let Some(setup) = args.first().and_then(|f| Path::new(f).canonicalize().ok()).filter(|p| p.is_file()) else {
+        eprintln!("nemo-game: install SETUP.exe [NAME] [--net] [--no-sandbox] [--force]");
+        return ExitCode::from(2);
+    };
+    let src = setup.parent().map(Path::to_path_buf).unwrap_or_default();
+    let stem = setup.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let name = args.get(1).map(|s| s.to_string()).unwrap_or(stem);
+    // 1. what can be checked is checked before anything runs
+    match install::fingerprint(&setup) {
+        Some(f) => println!("sha256 {f}  {}", setup.file_name().unwrap_or_default().to_string_lossy()),
+        None => println!("could not read the installer"),
+    }
+    match install::verify_dir(&src) {
+        install::Integrity::NoList => println!("no checksum list next to it (SHA256SUMS, *.sha256, MD5SUMS): compare the sha256 above with the publisher's"),
+        install::Integrity::Ok(n) => println!("✓ {n} file(s) match their checksums"),
+        install::Integrity::Mismatch(v) => {
+            eprintln!("✗ changed or broken files: {}", v.join(", "));
+            if !force {
+                eprintln!("nemo-game: not run. If you know why they differ, --force");
+                return ExitCode::from(1);
+            }
+        }
+        install::Integrity::Missing(v) => {
+            eprintln!("✗ listed files that are not there: {}", v.join(", "));
+            if !force {
+                eprintln!("nemo-game: not run: the download is incomplete (--force to run anyway)");
+                return ExitCode::from(1);
+            }
+        }
+    }
+    // 2. a prefix of its own and the sandbox
+    let mut g = Game::new(&name, Kind::Windows);
+    g.exe = Some(setup.clone());
+    let prefix = h.join(".local/share/nemo/prefixes").join(&g.id);
+    g.prefix = Some(prefix.clone());
+    let (mut argv, mut extra) = match launch::command_for(&g, h, &on_path) {
+        Ok(x) => x,
+        Err(why) => {
+            eprintln!("nemo-game: cannot install: {why}");
+            nemo_game::notify::cannot_start(&name, &why);
+            return ExitCode::from(1);
+        }
+    };
+    let _ = std::fs::create_dir_all(&prefix);
+    if no_sandbox {
+        eprintln!("nemo-game: --no-sandbox: the installer runs with all your rights");
+    } else if !on_path("bwrap") {
+        eprintln!("nemo-game: no sandbox tool (bwrap): sudo dnf install bubblewrap; or --no-sandbox to run it with all your rights");
+        return ExitCode::from(1);
+    } else {
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+        let wayland = runtime.as_ref().zip(std::env::var_os("WAYLAND_DISPLAY")).map(|(r, w)| r.join(w));
+        let sb = install::Sandbox { home: h, prefix: &prefix, source: &src, umu: h.join(".local/share/umu"), runners: h.join(".local/share/nemo/runners"), net, wayland, runtime_dir: runtime, x11: true };
+        let mut full = install::bwrap_argv(&sb);
+        full.append(&mut argv);
+        argv = full;
+        println!("sandbox: your home folder is hidden, only the prefix is writable, network {}", if net { "on" } else { "off" });
+    }
+    extra.retain(|(k, _)| k != "WINEPREFIX");
+    extra.push(("WINEPREFIX".into(), prefix.to_string_lossy().to_string()));
+    let log = log_of(&format!("install-{}", g.id));
+    let report = nemo_gpu::scan(Path::new("/"));
+    let mut env = env_for(&g, &report, None);
+    env.extend(extra);
+    match run_with_retry(&argv, &env, Some(&src), &log, Duration::from_secs(0), 0) {
+        Ok(o) if o.code == Some(0) => {
+            let found = install::find_programs(&prefix);
+            if found.is_empty() {
+                println!("the installer finished; no program found in the prefix yet ({})", prefix.display());
+            } else {
+                println!("installed. programs found:");
+                for p in found.iter().take(5) {
+                    println!("  {}", p.display());
+                }
+                println!("add one: nemo-game add \"{name}\" \"{}\" --windows   (then: nemo-game set {} prefix is already {})", found[0].display(), g.id, prefix.display());
+                // the first one goes on the list at once, with the prefix the installer made
+                let mut listed = Game::new(&name, Kind::Windows);
+                listed.exe = Some(found[0].clone());
+                listed.prefix = Some(prefix.clone());
+                if registry::find(h, &listed.id).is_none() && listed.save(h).is_ok() {
+                    println!("on the list as {} ({})", listed.name, listed.id);
+                }
+            }
+            ExitCode::SUCCESS
+        }
+        Ok(o) => {
+            show_findings(&o.findings);
+            eprintln!("nemo-game: the installer ended with {:?}; the log: {}", o.code, o.log.display());
+            nemo_game::notify::failed(&name, &o.findings, &lang(), &o.log.to_string_lossy());
+            ExitCode::from(1)
+        }
+        Err(e) => {
+            eprintln!("nemo-game: {e}");
+            ExitCode::from(127)
         }
     }
 }

@@ -5,9 +5,14 @@
 //             known cause is started again with that rule's fix, and the fix that worked is remembered in the game's file
 // Nothing here downloads, installs or changes the system; it only starts programs the person added or Steam has.
 
+pub mod check;
+pub mod install;
 pub mod launch;
 pub mod notify;
+pub mod tune;
+pub mod record;
 pub mod runner;
+pub mod saves;
 pub mod registry;
 pub mod rules;
 

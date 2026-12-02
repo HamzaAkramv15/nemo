@@ -235,6 +235,15 @@ pub fn doctor(y: &Sty) -> i32 {
     row(p.gamemode, "gamemode", if p.gamemode { crate::tf!("игра в фокусе регистрируется сама", "the focused game is registered by itself", "o jogo em foco é registrado automaticamente") } else { missing.push("gamemode"); crate::tf!("не установлен", "not installed", "não instalado") });
     row(p.ppd, "power profiles", if p.ppd { crate::tf!("«производительность» на время игры", "«performance» while you play", "«desempenho» enquanto você joga") } else { crate::tf!("нет power-profiles-daemon или tuned-ppd", "no power-profiles-daemon or tuned-ppd", "power-profiles-daemon ou tuned-ppd ausente") });
     row(p.mangohud, "MangoHud", if p.mangohud { crate::tf!("конфиг в цветах палитры (если он не твой)", "a config in the palette colours (unless it is your own)", "uma configuração com as cores da paleta (exceto se for personalizada)") } else { missing.push("mangohud"); crate::tf!("не установлен", "not installed", "não instalado") });
+    // your games: the first step that fails for each (the launcher answers; nothing here knows how a game starts)
+    if crate::doctor::which("nemo-game") {
+        println!("   {}", y.dim(&crate::tf!("твои игры:", "your games:", "seus jogos:")));
+        let o = std::process::Command::new("nemo-game").arg("doctor").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+        for l in o.map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default().lines() {
+            println!("   {l}");
+        }
+        println!();
+    }
     // Windows games: what Proton needs (found by looking, nothing is run or downloaded)
     let rt = runtime_at(Path::new("/"), &nemo_px::paths::home(), &crate::doctor::which);
     println!("   {}", y.dim(&crate::tf!("Windows-игры (Proton):", "Windows games (Proton):", "jogos de Windows (Proton):")));

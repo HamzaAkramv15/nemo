@@ -63,7 +63,7 @@ pub fn command_for(g: &Game, home: &Path, on_path: &dyn Fn(&str) -> bool) -> Res
             }
             // umu would download a runner on its own when none is named: that is the person's call, so it is never left to umu
             let runner = find_runner(home, &g.runner).ok_or("no Proton runner found (nemo-game prepare)")?;
-            let prefix = home.join(".local/share/nemo/prefixes").join(&g.id);
+            let prefix = g.prefix.clone().unwrap_or_else(|| home.join(".local/share/nemo/prefixes").join(&g.id));
             Ok((
                 vec!["umu-run".into(), exe.to_string_lossy().to_string()],
                 vec![

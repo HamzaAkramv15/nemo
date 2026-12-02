@@ -466,6 +466,8 @@ pub struct Settings {
     pub game_vrr: bool,
     /// разрывы ради задержки: только на nemo-niri
     pub game_tearing: bool,
+    /// games open on a workspace of their own, named "games" (so the desk you work on is not taken over)
+    pub game_workspace: bool,
     pub game_cache: bool,
     pub game_dnd: bool,
     pub game_profile: bool,
@@ -907,6 +909,7 @@ impl Default for Settings {
             game_fullscreen: true,
             game_vrr: true,
             game_tearing: false,
+            game_workspace: false,
             game_cache: true,
             game_dnd: true,
             game_profile: true,

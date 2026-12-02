@@ -171,6 +171,7 @@
   "gameFullscreen": true,
   "gameVrr": true,
   "gameTearing": false,
+  "gameWorkspace": false,
   "gameCache": true,
   "gameDnd": true,
   "gameProfile": true,

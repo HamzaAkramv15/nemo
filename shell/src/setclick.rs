@@ -860,6 +860,20 @@ impl App {
                 self.st.widget_scripts = false;
                 self.settings_changed();
             }
+            Act::GamePlay(i) => {
+                if let Some(g) = self.st.game_list.get(*i) {
+                    crate::app::App::spawn(&["nemo-game".to_string(), "run".to_string(), g.id.clone()]);
+                }
+            }
+            Act::GamePreset(i) | Act::GameCard(i) => {
+                let card = matches!(a, Act::GameCard(_));
+                if let Some(g) = self.st.game_list.get(*i) {
+                    let cmd = crate::games::next_setting(g, card);
+                    let _ = std::process::Command::new("nemo-game").args(&cmd).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                    self.st.game_list = crate::games::load_list();
+                    self.dirty(&crate::app::SKind::Modal);
+                }
+            }
             Act::SWidgetDel(id) => {
                 s.widgets.retain(|w| w.id != *id);
                 self.st.sel_widget = self.st.set.widgets.first().map(|w| w.id).unwrap_or(0);

@@ -55,6 +55,7 @@ use Level::Area;
 pub const ROWS: &[Row] = &[
     Row { field: "game_fullscreen", key: "gameFullscreen", tab: "games", label: "сразу на весь экран", hint: "Steam, gamescope и свои ниже", words: "games fullscreen", kind: Kind::Bool, level: Area },
     Row { field: "game_vrr", key: "gameVrr", tab: "games", label: "VRR в играх", hint: "экраны → VRR «в играх»", words: "", kind: Kind::Bool, level: Area },
+    Row { field: "game_workspace", key: "gameWorkspace", tab: "games", label: "игры — на своём рабочем столе", hint: "a workspace named games", words: "games workspace desk separate", kind: Kind::Bool, level: Area },
     Row { field: "game_tearing", key: "gameTearing", tab: "games", label: "разрывы (tearing)", hint: "меньше задержка, возможны разрывы", words: "games tearing latency", kind: Kind::Bool, level: Area },
     Row { field: "game_dnd", key: "gameDnd", tab: "games", label: "не беспокоить", hint: "уведомления — молча в историю", words: "dnd do not disturb silent quiet notifications mute focus", kind: Kind::Bool, level: Area },
     Row { field: "game_profile", key: "gameProfile", tab: "games", label: "профиль «производительность»", hint: "потом — как было", words: "", kind: Kind::Bool, level: Area },

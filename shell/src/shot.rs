@@ -498,6 +498,13 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 Default::default()
             };
             st.game_probe.asusctl = arg.starts_with("games-eco");
+            // the list: one game that can start, one that stops at a step (the page shows the step under the name)
+            if arg == "games" || arg.starts_with("games-eco") {
+                st.game_list = vec![
+                    crate::games::GameRow { id: "being-a-dik".into(), name: "Being a DIK".into(), preset: "balanced".into(), gpu: String::new(), problem: None },
+                    crate::games::GameRow { id: "win-game".into(), name: "Windows game".into(), preset: "performance".into(), gpu: "discrete".into(), problem: Some("«runner»: no Proton runner: nemo-game prepare".into()) },
+                ];
+            }
             if arg.starts_with("games-eco") {
                 st.stab = "games";
             }

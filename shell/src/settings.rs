@@ -408,7 +408,10 @@ impl App {
     /// При открытии вкладки и настроек — не в каждом кадре
     pub fn tab_probe(&mut self) {
         match self.st.stab {
-            "games" => self.st.game_probe = crate::gameboost::probe(),
+            "games" => {
+                self.st.game_probe = crate::gameboost::probe();
+                self.st.game_list = crate::games::load_list();
+            }
             "system" => self.st.niri_link = crate::niricfg::status(),
             "wall" => self.st.skwd_here = crate::skwd::installed(),
             "updates" if self.st.upd_page == 1 => {

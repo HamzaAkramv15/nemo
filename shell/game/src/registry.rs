@@ -39,6 +39,46 @@ pub struct Game {
     /// variables a failure rule found to work: kept so the next start does not fail first
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fixes: BTreeMap<String, String>,
+    /// how it is shown (tune.rs): "" as the game likes | fullscreen | borderless | windowed (through gamescope)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub window: String,
+    /// the picture is drawn at this percent of the screen and scaled up (0: as is)
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub scale: u32,
+    /// "" | fsr | nis | integer
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub upscale: String,
+    /// frames per second cap (0: none)
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub fps: u32,
+    /// "" (the runner decides) | ntsync | fsync | esync | none
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sync: String,
+    /// "" (the system's cache) | game (a folder of its own)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub shader_cache: String,
+    /// MangoHud: "" off | fps | full
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub overlay: String,
+    /// run under GameMode
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub gamemode: bool,
+    /// the last preset applied (a name only; the fields above are what counts)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub preset: String,
+    /// the Windows prefix of this game (an installer made one; empty: Nemo's own folder for the game)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<PathBuf>,
+    /// copy the game's saves with Ludusavi after it ends
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub backup_saves: bool,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// "Being a DIK: Season 1" → "being-a-dik-season-1"

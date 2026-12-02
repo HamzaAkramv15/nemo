@@ -47,7 +47,7 @@ pub fn kdl(set: &crate::config::Settings, nemo: bool, l: &mut Vec<String>) {
     let tearing = set.game_tearing && nemo;
     // скруглённые углы обрезали бы угол картинки и интерфейса игры
     let square = set.num("win_radius") > 0;
-    if set.game_fullscreen || set.game_vrr || tearing || square {
+    if set.game_fullscreen || set.game_vrr || tearing || square || set.game_workspace {
         l.push("// games (settings → games)".into());
         l.push("window-rule {".into());
         for id in GAME_IDS {
@@ -55,6 +55,9 @@ pub fn kdl(set: &crate::config::Settings, nemo: bool, l: &mut Vec<String>) {
         }
         for re in id_regexes(&set.game_apps) {
             l.push(format!("    match app-id=r#\"{re}\"#"));
+        }
+        if set.game_workspace {
+            l.push("    open-on-workspace \"games\"".into());
         }
         if set.game_fullscreen {
             l.push("    open-fullscreen true".into());
@@ -73,6 +76,11 @@ pub fn kdl(set: &crate::config::Settings, nemo: bool, l: &mut Vec<String>) {
         l.push("    border { off; }".into());
         l.push("}".into());
         l.push(String::new());
+        if set.game_workspace {
+            // the named workspace the rule sends games to; niri makes it at login
+            l.push("workspace \"games\"".into());
+            l.push(String::new());
+        }
     }
     let mut env: Vec<String> = vec![];
     if set.game_cache {
@@ -145,6 +153,59 @@ impl App {
     }
 }
 
+/// a game of the list as the page shows it (the files of `nemo-game` are read here, nothing more: the launcher is its own program)
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GameRow {
+    pub id: String,
+    pub name: String,
+    pub preset: String,
+    pub gpu: String,
+    /// the first step that fails for this game (`nemo-game doctor`), if any: «step»: what to do
+    pub problem: Option<String>,
+}
+
+const PRESETS: [&str; 4] = ["balanced", "performance", "quality", "compatibility"];
+const CARDS: [&str; 3] = ["auto", "integrated", "discrete"];
+
+/// the games of ~/.local/share/nemo/games, by name, with the problem `nemo-game doctor` finds for each
+pub fn load_list() -> Vec<GameRow> {
+    let dir = nemo_px::paths::home().join(".local/share/nemo/games");
+    let mut v: Vec<GameRow> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .filter_map(|e| serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(e.path()).ok()?).ok())
+        .filter_map(|j| {
+            let s = |k: &str| j.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let id = s("id");
+            (!id.is_empty()).then(|| GameRow { id, name: s("name"), preset: s("preset"), gpu: s("gpu"), problem: None })
+        })
+        .collect();
+    v.sort_by_key(|g| g.name.to_lowercase());
+    // one call for all of them: lines «✗ Name   stops at «step»: detail»
+    if let Ok(o) = std::process::Command::new("nemo-game").arg("doctor").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() {
+        for l in String::from_utf8_lossy(&o.stdout).lines() {
+            if let Some(rest) = l.strip_prefix("✗ ") {
+                if let Some(g) = v.iter_mut().find(|g| rest.starts_with(g.name.as_str())) {
+                    g.problem = rest.split_once("stops at ").map(|(_, p)| p.trim().to_string());
+                }
+            }
+        }
+    }
+    v
+}
+
+/// the `nemo-game` arguments that move a game to its next preset (`card` false) or next card (`card` true)
+pub fn next_setting(g: &GameRow, card: bool) -> Vec<String> {
+    let next = |list: &[&str], cur: &str| list[(list.iter().position(|x| *x == cur).map(|i| i + 1).unwrap_or(0)) % list.len()].to_string();
+    if card {
+        vec!["set".into(), g.id.clone(), "gpu".into(), next(&CARDS, if g.gpu.is_empty() { "auto" } else { &g.gpu })]
+    } else {
+        vec!["preset".into(), g.id.clone(), next(&PRESETS, &g.preset)]
+    }
+}
+
 pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let s = &st.set;
     let t = ui.t;
@@ -189,10 +250,52 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     y += 46;
     let gm = if p.gamemode { "игра в фокусе — сама" } else { "нет gamemoded" };
     crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_gamemode", Some(gm));
+    crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_workspace", None);
     y += 52;
     // переменные окружения: действуют со следующего входа
     y = title(ui, b.x, y, b.w, "Proton и драйвер (со следующего входа)");
     let nt = if p.ntsync { "PROTON_USE_NTSYNC=1" } else { "нет /dev/ntsync" };
     crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_ntsync", Some(nt));
     crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_cache", None);
+    y += 52;
+    // your games: start, preset, card; the first step that fails is said under the name
+    y = title(ui, b.x, y, b.w, "твои игры");
+    if st.game_list.is_empty() {
+        nemo_px::states::empty_state(ui, R::new(b.x, y, b.w, 120), "play", "пока пусто", "nemo-game scan (Steam) · nemo-game add · .exe: клик", None);
+        y += 130;
+    }
+    for (i, g) in st.game_list.iter().enumerate() {
+        ui.text_in(crate::font::PX, R::new(b.x, y + 5, b.w - 380, 20), &g.name, t.text);
+        let card = match g.gpu.as_str() { "integrated" => "встроенная", "discrete" => "дискретная", _ => "авто" };
+        ui.button(R::new(b.right() - 372, y, 96, 28), "играть", "play", crate::ui::Tone::Primary, false, true, Act::GamePlay(i));
+        ui.button(R::new(b.right() - 270, y, 150, 28), if g.preset.is_empty() { "—" } else { &g.preset }, "", crate::ui::Tone::Plain, false, true, Act::GamePreset(i));
+        ui.button(R::new(b.right() - 114, y, 114, 28), card, "", crate::ui::Tone::Plain, false, true, Act::GameCard(i));
+        y += 32;
+        if let Some(p) = &g.problem {
+            y += ui.wrap(crate::font::PX, R::new(b.x + 8, y, b.w - 8, 40), p, t.warn, 2) + 4;
+        }
+    }
+}
+
+#[cfg(test)]
+mod space_tests {
+    use super::*;
+
+    #[test]
+    fn the_games_desk_is_a_rule_and_a_named_workspace_only_when_asked_for() {
+        let mut s = crate::config::Settings { game_fullscreen: false, game_vrr: false, game_tearing: false, ..Default::default() };
+        let mut off = vec![];
+        kdl(&s, false, &mut off);
+        assert!(!off.iter().any(|l| l.contains("workspace")), "off: nothing about workspaces: {off:?}");
+        s.game_workspace = true;
+        let mut on = vec![];
+        kdl(&s, false, &mut on);
+        assert!(on.iter().any(|l| l.contains("open-on-workspace \"games\"")), "{on:?}");
+        assert!(on.iter().any(|l| l.trim() == "workspace \"games\""), "the workspace the rule sends games to exists: {on:?}");
+        // the rule is inside the window-rule block, the workspace outside it
+        let rule_end = on.iter().position(|l| l == "}").unwrap();
+        let open = on.iter().position(|l| l.contains("open-on-workspace")).unwrap();
+        let ws = on.iter().position(|l| l.trim() == "workspace \"games\"").unwrap();
+        assert!(open < rule_end && ws > rule_end);
+    }
 }

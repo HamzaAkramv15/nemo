@@ -842,6 +842,7 @@ dependencies = [
 name = "nemo-game"
 version = "3.3.0"
 dependencies = [
+ "libc",
  "nemo-gpu",
  "nemo-px",
  "serde",

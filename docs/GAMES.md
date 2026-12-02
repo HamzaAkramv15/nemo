@@ -31,6 +31,46 @@ nemo-game diagnose LOGFILE                      what the table of failures says 
 
 The log of each game is `~/.local/state/nemo/games/ID.log`.
 
+## Settings per game, and presets
+`nemo-game set ID KEY VALUE` (or the games page in settings: play, preset, card) changes one game; `nemo-game set ID help` lists the keys.
+
+| Key | Values | What it does |
+|---|---|---|
+| `gpu` | auto, integrated, discrete | the card (see `nemo doctor games`) |
+| `window` | default, fullscreen, borderless, windowed | through gamescope |
+| `scale`, `upscale` | 25..100 %, fsr / nis / integer | drawn smaller and scaled up |
+| `fps` | 0, 10..500 | frame cap (gamescope; MangoHud when there is no gamescope) |
+| `sync` | auto, ntsync, fsync, esync, none | the Proton synchronisation variables |
+| `shader_cache` | system, game | a cache folder of the game's own |
+| `overlay` | off, fps, full | MangoHud |
+| `gamemode`, `backup_saves` | on, off | GameMode; copy the saves after the game ends |
+| `runner` | a folder name | which Proton runner |
+
+`nemo-game preset ID NAME` sets several at once and leaves the card, the runner, your own variables and the saves alone:
+**balanced** (GameMode on, a cache of its own), **performance** (fullscreen through gamescope at 85 % with FSR, NT sync),
+**quality** (the picture as the game makes it), **compatibility** (a window, no tricks, the old sync, no GameMode: for a game that will not start).
+A tool that is not installed (gamescope, MangoHud, GameMode) is said, never fatal: the game starts plain.
+
+## Why a game will not start
+`nemo-game check ID` runs the steps of a start one by one and names the first that fails (program, permission, umu, runner, 32-bit Vulkan, display,
+the dedicated card, what the last log said); `nemo-game doctor` does it for every game, and the games page shows the failing step under the game.
+
+## Installers
+`nemo-game install SETUP.exe [NAME]` runs an installer in a sandbox (bubblewrap): the system is read-only, your home folder is hidden, only a prefix
+of its own is writable, the network is off unless `--net`, and the window is shown through the Wayland socket only (no session bus, no sound server,
+no keyring). Before it runs, the SHA-256 of the installer is shown and any checksum list next to it (`SHA256SUMS`, `*.sha256`, `MD5SUMS`) is checked:
+a changed or missing file stops it (`--force` to run anyway). When it ends well, the programs it left in the prefix are listed and the biggest is put
+on the game list with that prefix. A sandbox limits the harm a bad installer can do; it does not make a bad one good.
+
+## Recording, saves, a desk for games
+- `nemo-game record start [SECONDS]|save|pause|stop|status`: with gpu-screen-recorder an instant replay (the last seconds are kept in memory; `save`
+  writes them to `~/Videos/nemo-replays`), with only wf-recorder a plain recording. The shell shows its red dot while one runs. Starting is always
+  your own act; bind `nemo-game record save` to a key for the replay.
+- `nemo-game saves ID backup|restore|list` and `backup_saves`: Ludusavi copies the saves (it knows where thousands of games keep them). Not installed
+  by Nemo: `flatpak install flathub com.mtkennerly.ludusavi`.
+- settings → games → «games on a desk of their own»: games open on a workspace named `games`; do-not-disturb and the performance profile already
+  follow the focused game.
+
 ## Any Windows program: just click it
 A `.exe` (or `.msi`) opens with `nemo-game open` from the file manager, the browser's download list and the launcher, with no question asked. A Windows
 program cannot run natively on Linux: something has to translate it. Nemo uses Proton (Wine with the graphics and compatibility fixes games need)

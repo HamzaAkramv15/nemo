@@ -119,6 +119,10 @@ pub enum Act {
     /// запись автозапуска по номеру в списке startup::entries
     SStartup(usize),
     SWidgetDel(u32),
+    /// the games page: start, next preset, next card for the game at this place of the list
+    GamePlay(usize),
+    GamePreset(usize),
+    GameCard(usize),
     SWidgetOpt(u32, &'static str),
     SWidgetSel(u32),
     SEdit,

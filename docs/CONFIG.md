@@ -321,6 +321,7 @@ monitors to `/var/lib/nemo-greet/look`; the login screen reads them at its next 
 | `gameFullscreen` | `true` | game windows (Steam/Proton `steam_app_*`, `gamescope`, `gameApps`) open fullscreen |
 | `gameVrr` | `true` | VRR while a game is on screen (the output's VRR set to «in games», settings → screens) |
 | `gameTearing` | `false` | tearing: frames shown at once, not at vblank (nemo-niri only) |
+| `gameWorkspace` | `false` | games open on a workspace of their own named `games`, so the desk you work on stays as it is (settings → games) |
 | `gameCache` | `true` | big NVIDIA/Mesa shader caches without cleanup (from the next login) |
 | `gameDnd` | `true` | notifications wait in the history while a game or any fullscreen window has focus |
 | `gameProfile` | `true` | «performance» power profile while a game has focus, the previous one after |
