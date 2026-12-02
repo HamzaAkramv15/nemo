@@ -107,6 +107,19 @@ impl App {
                 // по спецификации: закрыто вызовом CloseNotification
                 dbus::notif_closed(id, 3);
             }
+            Msg::GameItems(id, items) => {
+                // an answer for a game that was closed meanwhile is dropped
+                if self.st.game_open.as_ref().is_some_and(|(o, _)| *o == id) {
+                    self.st.game_open = Some((id, items));
+                    self.dirty(&SKind::Modal);
+                }
+            }
+            Msg::GameList(l) => {
+                if self.st.game_list != l {
+                    self.st.game_list = l;
+                    self.dirty(&SKind::Modal);
+                }
+            }
             Msg::Tray(e) => {
                 dbus::apply(&mut self.st.tray, e);
                 self.dirty(&SKind::Bar);

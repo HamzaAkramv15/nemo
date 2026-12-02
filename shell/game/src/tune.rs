@@ -121,6 +121,46 @@ pub fn set_field(g: &mut Game, key: &str, value: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// the settings a page can cycle through: (key, the values to go through)
+pub const CYCLES: &[(&str, &[&str])] = &[
+    ("gpu", &["auto", "integrated", "discrete"]),
+    ("window", &["default", "fullscreen", "borderless", "windowed"]),
+    ("scale", &["0", "50", "75", "85", "100"]),
+    ("upscale", &["off", "fsr", "nis", "integer"]),
+    ("fps", &["0", "30", "60", "90", "120", "144", "165", "240"]),
+    ("sync", &["auto", "ntsync", "fsync", "esync", "none"]),
+    ("shader_cache", &["system", "game"]),
+    ("overlay", &["off", "fps", "full"]),
+    ("gamemode", &["off", "on"]),
+    ("backup_saves", &["off", "on"]),
+];
+
+/// the value of a setting as words (the empty default is its name)
+pub fn value_of(g: &Game, key: &str) -> String {
+    let or = |s: &str, d: &str| if s.is_empty() { d.to_string() } else { s.to_string() };
+    match key {
+        "gpu" => or(&g.gpu, "auto"),
+        "window" => or(&g.window, "default"),
+        "scale" => g.scale.to_string(),
+        "upscale" => or(&g.upscale, "off"),
+        "fps" => g.fps.to_string(),
+        "sync" => or(&g.sync, "auto"),
+        "shader_cache" => or(&g.shader_cache, "system"),
+        "overlay" => or(&g.overlay, "off"),
+        "gamemode" => if g.gamemode { "on" } else { "off" }.to_string(),
+        "backup_saves" => if g.backup_saves { "on" } else { "off" }.to_string(),
+        "runner" => g.runner.clone(),
+        _ => String::new(),
+    }
+}
+
+/// the value after the current one for `key` (a value that is not in the cycle, such as scale 70 set by hand, goes to the first)
+pub fn next_value(g: &Game, key: &str) -> Option<String> {
+    let list = CYCLES.iter().find(|c| c.0 == key)?.1;
+    let cur = value_of(g, key);
+    Some(list[list.iter().position(|v| *v == cur).map(|i| (i + 1) % list.len()).unwrap_or(0)].to_string())
+}
+
 /// the programs that exist, and the screen the game is shown on
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tools {
@@ -310,6 +350,36 @@ mod tests {
         assert_eq!(l.notes.len(), 3, "GameMode, MangoHud, gamescope: {:?}", l.notes);
         let unknown = Tools { out: (0, 0), ..ALL };
         assert!(build_launch(&g, &argv(), &unknown, Path::new("/c")).notes.iter().any(|n| n.contains("screen size")));
+    }
+
+    #[test]
+    fn every_cycle_value_is_accepted_by_set_field_and_a_cycle_comes_back_to_where_it_began() {
+        let mut g = game();
+        for (key, list) in CYCLES {
+            for v in *list {
+                set_field(&mut g, key, v).unwrap_or_else(|e| panic!("{key}={v}: {e}"));
+                assert_eq!(value_of(&g, key), *v, "{key}: what is set is what is read");
+            }
+            let start = value_of(&g, key);
+            let mut n = 0;
+            loop {
+                let nx = next_value(&g, key).unwrap();
+                set_field(&mut g, key, &nx).unwrap();
+                n += 1;
+                if value_of(&g, key) == start || n > 20 {
+                    break;
+                }
+            }
+            assert_eq!(n, list.len(), "{key}: a full turn takes as many steps as there are values");
+        }
+        // a value set by hand that is not in the cycle goes to the first
+        set_field(&mut g, "scale", "70").unwrap();
+        assert_eq!(next_value(&g, "scale").as_deref(), Some("0"));
+        assert!(next_value(&g, "runner").is_none(), "free text has no cycle");
+        // every key a person can type, except the free text, can be cycled on a page
+        for (k, _) in KEYS {
+            assert!(*k == "runner" || CYCLES.iter().any(|c| c.0 == *k), "{k} has no cycle");
+        }
     }
 
     #[test]

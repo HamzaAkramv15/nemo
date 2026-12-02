@@ -4,6 +4,8 @@ const PT_BR: &[(&str, &str)] = &[
     ("gap from the screen edge", "distância da borda da tela"),
     ("component gallery", "galeria de componentes"),
     ("calmer in power saver", "mais calmo na economia de energia"),
+    ("Instant replay: save the last seconds", "Replay instantâneo: salvar os últimos segundos"),
+    ("Instant replay: start / stop", "Replay instantâneo: ligar / desligar"),
     ("your games:", "seus jogos:"),
     ("your games", "seus jogos"),
     ("play", "jogar"),

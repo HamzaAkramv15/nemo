@@ -123,6 +123,10 @@ pub enum Act {
     GamePlay(usize),
     GamePreset(usize),
     GameCard(usize),
+    /// open or close the settings of the game at this place of the list
+    GameOpen(usize),
+    /// the next value of one setting (its key) of the open game
+    GameSet(&'static str),
     SWidgetOpt(u32, &'static str),
     SWidgetSel(u32),
     SEdit,

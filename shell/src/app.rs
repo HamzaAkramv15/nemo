@@ -171,6 +171,10 @@ pub enum Msg {
     Notif(notif::Incoming),
     NotifClose(u32),
     Tray(dbus::TrayEv),
+    /// the games of the list, read in a thread (the games page)
+    GameList(Vec<crate::games::GameRow>),
+    /// the settings of one game, read in a thread
+    GameItems(String, Vec<(String, String)>),
     TrayMenu(String, Vec<menu::MItem>),
     Net(net::NetState),
     Bt(net::BtState),
@@ -384,6 +388,8 @@ pub struct State {
     pub game_probe: crate::gameboost::Probe,
     /// the games of the list (nemo-game), read when the games page opens
     pub game_list: Vec<crate::games::GameRow>,
+    /// the game whose settings are open on the page (its id) and the settings: (key, value)
+    pub game_open: Option<(String, Vec<(String, String)>)>,
     /// конфиг niri: подключён ли nemo (вкладка «система» открылась — tab_probe) и что вышло из кнопки
     pub niri_link: crate::niricfg::Status,
     /// первая настройка открыта (окно настроек в виде шагов) и пора ли её открыть (первый вход)
@@ -656,6 +662,7 @@ impl State {
             game: Default::default(),
             game_probe: Default::default(),
             game_list: vec![],
+            game_open: None,
             niri_link: Default::default(),
             welcome: None,
             welcome_parked: None,

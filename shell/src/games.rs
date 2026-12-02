@@ -164,6 +164,8 @@ pub struct GameRow {
     pub problem: Option<String>,
 }
 
+/// the keys of the settings page (the same as `nemo-game show` prints)
+const KEYS: [&str; 10] = ["gpu", "window", "scale", "upscale", "fps", "sync", "shader_cache", "overlay", "gamemode", "backup_saves"];
 const PRESETS: [&str; 4] = ["balanced", "performance", "quality", "compatibility"];
 const CARDS: [&str; 3] = ["auto", "integrated", "discrete"];
 
@@ -186,14 +188,44 @@ pub fn load_list() -> Vec<GameRow> {
     // one call for all of them: lines «✗ Name   stops at «step»: detail»
     if let Ok(o) = std::process::Command::new("nemo-game").arg("doctor").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() {
         for l in String::from_utf8_lossy(&o.stdout).lines() {
+            // «✗ ID<TAB>Name<TAB>stops at «step»: detail»: matched by the id, so that «Portal» never takes the line of «Portal 2»
             if let Some(rest) = l.strip_prefix("✗ ") {
-                if let Some(g) = v.iter_mut().find(|g| rest.starts_with(g.name.as_str())) {
-                    g.problem = rest.split_once("stops at ").map(|(_, p)| p.trim().to_string());
+                let mut f = rest.split('\t');
+                if let (Some(id), Some(_), Some(why)) = (f.next(), f.next(), f.next()) {
+                    if let Some(g) = v.iter_mut().find(|g| g.id == id) {
+                        g.problem = why.strip_prefix("stops at ").map(|p| p.trim().to_string());
+                    }
                 }
             }
         }
     }
     v
+}
+
+/// the settings of one game as `nemo-game show` prints them: (key, value)
+pub fn load_items(id: &str) -> Vec<(String, String)> {
+    let o = std::process::Command::new("nemo-game").args(["show", id]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+    String::from_utf8_lossy(&o.map(|o| o.stdout).unwrap_or_default())
+        .lines()
+        .filter_map(|l| {
+            let mut f = l.split('\t');
+            Some((f.next()?.to_string(), f.next()?.to_string()))
+        })
+        .collect()
+}
+
+pub fn items_async(id: String, tx: calloop::channel::Sender<crate::app::Msg>) {
+    std::thread::spawn(move || {
+        let items = load_items(&id);
+        let _ = tx.send(crate::app::Msg::GameItems(id, items));
+    });
+}
+
+/// read the list in a thread and send it back (the page asks for this when it opens)
+pub fn load_async(tx: calloop::channel::Sender<crate::app::Msg>) {
+    std::thread::spawn(move || {
+        let _ = tx.send(crate::app::Msg::GameList(load_list()));
+    });
 }
 
 /// the `nemo-game` arguments that move a game to its next preset (`card` false) or next card (`card` true)
@@ -265,7 +297,9 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         y += 130;
     }
     for (i, g) in st.game_list.iter().enumerate() {
-        ui.text_in(crate::font::PX, R::new(b.x, y + 5, b.w - 380, 20), &g.name, t.text);
+        // the name opens the settings of the game
+        ui.text_in(crate::font::PX, R::new(b.x, y + 5, b.w - 380, 20), &g.name, if st.game_open.as_ref().is_some_and(|(o, _)| *o == g.id) { t.red } else { t.text });
+        ui.zone(R::new(b.x, y, b.w - 380, 28), Act::GameOpen(i), crate::ui::Cur::Pointer);
         let card = match g.gpu.as_str() { "integrated" => "встроенная", "discrete" => "дискретная", _ => "авто" };
         ui.button(R::new(b.right() - 372, y, 96, 28), "играть", "play", crate::ui::Tone::Primary, false, true, Act::GamePlay(i));
         ui.button(R::new(b.right() - 270, y, 150, 28), if g.preset.is_empty() { "—" } else { &g.preset }, "", crate::ui::Tone::Plain, false, true, Act::GamePreset(i));
@@ -273,6 +307,16 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         y += 32;
         if let Some(p) = &g.problem {
             y += ui.wrap(crate::font::PX, R::new(b.x + 8, y, b.w - 8, 40), p, t.warn, 2) + 4;
+        }
+        // its settings: one cycle button each (the technical names stay English, as MangoHud and gamescope do)
+        if let Some((_, items)) = st.game_open.as_ref().filter(|(o, _)| *o == g.id) {
+            let col = (b.w - 20) / 2;
+            for (n, (k, v)) in items.iter().enumerate() {
+                let key: &'static str = KEYS.iter().find(|x| *x == k).copied().unwrap_or("gpu");
+                let rect = R::new(b.x + (n as i32 % 2) * (col + 20), y + (n as i32 / 2) * 32, col, 28);
+                ui.button(rect, &format!("{}: {}", k.replace('_', " "), v), "", crate::ui::Tone::Plain, false, true, Act::GameSet(key));
+            }
+            y += (items.len() as i32 + 1) / 2 * 32 + 6;
         }
     }
 }
@@ -297,5 +341,20 @@ mod space_tests {
         let open = on.iter().position(|l| l.contains("open-on-workspace")).unwrap();
         let ws = on.iter().position(|l| l.trim() == "workspace \"games\"").unwrap();
         assert!(open < rule_end && ws > rule_end);
+    }
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::*;
+
+    #[test]
+    fn the_next_preset_and_card_cycle_and_wrap() {
+        let g = |preset: &str, gpu: &str| GameRow { id: "x".into(), name: "X".into(), preset: preset.into(), gpu: gpu.into(), problem: None };
+        assert_eq!(next_setting(&g("balanced", ""), false), ["preset", "x", "performance"]);
+        assert_eq!(next_setting(&g("compatibility", ""), false), ["preset", "x", "balanced"], "wraps");
+        assert_eq!(next_setting(&g("", ""), false), ["preset", "x", "balanced"], "none yet: the first");
+        assert_eq!(next_setting(&g("", ""), true), ["set", "x", "gpu", "integrated"], "auto is the first of the cards");
+        assert_eq!(next_setting(&g("", "discrete"), true), ["set", "x", "gpu", "auto"]);
     }
 }

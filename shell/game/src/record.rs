@@ -7,7 +7,10 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Backend {
+    /// a plain recording with gpu-screen-recorder (pause works, there is no replay to save)
     GpuScreenRecorder,
+    /// gpu-screen-recorder in replay mode (`-r`): save works, pause does not (its manual: SIGUSR2 is "not for streaming/replay")
+    GsrReplay,
     WfRecorder,
 }
 
@@ -25,7 +28,7 @@ pub fn detect(on_path: &dyn Fn(&str) -> bool) -> Option<Backend> {
 pub fn start_argv(b: Backend, dir: &Path, replay_secs: u32, source: &str, stamp: &str) -> Vec<String> {
     let d = dir.to_string_lossy().to_string();
     match b {
-        Backend::GpuScreenRecorder => {
+        Backend::GpuScreenRecorder | Backend::GsrReplay => {
             let src = if source == "screen" { "screen" } else { "portal" };
             let mut v: Vec<String> = ["gpu-screen-recorder", "-w", src, "-f", "60", "-a", "default_output", "-c", "mp4"].iter().map(|s| s.to_string()).collect();
             if replay_secs > 0 {
@@ -48,9 +51,10 @@ pub enum Op {
 }
 
 /// the signal gpu-screen-recorder takes for each; None where the backend cannot (wf-recorder has no replay and no pause)
+/// (from the manual of gpu-screen-recorder 6.2: SIGINT stops, SIGUSR1 saves the replay, SIGUSR2 pauses a recording)
 pub fn signal_for(b: Backend, op: Op) -> Option<i32> {
     match (b, op) {
-        (Backend::GpuScreenRecorder, Op::Save) => Some(libc::SIGUSR1),
+        (Backend::GsrReplay, Op::Save) => Some(libc::SIGUSR1),
         (Backend::GpuScreenRecorder, Op::Pause) => Some(libc::SIGUSR2),
         (_, Op::Stop) => Some(libc::SIGINT),
         _ => None,
@@ -67,6 +71,7 @@ pub fn parse_state(t: &str) -> Option<(i32, Backend, String)> {
     let pid: i32 = it.next()?.parse().ok()?;
     let b = match it.next()? {
         "gsr" => Backend::GpuScreenRecorder,
+        "gsr-replay" => Backend::GsrReplay,
         "wf" => Backend::WfRecorder,
         _ => return None,
     };
@@ -86,8 +91,10 @@ pub fn send(runtime: &Path, op: Op) -> Result<(), String> {
         let _ = std::fs::remove_file(state_file(runtime));
         return Err("no recording is running".into());
     }
-    let sig = signal_for(b, op).ok_or_else(|| match op {
-        Op::Save => "this recorder keeps no replay: start it with gpu-screen-recorder installed".to_string(),
+    let sig = signal_for(b, op).ok_or_else(|| match (b, op) {
+        (Backend::GpuScreenRecorder, Op::Save) => "this is a plain recording, not a replay: nothing to save (nemo-game record stop writes it)".to_string(),
+        (Backend::WfRecorder, Op::Save) => "this recorder keeps no replay: start it with gpu-screen-recorder installed".to_string(),
+        (Backend::GsrReplay, Op::Pause) => "a replay buffer cannot be paused (stop it instead)".to_string(),
         _ => "this recorder cannot pause".to_string(),
     })?;
     // SAFETY: a signal to a process we started and just checked
@@ -125,12 +132,15 @@ mod tests {
 
     #[test]
     fn what_each_backend_can_do_is_said() {
-        assert_eq!(signal_for(Backend::GpuScreenRecorder, Op::Save), Some(libc::SIGUSR1));
+        assert_eq!(signal_for(Backend::GsrReplay, Op::Save), Some(libc::SIGUSR1));
+        assert_eq!(signal_for(Backend::GsrReplay, Op::Pause), None, "the manual: pause is not for replay");
         assert_eq!(signal_for(Backend::GpuScreenRecorder, Op::Pause), Some(libc::SIGUSR2));
+        assert_eq!(signal_for(Backend::GpuScreenRecorder, Op::Save), None, "a plain recording has no replay to save");
         assert_eq!(signal_for(Backend::WfRecorder, Op::Save), None);
         assert_eq!(signal_for(Backend::WfRecorder, Op::Pause), None);
         assert_eq!(signal_for(Backend::WfRecorder, Op::Stop), Some(libc::SIGINT));
         assert_eq!(parse_state("123 gsr /home/me/Videos"), Some((123, Backend::GpuScreenRecorder, "/home/me/Videos".into())));
+        assert_eq!(parse_state("123 gsr-replay /v").map(|x| x.1), Some(Backend::GsrReplay));
         assert_eq!(parse_state("123 wf /a b"), Some((123, Backend::WfRecorder, "/a b".into())));
         assert!(parse_state("x gsr").is_none() && parse_state("1 other /d").is_none() && parse_state("").is_none());
     }
@@ -144,8 +154,11 @@ mod tests {
         let script = format!("trap 'echo save >> {m}' USR1; trap 'echo pause >> {m}' USR2; trap 'echo stop >> {m}; exit 0' INT; while :; do sleep 0.05; done", m = mark.display());
         let mut child = Command::new("sh").args(["-c", &script]).stdin(Stdio::null()).spawn().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(300));
-        std::fs::write(state_file(&rt), format!("{} gsr /v", child.id())).unwrap();
+        std::fs::write(state_file(&rt), format!("{} gsr-replay /v", child.id())).unwrap();
         send(&rt, Op::Save).unwrap();
+        // pause is for plain recordings: the replay buffer says no, and nothing is sent
+        assert!(send(&rt, Op::Pause).unwrap_err().contains("replay buffer cannot be paused"));
+        std::fs::write(state_file(&rt), format!("{} gsr /v", child.id())).unwrap();
         send(&rt, Op::Pause).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(300));
         send(&rt, Op::Stop).unwrap();

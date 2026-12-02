@@ -860,6 +860,28 @@ impl App {
                 self.st.widget_scripts = false;
                 self.settings_changed();
             }
+            Act::GameOpen(i) => {
+                let id = self.st.game_list.get(*i).map(|g| g.id.clone());
+                match id {
+                    Some(id) if self.st.game_open.as_ref().is_some_and(|(o, _)| *o == id) => self.st.game_open = None,
+                    Some(id) => {
+                        self.st.game_open = Some((id.clone(), vec![]));
+                        crate::games::items_async(id, self.tx.clone());
+                    }
+                    None => {}
+                }
+                self.dirty(&crate::app::SKind::Modal);
+            }
+            Act::GameSet(key) => {
+                if let Some((id, _)) = self.st.game_open.clone() {
+                    let (tx, key) = (self.tx.clone(), key.to_string());
+                    std::thread::spawn(move || {
+                        let _ = std::process::Command::new("nemo-game").args(["next", &id, &key]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                        let _ = tx.send(crate::app::Msg::GameItems(id.clone(), crate::games::load_items(&id)));
+                        let _ = tx.send(crate::app::Msg::GameList(crate::games::load_list()));
+                    });
+                }
+            }
             Act::GamePlay(i) => {
                 if let Some(g) = self.st.game_list.get(*i) {
                     crate::app::App::spawn(&["nemo-game".to_string(), "run".to_string(), g.id.clone()]);
@@ -868,10 +890,13 @@ impl App {
             Act::GamePreset(i) | Act::GameCard(i) => {
                 let card = matches!(a, Act::GameCard(_));
                 if let Some(g) = self.st.game_list.get(*i) {
+                    // in a thread: the change and the read are programs, and the settings window must not wait for them
                     let cmd = crate::games::next_setting(g, card);
-                    let _ = std::process::Command::new("nemo-game").args(&cmd).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
-                    self.st.game_list = crate::games::load_list();
-                    self.dirty(&crate::app::SKind::Modal);
+                    let tx = self.tx.clone();
+                    std::thread::spawn(move || {
+                        let _ = std::process::Command::new("nemo-game").args(&cmd).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                        let _ = tx.send(crate::app::Msg::GameList(crate::games::load_list()));
+                    });
                 }
             }
             Act::SWidgetDel(id) => {

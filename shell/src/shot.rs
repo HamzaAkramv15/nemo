@@ -178,6 +178,7 @@ const TARGETS: &[&str] = &[
     "settings:games",
     "settings:games-eco",
     "settings:games-eco-ok",
+    "settings:games-open",
     "settings:fonts",
     "settings:keys-rec",
     "settings:keys-custom",
@@ -499,14 +500,23 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             };
             st.game_probe.asusctl = arg.starts_with("games-eco");
             // the list: one game that can start, one that stops at a step (the page shows the step under the name)
-            if arg == "games" || arg.starts_with("games-eco") {
+            if arg == "games" || arg == "games-open" || arg.starts_with("games-eco") {
                 st.game_list = vec![
                     crate::games::GameRow { id: "being-a-dik".into(), name: "Being a DIK".into(), preset: "balanced".into(), gpu: String::new(), problem: None },
                     crate::games::GameRow { id: "win-game".into(), name: "Windows game".into(), preset: "performance".into(), gpu: "discrete".into(), problem: Some("«runner»: no Proton runner: nemo-game prepare".into()) },
                 ];
+                // the settings of the first game open (the values of the balanced preset)
+                if arg == "games-open" {
+                    let v = [("gpu", "auto"), ("window", "default"), ("scale", "0"), ("upscale", "off"), ("fps", "0"), ("sync", "auto"), ("shader_cache", "game"), ("overlay", "off"), ("gamemode", "on"), ("backup_saves", "off")];
+                    st.game_open = Some(("being-a-dik".into(), v.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect()));
+                }
             }
-            if arg.starts_with("games-eco") {
+            if arg.starts_with("games-eco") || arg == "games-open" {
                 st.stab = "games";
+            }
+            // the page is longer than the window: show its end, where the list of games is
+            if arg == "games-open" {
+                st.sscroll = (400, "games");
             }
             if arg == "phone" {
                 st.phone.found = Some(crate::phone::Found {

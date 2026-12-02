@@ -77,7 +77,15 @@ pub fn command_for(g: &Game, home: &Path, on_path: &dyn Fn(&str) -> bool) -> Res
 }
 
 /// the file types a Windows program has; a desktop file makes the file manager and the browser open them with `nemo-game open`
-pub const EXE_TYPES: &[&str] = &["application/x-ms-dos-executable", "application/x-msdownload", "application/vnd.microsoft.portable-executable", "application/x-dosexec", "application/x-msi"];
+/// (.msi is not here: `umu-run` has never been seen to run one on this system, so it is not claimed)
+pub const EXE_TYPES: &[&str] = &["application/x-ms-dos-executable", "application/x-msdownload", "application/vnd.microsoft.portable-executable", "application/x-dosexec"];
+
+/// a clicked program that looks like an installer, or came from the internet: it goes through the sandboxed install flow (home hidden, a prefix
+/// of its own, checksums checked), not straight to your files. The name says "setup" or "install", it is a .msi, or it lies in Downloads.
+pub fn looks_like_installer(file: &Path, home: &Path) -> bool {
+    let name = file.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    name.contains("setup") || name.contains("install") || name.ends_with(".msi") || file.starts_with(home.join("Downloads"))
+}
 
 pub fn desktop_file() -> String {
     format!(
@@ -118,6 +126,35 @@ pub struct Outcome {
     pub log: PathBuf,
 }
 
+/// how the last start of a game ended: kept in a small file next to its log, so that `check` does not have to read logs
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Last {
+    pub code: Option<i32>,
+    pub findings: Vec<String>,
+    pub at: u64,
+}
+
+impl Last {
+    pub fn path(log: &Path) -> PathBuf {
+        log.with_extension("last")
+    }
+    pub fn write(&self, log: &Path) {
+        let line = format!("{} {} {}\n", self.code.map(|c| c.to_string()).unwrap_or_else(|| "signal".into()), self.at, self.findings.join(","));
+        let _ = std::fs::write(Self::path(log), line);
+    }
+    pub fn read(log: &Path) -> Option<Last> {
+        let t = std::fs::read_to_string(Self::path(log)).ok()?;
+        let mut it = t.split_whitespace();
+        let code = it.next()?;
+        let at = it.next()?.parse().ok()?;
+        Some(Last { code: code.parse().ok(), at, findings: it.next().map(|f| f.split(',').filter(|x| !x.is_empty()).map(str::to_string).collect()).unwrap_or_default() })
+    }
+    pub fn from_outcome(o: &Outcome) -> Last {
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        Last { code: o.code, findings: o.findings.iter().map(|f| f.id.to_string()).collect(), at }
+    }
+}
+
 fn read_from(path: &Path, offset: u64) -> String {
     use std::io::{Read, Seek};
     let Ok(mut f) = std::fs::File::open(path) else { return String::new() };
@@ -135,6 +172,10 @@ fn read_from(path: &Path, offset: u64) -> String {
 pub fn run_with_retry(argv: &[String], env: &[(String, String)], cwd: Option<&Path>, log: &Path, quick: Duration, retries: u32) -> std::io::Result<Outcome> {
     if let Some(d) = log.parent() {
         std::fs::create_dir_all(d)?;
+    }
+    // every start has a log of its own: the last one is kept beside it as .1, so an old failure is never read as the state of this start
+    if std::fs::metadata(log).map(|m| m.len() > 0).unwrap_or(false) {
+        let _ = std::fs::rename(log, log.with_extension("log.1"));
     }
     let mut env: Vec<(String, String)> = env.to_vec();
     let mut added: Vec<(String, String)> = vec![];
@@ -218,6 +259,29 @@ mod tests {
     }
 
     #[test]
+    fn each_start_has_its_own_log_and_the_last_outcome_is_kept_apart() {
+        let d = tmp("nemo-game-last");
+        let log = d.join("g.log");
+        let bad = r#"echo "DXVK: Failed to create D3D11 device" >&2; exit 1"#;
+        let o = run_with_retry(&sh(bad), &[], None, &log, Duration::from_secs(30), 0).unwrap();
+        Last::from_outcome(&o).write(&log);
+        let l = Last::read(&log).unwrap();
+        assert_eq!((l.code, l.findings.as_slice()), (Some(1), &["d3d11-device".to_string()][..]));
+        // the next start works: its log has no trace of the old failure, and the old one is kept as .1
+        let o = run_with_retry(&sh("echo fine; exit 0"), &[], None, &log, Duration::from_secs(30), 0).unwrap();
+        Last::from_outcome(&o).write(&log);
+        let l = Last::read(&log).unwrap();
+        assert_eq!((l.code, l.findings.len()), (Some(0), 0), "a game that worked is not marked as failing");
+        assert!(!std::fs::read_to_string(&log).unwrap().contains("Failed to create"), "the new log is clean");
+        assert!(std::fs::read_to_string(log.with_extension("log.1")).unwrap().contains("Failed to create"), "the old one is kept");
+        // a signal is not a number
+        Last { code: None, findings: vec!["killed".into()], at: 5 }.write(&log);
+        assert_eq!(Last::read(&log).unwrap().code, None);
+        assert!(Last::read(&d.join("never.log")).is_none());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn a_failure_with_no_fix_or_a_fix_already_tried_is_not_retried_forever() {
         let d = tmp("nemo-game-noretry");
         // advice only: one attempt
@@ -266,6 +330,17 @@ mod tests {
         win.runner = "GE-Proton9-1".into();
         assert!(command_for(&win, &h, &have).is_err());
         let _ = std::fs::remove_dir_all(&h);
+    }
+
+    #[test]
+    fn installers_and_downloads_are_told_from_programs_you_keep() {
+        let h = Path::new("/home/me");
+        for yes in ["/x/Setup.exe", "/x/game_installer.exe", "/x/INSTALL-me.EXE", "/x/a.msi", "/home/me/Downloads/tool.exe", "/home/me/Downloads/sub/tool.exe"] {
+            assert!(looks_like_installer(Path::new(yes), h), "{yes}");
+        }
+        for no in ["/home/me/Games/BeingADIK/BeingADIK.exe", "/home/me/Documents/tool.exe", "/home/me/Downloads2/x.exe"] {
+            assert!(!looks_like_installer(Path::new(no), h), "{no}");
+        }
     }
 
     #[test]

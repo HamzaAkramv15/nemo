@@ -32,7 +32,7 @@ nemo-game diagnose LOGFILE                      what the table of failures says 
 The log of each game is `~/.local/state/nemo/games/ID.log`.
 
 ## Settings per game, and presets
-`nemo-game set ID KEY VALUE` (or the games page in settings: play, preset, card) changes one game; `nemo-game set ID help` lists the keys.
+`nemo-game set ID KEY VALUE` (or the games page in settings: click a game's name to open all its settings, play, preset and card on its row) changes one game; `nemo-game set ID help` lists the keys.
 
 | Key | Values | What it does |
 |---|---|---|
@@ -63,16 +63,18 @@ a changed or missing file stops it (`--force` to run anyway). When it ends well,
 on the game list with that prefix. A sandbox limits the harm a bad installer can do; it does not make a bad one good.
 
 ## Recording, saves, a desk for games
-- `nemo-game record start [SECONDS]|save|pause|stop|status`: with gpu-screen-recorder an instant replay (the last seconds are kept in memory; `save`
-  writes them to `~/Videos/nemo-replays`), with only wf-recorder a plain recording. The shell shows its red dot while one runs. Starting is always
-  your own act; bind `nemo-game record save` to a key for the replay.
+- `nemo-game record start [SECONDS]|save|pause|toggle|stop|status`: with gpu-screen-recorder an instant replay (the last seconds are kept in memory;
+  `save` writes them to `~/Videos/nemo-replays`; a replay buffer cannot be paused, per the program's manual), with only wf-recorder a plain recording.
+  The shell shows its red dot while one runs and stops it when the screen locks. Starting is always your own act. Keys: `Mod+Alt+R` saves the
+  replay, `Mod+Alt+Shift+R` starts or stops it (settings → keys). The flags and signals were taken from `gpu-screen-recorder`'s manual and tested
+  against a stand-in process; a real recording was not made on this machine, because it would record the live screen.
 - `nemo-game saves ID backup|restore|list` and `backup_saves`: Ludusavi copies the saves (it knows where thousands of games keep them). Not installed
   by Nemo: `flatpak install flathub com.mtkennerly.ludusavi`.
 - settings → games → «games on a desk of their own»: games open on a workspace named `games`; do-not-disturb and the performance profile already
   follow the focused game.
 
 ## Any Windows program: just click it
-A `.exe` (or `.msi`) opens with `nemo-game open` from the file manager, the browser's download list and the launcher, with no question asked. A Windows
+A `.exe` opens with `nemo-game open` from the file manager, the browser's download list and the launcher, with no question asked. A Windows
 program cannot run natively on Linux: something has to translate it. Nemo uses Proton (Wine with the graphics and compatibility fixes games need)
 through umu-launcher, and hides all of it: one shared hidden Windows folder (`~/.local/share/nemo/prefixes/default`) for programs you only click, a
 folder of its own for each program you add to the list. If it fails you get a notification with the cause.
@@ -80,11 +82,15 @@ folder of its own for each program you add to the list. If it fails you get a no
 ```
 nemo-game prepare      once: fetches the Proton-GE runner (about 600 MB, checked against the release's checksum, which shows the file is whole
                        but not who made it) and installs nothing else; umu fetches its own small runtime the first time it runs
-nemo-game register     makes .exe and .msi open with nemo-game (the installer does it; a program you chose yourself for them is left alone)
+nemo-game register     makes .exe open with nemo-game (the installer does it; a program you chose yourself for them is left alone)
 ```
 
-An installer (`setup.exe`) is a program like any other: it runs in the shared folder, and `nemo-game add "Name" /path/to/installed.exe` puts what it
-installed on the game list.
+**What runs with which rights.** A program you click that lives in your own folders (your games, your tools) runs with all your rights, in the shared
+prefix: Wine can read your files, as any program you start can. A program that **looks like an installer or came from the internet** (its name says
+`setup` or `install`, it is a `.msi`, or it lies in `~/Downloads`) is sent through the sandboxed install flow instead: your home folder hidden, a prefix of
+its own, checksums checked. `.msi` files are not claimed by Nemo yet (no one has seen `umu-run` run one here).
+`nemo-game install SETUP.exe NAME -- /S` runs an installer silently (everything after `--` goes to it) and, when it ends well, puts what it installed
+on the game list with its prefix.
 
 ## When a game does not start
 The launcher reads the log. A game that dies within 25 seconds with a known cause is started again (at most twice) with that cause's fix, and the fix

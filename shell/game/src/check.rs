@@ -2,7 +2,6 @@
 // `nemo-game check ID` and `nemo doctor games` show; the same checks run before a start so that the notification can say the step.
 
 use crate::registry::{Game, Kind};
-use crate::rules::diagnose;
 use std::path::Path;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -22,8 +21,8 @@ pub struct Machine<'a> {
     pub x_display: bool,
     /// the 32-bit Vulkan loader is installed
     pub lib32_vulkan: bool,
-    /// the log of the game's last start, if there is one (text)
-    pub last_log: Option<&'a str>,
+    /// how the game's last start ended, if it was ever started
+    pub last: Option<&'a crate::launch::Last>,
 }
 
 fn step(name: &'static str, ok: bool, detail: impl Into<String>) -> Step {
@@ -64,10 +63,11 @@ pub fn check(g: &Game, m: &Machine) -> Vec<Step> {
         let ok = !matches!(env.why, nemo_gpu::Why::DiscreteUnavailable(_));
         v.push(step("dedicated card", ok, "it was asked for and is not available (off in the BIOS or no driver): the game runs on the other card; nemo doctor games says why"));
     }
-    // what the last start said
-    if let Some(log) = m.last_log {
-        let f = diagnose(log, Some(1), 1000.0);
-        v.push(step("last start", f.is_empty(), f.first().map(|x| crate::rules::text(x.id, "en").to_string()).unwrap_or_default()));
+    // how the last start ended (not what an old log says: a failure that a retry cured is gone)
+    if let Some(l) = m.last {
+        let ok = l.code == Some(0);
+        let detail = l.findings.first().map(|id| crate::rules::text(id, "en").to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "it ended with an error and the log shows no cause: nemo-game diagnose".into());
+        v.push(step("last start", ok, detail));
     }
     v
 }
@@ -81,8 +81,8 @@ pub fn first_failure(steps: &[Step]) -> Option<&Step> {
 mod tests {
     use super::*;
 
-    fn m<'a>(home: &'a Path, on: &'a dyn Fn(&str) -> bool, rt: &'a nemo_gpu::Report, log: Option<&'a str>) -> Machine<'a> {
-        Machine { home, on_path: on, rt, x_display: true, lib32_vulkan: true, last_log: log }
+    fn m<'a>(home: &'a Path, on: &'a dyn Fn(&str) -> bool, rt: &'a nemo_gpu::Report, last: Option<&'a crate::launch::Last>) -> Machine<'a> {
+        Machine { home, on_path: on, rt, x_display: true, lib32_vulkan: true, last }
     }
     fn tmp(t: &str) -> std::path::PathBuf {
         nemo_px::paths::private_tmp(t).unwrap()
@@ -129,10 +129,14 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&sh, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert!(first_failure(&check(&g, &m(&h, &have, &rt, None))).is_none());
-        let bad = check(&g, &m(&h, &have, &rt, Some("DXVK: Failed to create D3D11 device")));
+        let failed = crate::launch::Last { code: Some(1), findings: vec!["d3d11-device".into()], at: 1 };
+        let bad = check(&g, &m(&h, &have, &rt, Some(&failed)));
         let f = first_failure(&bad).unwrap();
         assert_eq!(f.name, "last start");
         assert!(f.detail.contains("WineD3D"), "{}", f.detail);
+        // a start that worked after a retry leaves nothing to complain about
+        let worked = crate::launch::Last { code: Some(0), findings: vec![], at: 2 };
+        assert!(first_failure(&check(&g, &m(&h, &have, &rt, Some(&worked)))).is_none(), "a game that worked is not flagged by its past");
         // a dedicated card that is not there is a step of its own
         g.gpu = "discrete".into();
         assert_eq!(first_failure(&check(&g, &m(&h, &have, &rt, None))).unwrap().name, "dedicated card");
