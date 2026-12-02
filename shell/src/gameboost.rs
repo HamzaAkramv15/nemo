@@ -107,6 +107,61 @@ fn send(ops: Vec<(&'static str, u32)>) {
     });
 }
 
+/// what a Windows game (Proton) needs on this system, found without running anything (GX2: the read-only half; the provisioning asks first)
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Runtime {
+    pub steam: bool,
+    pub umu: bool,
+    pub gamescope: bool,
+    pub xwayland_satellite: bool,
+    /// the 32-bit Vulkan loader: many Windows games (and Steam itself) are 32-bit
+    pub lib32_vulkan: bool,
+    /// the newest Proton runner found: Steam's compatibilitytools.d or Nemo's own folder
+    pub runner: Option<String>,
+}
+
+/// `root`: the system root ("/"), `home`: the home folder, `on_path`: is a program on PATH (the three are parameters so that fake trees test it)
+pub fn runtime_at(root: &Path, home: &Path, on_path: &dyn Fn(&str) -> bool) -> Runtime {
+    let lib32 = ["usr/lib/libvulkan.so.1", "usr/lib32/libvulkan.so.1", "usr/lib/i386-linux-gnu/libvulkan.so.1", "lib/i386-linux-gnu/libvulkan.so.1"].iter().any(|p| root.join(p).exists());
+    // a runner is a folder with a `proton` file in it; the newest name wins (GE-Proton10-4 over GE-Proton10-3)
+    let mut runners: Vec<String> = vec![];
+    for d in [".local/share/Steam/compatibilitytools.d", ".steam/root/compatibilitytools.d", ".local/share/nemo/runners"] {
+        if let Ok(rd) = std::fs::read_dir(home.join(d)) {
+            for e in rd.flatten() {
+                if e.path().join("proton").exists() {
+                    runners.push(e.file_name().to_string_lossy().to_string());
+                }
+            }
+        }
+    }
+    runners.sort_by_key(|n| n.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse::<u32>().ok()).collect::<Vec<_>>());
+    let steam = on_path("steam") || home.join(".local/share/Steam").is_dir() || home.join(".var/app/com.valvesoftware.Steam").is_dir();
+    Runtime { steam, umu: on_path("umu-run"), gamescope: on_path("gamescope"), xwayland_satellite: on_path("xwayland-satellite"), lib32_vulkan: lib32, runner: runners.pop() }
+}
+
+/// packages that make up the missing parts, for the family of the package manager `pm` ("pacman", "dnf", "apt", …); umu and the runner are not
+/// packages everywhere: they come from Nemo's own signed download (asked first), so they are not in this list
+pub fn runtime_packages(rt: &Runtime, pm: &str) -> Vec<&'static str> {
+    let mut v = vec![];
+    let fam = |arch: &'static str, fedora: &'static str, debian: &'static str| match pm {
+        "pacman" => arch,
+        "dnf" => fedora,
+        "apt" => debian,
+        _ => "",
+    };
+    if !rt.gamescope {
+        v.push("gamescope");
+    }
+    if !rt.lib32_vulkan {
+        v.push(fam("lib32-vulkan-icd-loader lib32-mesa", "vulkan-loader.i686 mesa-vulkan-drivers.i686 mesa-dri-drivers.i686", "libvulkan1:i386 mesa-vulkan-drivers:i386"));
+    }
+    if !rt.steam {
+        v.push("steam");
+    }
+    v.retain(|p| !p.is_empty());
+    v
+}
+
 /// пакетный менеджер дистрибутива — для подсказки одной строкой
 fn pm() -> Option<(&'static str, &'static str)> {
     let w = crate::doctor::which;
@@ -180,6 +235,22 @@ pub fn doctor(y: &Sty) -> i32 {
     row(p.gamemode, "gamemode", if p.gamemode { crate::tf!("игра в фокусе регистрируется сама", "the focused game is registered by itself", "o jogo em foco é registrado automaticamente") } else { missing.push("gamemode"); crate::tf!("не установлен", "not installed", "não instalado") });
     row(p.ppd, "power profiles", if p.ppd { crate::tf!("«производительность» на время игры", "«performance» while you play", "«desempenho» enquanto você joga") } else { crate::tf!("нет power-profiles-daemon или tuned-ppd", "no power-profiles-daemon or tuned-ppd", "power-profiles-daemon ou tuned-ppd ausente") });
     row(p.mangohud, "MangoHud", if p.mangohud { crate::tf!("конфиг в цветах палитры (если он не твой)", "a config in the palette colours (unless it is your own)", "uma configuração com as cores da paleta (exceto se for personalizada)") } else { missing.push("mangohud"); crate::tf!("не установлен", "not installed", "não instalado") });
+    // Windows games: what Proton needs (found by looking, nothing is run or downloaded)
+    let rt = runtime_at(Path::new("/"), &nemo_px::paths::home(), &crate::doctor::which);
+    println!("   {}", y.dim(&crate::tf!("Windows-игры (Proton):", "Windows games (Proton):", "jogos de Windows (Proton):")));
+    let no = || crate::tf!("не найдено", "not found", "não encontrado");
+    row(rt.steam, "Steam", if rt.steam { crate::tf!("найден", "found", "encontrado") } else { no() });
+    row(rt.umu, "umu-launcher", if rt.umu { crate::tf!("найден", "found", "encontrado") } else { crate::tf!("не найден: Nemo скачает сам, с проверкой подписи, спросив тебя", "not found: Nemo downloads it, signature-checked, after asking you", "não encontrado: o Nemo baixa, com verificação de assinatura, depois de perguntar") });
+    row(rt.runner.is_some(), "Proton", rt.runner.clone().unwrap_or_else(|| crate::tf!("нет раннера (Proton-GE): скачивается так же, с твоего согласия", "no runner (Proton-GE): downloaded the same way, with your consent", "sem runner (Proton-GE): baixado do mesmo modo, com o seu consentimento")));
+    row(rt.gamescope, "gamescope", if rt.gamescope { crate::tf!("найден", "found", "encontrado") } else { no() });
+    row(rt.lib32_vulkan, "32-bit Vulkan", if rt.lib32_vulkan { crate::tf!("найден", "found", "encontrado") } else { crate::tf!("нет 32-битного Vulkan: многие игры и сам Steam не запустятся", "no 32-bit Vulkan: many games and Steam itself will not start", "sem Vulkan de 32 bits: muitos jogos e o próprio Steam não iniciam") });
+    row(rt.xwayland_satellite, "xwayland-satellite", if rt.xwayland_satellite { crate::tf!("найден", "found", "encontrado") } else { no() });
+    if let Some((cmd, pk)) = pm().map(|(b, c)| (c, runtime_packages(&rt, b))) {
+        if !pk.is_empty() {
+            println!("\n   {} {}", y.dim(&crate::tf!("для Windows-игр добавить:", "for Windows games add:", "para jogos de Windows adicionar:")), y.bold(&format!("{cmd} {}", pk.join(" "))));
+        }
+    }
+    println!();
     if !missing.is_empty() {
         if let Some((_, cmd)) = pm() {
             let pk: Vec<&str> = missing.iter().map(|m| pkg(m)).filter(|p| !p.is_empty()).collect();
@@ -188,4 +259,51 @@ pub fn doctor(y: &Sty) -> i32 {
     }
     println!();
     0
+}
+
+#[cfg(test)]
+mod runtime_tests {
+    use super::*;
+
+    fn dir(tag: &str) -> std::path::PathBuf {
+        nemo_px::paths::private_tmp(tag).unwrap()
+    }
+    fn touch(root: &Path, rel: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, "").unwrap();
+    }
+
+    #[test]
+    fn a_bare_system_lacks_everything_and_the_packages_are_named_per_family() {
+        let (root, home) = (dir("nemo-rt-root"), dir("nemo-rt-home"));
+        let rt = runtime_at(&root, &home, &|_| false);
+        assert_eq!(rt, Runtime::default());
+        assert_eq!(runtime_packages(&rt, "dnf"), vec!["gamescope", "vulkan-loader.i686 mesa-vulkan-drivers.i686 mesa-dri-drivers.i686", "steam"]);
+        assert_eq!(runtime_packages(&rt, "pacman")[1], "lib32-vulkan-icd-loader lib32-mesa");
+        assert_eq!(runtime_packages(&rt, "apt")[1], "libvulkan1:i386 mesa-vulkan-drivers:i386");
+        // a family we have no 32-bit names for gets the ones it does have, not a blank
+        assert_eq!(runtime_packages(&rt, "zypper"), vec!["gamescope", "steam"]);
+        for p in [root, home] {
+            let _ = std::fs::remove_dir_all(p);
+        }
+    }
+
+    #[test]
+    fn what_is_there_is_found_and_the_newest_runner_wins() {
+        let (root, home) = (dir("nemo-rt-root2"), dir("nemo-rt-home2"));
+        touch(&root, "usr/lib/libvulkan.so.1");
+        touch(&home, ".local/share/Steam/compatibilitytools.d/GE-Proton9-27/proton");
+        touch(&home, ".local/share/Steam/compatibilitytools.d/GE-Proton10-4/proton");
+        touch(&home, ".local/share/Steam/compatibilitytools.d/GE-Proton10-10/proton");
+        touch(&home, ".local/share/Steam/compatibilitytools.d/not-a-runner/readme");
+        let rt = runtime_at(&root, &home, &|p| p == "gamescope" || p == "umu-run");
+        assert!(rt.lib32_vulkan && rt.gamescope && rt.umu && rt.steam, "{rt:?}");
+        assert!(!rt.xwayland_satellite);
+        assert_eq!(rt.runner.as_deref(), Some("GE-Proton10-10"), "10-10 is newer than 10-4 and 9-27 (numbers, not text order)");
+        assert_eq!(runtime_packages(&rt, "dnf"), Vec::<&str>::new(), "nothing to add");
+        for p in [root, home] {
+            let _ = std::fs::remove_dir_all(p);
+        }
+    }
 }
