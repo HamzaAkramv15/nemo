@@ -5,7 +5,7 @@
 |---|---|---|
 | Unit and property tests (`proptest`) of parsers and text matching | `shell/src/*`, `shell/px/src/*` | `cargo test`, the gate |
 | Golden pictures (205), deterministic: fixed time zone, repo fonts only, no system icons | `tools/golden.sh` | the gate, CI |
-| D-Bus on a private bus (`dbus-daemon`): the notification service answers the standard questions and handles the fixtures below | `shell/src/dbus.rs` (`bus_tests`) | `cargo test` (skips with a note when `dbus-daemon` is missing) |
+| D-Bus on a private bus (`dbus-daemon`): the notification service, the tray watcher with a fake item, the music code with a fake MPRIS player | `shell/src/dbus.rs` (`bus_tests`, `tray_bus_tests`), `shell/src/media.rs` (`bus_tests`) | `cargo test` (skips with a note when `dbus-daemon` or `playerctl` is missing) |
 | Ratchets: clippy, hard-coded colours, hard-coded numbers, detail audit, binary size | `tools/check.sh` | the gate, CI |
 | Kill-the-shell and soak | `tools/resilience.sh`, `tools/soak.sh` | by hand, before a release |
 | Smoke test: a real shell on a headless sway, every window opened and closed | `tools/smoke.sh` | CI (`smoke` workflow), by hand in a container |
@@ -55,6 +55,5 @@ The branches build against `nemo-px` 3.3.0, whose tag `px-v3.3.0` is cut by `too
 Known weakness: icon-only buttons are named by their icon (`left`, `menu`); real labels come with the tooltips.
 
 ## Not done yet
-- Tray and MPRIS integration tests on the private bus.
 - `nemo-shot` and `nemo-monitor` for the screen reader (see the table).
 - niri itself in CI (no headless mode); `tools/smoke.sh` runs the shell on sway instead.

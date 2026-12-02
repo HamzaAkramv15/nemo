@@ -768,3 +768,118 @@ mod bus_tests {
         assert!(crit.body.chars().count() <= MAX_BODY + 1 && crit.body.ends_with('…'), "a long body is capped and marked ({} chars)", crit.body.chars().count());
     }
 }
+
+#[cfg(test)]
+mod tray_tests {
+    use super::*;
+
+    #[test]
+    fn the_tray_takes_a_known_item_again_and_stops_at_64() {
+        let regs: Regs = Arc::new(Mutex::new(Vec::new()));
+        let r = |i: usize| Reg { bus: format!(":1.{i}"), path: "/StatusNotifierItem".into(), owner: format!(":1.{i}") };
+        assert!(reg_put(&regs, r(1)));
+        assert!(reg_put(&regs, r(1)), "the same item again is an update, not a second entry");
+        assert_eq!(regs.lock().unwrap().len(), 1);
+        for i in 2..=64 {
+            assert!(reg_put(&regs, r(i)));
+        }
+        assert!(!reg_put(&regs, r(65)), "a program that registers icons in a loop does not fill the bar");
+        assert!(reg_put(&regs, r(5)), "an item that is already there can still be updated at the ceiling");
+        assert_eq!(regs.lock().unwrap().len(), 64);
+    }
+}
+
+/// The tray against a private bus: a program registers a StatusNotifierItem with the watcher the shell owns, the shell reads its properties and
+/// the item arrives as a tray event; the watcher lists it. Same shape as `bus_tests` (outer test starts the bus, inner test runs against it).
+#[cfg(test)]
+mod tray_bus_tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+
+    struct Item;
+    #[zbus::interface(name = "org.kde.StatusNotifierItem")]
+    impl Item {
+        #[zbus(property)]
+        fn id(&self) -> String {
+            "testapp".into()
+        }
+        #[zbus(property)]
+        fn title(&self) -> String {
+            "Test application".into()
+        }
+        #[zbus(property)]
+        fn status(&self) -> String {
+            "Active".into()
+        }
+        #[zbus(property)]
+        fn icon_name(&self) -> String {
+            "mail-unread".into()
+        }
+        #[zbus(property)]
+        fn item_is_menu(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn a_tray_item_registers_over_a_private_bus() {
+        let Ok(mut bus) = Command::new("dbus-daemon").args(["--session", "--nofork", "--print-address=1"]).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+            eprintln!("no dbus-daemon: the private-bus tray test is skipped");
+            return;
+        };
+        use std::io::BufRead;
+        let mut addr = String::new();
+        std::io::BufReader::new(bus.stdout.take().unwrap()).read_line(&mut addr).unwrap();
+        let st = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "dbus::tray_bus_tests::inner_tray_over_the_bus", "--ignored", "--nocapture", "--test-threads=1"])
+            .env("DBUS_SESSION_BUS_ADDRESS", addr.trim())
+            .status()
+            .unwrap();
+        let _ = bus.kill();
+        let _ = bus.wait();
+        assert!(st.success(), "the inner tray test failed (run it by hand against a private bus: cargo test inner_tray -- --ignored)");
+    }
+
+    #[test]
+    #[ignore]
+    fn inner_tray_over_the_bus() {
+        let (tx, rx) = calloop::channel::channel::<Msg>();
+        spawn(tx, false, true);
+        // the program: its own connection, an item object, registered with the watcher by its bus name
+        let app = {
+            let mut c = None;
+            for _ in 0..50 {
+                if let Ok(conn) = zbus::blocking::Connection::session() {
+                    let up = conn.call_method(Some("org.freedesktop.DBus"), "/org/freedesktop/DBus", Some("org.freedesktop.DBus"), "NameHasOwner", &"org.kde.StatusNotifierWatcher").ok().and_then(|m| m.body().deserialize::<bool>().ok()).unwrap_or(false);
+                    if up {
+                        c = Some(conn);
+                        break;
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            c.expect("the tray watcher did not appear on the private bus")
+        };
+        app.object_server().at("/StatusNotifierItem", Item).unwrap();
+        let me = app.unique_name().unwrap().to_string();
+        app.call_method(Some("org.kde.StatusNotifierWatcher"), "/StatusNotifierWatcher", Some("org.kde.StatusNotifierWatcher"), "RegisterStatusNotifierItem", &(me.as_str(),)).unwrap();
+        // the watcher lists it
+        let items: Vec<String> = zbus::blocking::Proxy::new(&app, "org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher").unwrap().get_property("RegisteredStatusNotifierItems").unwrap();
+        assert_eq!(items, vec![format!("{me}/StatusNotifierItem")]);
+        // and the shell got the event with what the program said
+        let mut ev: calloop::EventLoop<'static, Vec<Msg>> = calloop::EventLoop::try_new().unwrap();
+        ev.handle().insert_source(rx, |e, _, out: &mut Vec<Msg>| {
+            if let calloop::channel::Event::Msg(m) = e {
+                out.push(m);
+            }
+        }).unwrap();
+        let mut got = vec![];
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !got.iter().any(|m| matches!(m, Msg::Tray(TrayEv::Upsert { .. }))) && std::time::Instant::now() < end {
+            ev.dispatch(Some(std::time::Duration::from_millis(100)), &mut got).unwrap();
+        }
+        let up = got.iter().find_map(|m| if let Msg::Tray(TrayEv::Upsert { id, title, status, icon, bus, path, .. }) = m { Some((id.clone(), title.clone(), status.clone(), icon.clone(), bus.clone(), path.clone())) } else { None }).expect("no tray event arrived");
+        assert_eq!((up.0.as_str(), up.1.as_str(), up.2.as_str(), up.3.as_str()), ("testapp", "Test application", "Active", "mail-unread"));
+        assert_eq!((up.4.as_str(), up.5.as_str()), (me.as_str(), "/StatusNotifierItem"));
+    }
+}

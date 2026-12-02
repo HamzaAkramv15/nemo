@@ -344,3 +344,132 @@ mod tests {
         assert_eq!(shown(&[], ""), "");
     }
 }
+
+/// The music code against a private bus: a fake MPRIS player is on the bus, the shell's two threads (the list of players by D-Bus, the
+/// state by `playerctl -a -F`) must report it with the title and the status the player gave. Needs `dbus-daemon` and `playerctl`;
+/// skips with a note when either is missing. Same shape as the notification and tray tests in dbus.rs.
+#[cfg(test)]
+mod bus_tests {
+    use super::*;
+    use std::collections::HashMap;
+    use std::process::{Command as Cmd, Stdio as Sio};
+    use zbus::zvariant::{OwnedValue, Value};
+
+    struct Root;
+    #[zbus::interface(name = "org.mpris.MediaPlayer2")]
+    impl Root {
+        #[zbus(property)]
+        fn identity(&self) -> String {
+            "Fake Player".into()
+        }
+        #[zbus(property)]
+        fn can_quit(&self) -> bool {
+            false
+        }
+        #[zbus(property)]
+        fn can_raise(&self) -> bool {
+            false
+        }
+        #[zbus(property)]
+        fn has_track_list(&self) -> bool {
+            false
+        }
+    }
+
+    struct Player;
+    #[zbus::interface(name = "org.mpris.MediaPlayer2.Player")]
+    impl Player {
+        #[zbus(property)]
+        fn playback_status(&self) -> String {
+            "Playing".into()
+        }
+        #[zbus(property)]
+        fn metadata(&self) -> HashMap<String, OwnedValue> {
+            let mut m = HashMap::new();
+            m.insert("xesam:title".to_string(), Value::from("Test Song").try_into().unwrap());
+            m.insert("xesam:artist".to_string(), Value::from(vec!["Test Artist".to_string()]).try_into().unwrap());
+            m.insert("mpris:length".to_string(), Value::from(215_000_000i64).try_into().unwrap());
+            m.insert("mpris:trackid".to_string(), Value::from(zbus::zvariant::ObjectPath::try_from("/test/track/1").unwrap()).try_into().unwrap());
+            m
+        }
+        #[zbus(property)]
+        fn position(&self) -> i64 {
+            30_000_000
+        }
+        #[zbus(property)]
+        fn can_control(&self) -> bool {
+            true
+        }
+        #[zbus(property)]
+        fn can_play(&self) -> bool {
+            true
+        }
+        #[zbus(property)]
+        fn can_pause(&self) -> bool {
+            true
+        }
+        #[zbus(property)]
+        fn can_go_next(&self) -> bool {
+            true
+        }
+        #[zbus(property)]
+        fn can_go_previous(&self) -> bool {
+            true
+        }
+        #[zbus(property)]
+        fn can_seek(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn a_player_on_a_private_bus_is_listed_and_its_track_is_read() {
+        if Cmd::new("playerctl").arg("--version").stdout(Sio::null()).stderr(Sio::null()).status().is_err() {
+            eprintln!("no playerctl: the private-bus music test is skipped");
+            return;
+        }
+        let Ok(mut bus) = Cmd::new("dbus-daemon").args(["--session", "--nofork", "--print-address=1"]).stdout(Sio::piped()).stderr(Sio::null()).spawn() else {
+            eprintln!("no dbus-daemon: the private-bus music test is skipped");
+            return;
+        };
+        use std::io::BufRead;
+        let mut addr = String::new();
+        std::io::BufReader::new(bus.stdout.take().unwrap()).read_line(&mut addr).unwrap();
+        let st = Cmd::new(std::env::current_exe().unwrap())
+            .args(["--exact", "media::bus_tests::inner_music_over_the_bus", "--ignored", "--nocapture", "--test-threads=1"])
+            .env("DBUS_SESSION_BUS_ADDRESS", addr.trim())
+            .status()
+            .unwrap();
+        let _ = bus.kill();
+        let _ = bus.wait();
+        assert!(st.success(), "the inner music test failed (run it by hand against a private bus: cargo test inner_music -- --ignored)");
+    }
+
+    #[test]
+    #[ignore]
+    fn inner_music_over_the_bus() {
+        // the player first, so that the shell finds it both by the list and by playerctl
+        let c = zbus::blocking::Connection::session().expect("session bus");
+        c.object_server().at("/org/mpris/MediaPlayer2", Root).unwrap();
+        c.object_server().at("/org/mpris/MediaPlayer2", Player).unwrap();
+        c.request_name("org.mpris.MediaPlayer2.fake").unwrap();
+        let (tx, rx) = calloop::channel::channel::<Msg>();
+        spawn(tx);
+        let mut ev: calloop::EventLoop<'static, Vec<Msg>> = calloop::EventLoop::try_new().unwrap();
+        ev.handle().insert_source(rx, |e, _, out: &mut Vec<Msg>| {
+            if let calloop::channel::Event::Msg(m) = e {
+                out.push(m);
+            }
+        }).unwrap();
+        let mut got: Vec<Msg> = vec![];
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let have = |g: &[Msg]| g.iter().any(|m| matches!(m, Msg::Players(l) if l.iter().any(|p| p == "fake"))) && g.iter().any(|m| matches!(m, Msg::Media(s) if s.title == "Test Song"));
+        while !have(&got) && std::time::Instant::now() < end {
+            ev.dispatch(Some(std::time::Duration::from_millis(100)), &mut got).unwrap();
+        }
+        assert!(got.iter().any(|m| matches!(m, Msg::Players(l) if l.iter().any(|p| p == "fake"))), "the player is not in the list of players");
+        let s = got.iter().find_map(|m| if let Msg::Media(s) = m { (s.title == "Test Song").then_some(s) } else { None }).expect("no media state with the track arrived");
+        assert_eq!((s.inst.as_str(), s.status.as_str(), s.artist.as_str()), ("fake", "Playing", "Test Artist"));
+        assert!((s.length - 215.0).abs() < 0.01, "length in seconds: {}", s.length);
+    }
+}
