@@ -163,6 +163,10 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         }
         y += 4;
     }
+    // драйвер есть, но не работает (нет модуля для этого ядра, нет modeset…): по строке на каждую беду, тревогой
+    for i in &p.drivers {
+        y += ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 80), &crate::gpu::driver_message(i).1, t.warn, 4) + 8;
+    }
     // окна игр: как их открывает niri
     y = title(ui, b.x, y, b.w, "игровые окна");
     crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_fullscreen", None);

@@ -1,0 +1,14 @@
+[package]
+name = "nemo-gpu"
+version = "3.3.0"
+edition = "2021"
+description = "The truth about the graphics cards of a machine and the environment a game needs to run on the one chosen (shared by the shell and the game launcher)"
+license = "MIT"
+repository = "https://github.com/HamzaAkramv15/nemo"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[dev-dependencies]
+nemo-px = { path = "../px" }

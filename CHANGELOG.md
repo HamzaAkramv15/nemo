@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Games: which card a game runs on:** `nemo doctor games` now shows, for each choice (auto, integrated, dedicated), the exact variables a game would get (from the system's switcheroo-control when it answers, otherwise Nemo's own table), and says plainly when the dedicated card is unavailable. It also names graphics-driver problems that need no hardware to detect: the NVIDIA module missing for the running kernel, `nvidia_drm` without modeset, nouveau holding an NVIDIA card, and a module/library version mismatch (shown on the Games page too). The graphics code is now a small library crate (`nemo-gpu`) the future game launcher shares.
 - **Calmer in power saver:** while the power profile is power-saver, animations stand still (a switch in settings → devices → power; on by default). `nemo-shell config schema` prints the settings the UI is generated from, as JSON. `tools/fuzz.sh` and a weekly workflow run the property tests with 50000 cases each.
 - **Quality page:** `docs/QUALITY.md` lists what is tested and how, the notification hint compliance table, and the open findings with owners.
 - **Light theme:** disabled buttons are easier to read.

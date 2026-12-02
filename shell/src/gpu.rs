@@ -4,97 +4,8 @@
 // переключать режим без ведома человека нельзя: Eco — это батарея, и выбор его. Всё читается по корню `root`, поэтому проверяется
 // на поддельных деревьях sysfs.
 
-use std::path::Path;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Gpu {
-    /// intel | nvidia | amd | other
-    pub vendor: &'static str,
-    pub pci: String,
-    /// имя драйвера, к которому привязано устройство (None — не привязано)
-    pub driver: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Report {
-    pub gpus: Vec<Gpu>,
-    /// прошивка ASUS: Some(true) — дискретная карта выключена
-    pub asus_dgpu_disabled: Option<bool>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum Verdict {
-    /// одна видеокарта (или нет дискретной): переключать нечего
-    NoDiscrete,
-    /// дискретная работает: есть на шине, есть драйвер (и, если проверяли, видна в Vulkan)
-    Ok(&'static str),
-    /// выключена прошивкой ноутбука (Eco)
-    OffByFirmware,
-    /// на шине есть, драйвера нет
-    NoDriver(&'static str),
-    /// драйвер есть, но в Vulkan её нет
-    NotInVulkan(&'static str),
-}
-
-fn vendor_of(id: &str) -> &'static str {
-    match id.trim().trim_start_matches("0x").to_lowercase().as_str() {
-        "8086" => "intel",
-        "10de" => "nvidia",
-        "1002" | "1022" => "amd",
-        _ => "other",
-    }
-}
-
-fn read(p: &Path) -> String {
-    std::fs::read_to_string(p).unwrap_or_default().trim().to_string()
-}
-
-/// видеокарты по `root`/sys (в машине root = «/»): класс PCI 0x03xxxx — дисплейные устройства
-pub fn scan(root: &Path) -> Report {
-    let mut gpus = vec![];
-    if let Ok(rd) = std::fs::read_dir(root.join("sys/bus/pci/devices")) {
-        for e in rd.flatten() {
-            let d = e.path();
-            if !read(&d.join("class")).trim_start_matches("0x").starts_with("03") {
-                continue;
-            }
-            let driver = std::fs::read_link(d.join("driver")).ok().and_then(|l| l.file_name().map(|n| n.to_string_lossy().to_string()));
-            gpus.push(Gpu { vendor: vendor_of(&read(&d.join("vendor"))), pci: e.file_name().to_string_lossy().to_string(), driver });
-        }
-    }
-    gpus.sort_by(|a, b| a.pci.cmp(&b.pci));
-    let asus = read(&root.join("sys/devices/platform/asus-nb-wmi/dgpu_disable"));
-    Report { gpus, asus_dgpu_disabled: match asus.as_str() { "1" => Some(true), "0" => Some(false), _ => None } }
-}
-
-/// названия устройств из `vulkaninfo --summary` (строки «deviceName = …»)
-pub fn vulkan_devices(summary: &str) -> Vec<String> {
-    summary.lines().filter_map(|l| l.trim().strip_prefix("deviceName").and_then(|r| r.split_once('=')).map(|(_, n)| n.trim().to_string())).collect()
-}
-
-fn discrete(r: &Report) -> Vec<&Gpu> {
-    r.gpus.iter().filter(|g| g.vendor == "nvidia" || (g.vendor == "amd" && r.gpus.len() > 1)).collect()
-}
-
-/// итог по шагам PCI → драйвер → Vulkan; `vulkan` — None, если Vulkan не проверяли (быстрая проверка без vulkaninfo)
-pub fn verdict(r: &Report, vulkan: Option<&[String]>) -> Verdict {
-    let d = discrete(r);
-    if d.is_empty() {
-        return if r.asus_dgpu_disabled == Some(true) { Verdict::OffByFirmware } else { Verdict::NoDiscrete };
-    }
-    let g = d[0];
-    if g.driver.is_none() {
-        return Verdict::NoDriver(g.vendor);
-    }
-    if let Some(v) = vulkan {
-        let word = if g.vendor == "nvidia" { "nvidia" } else { "amd" };
-        let radeon = g.vendor == "amd";
-        if !v.is_empty() && !v.iter().any(|n| { let n = n.to_lowercase(); n.contains(word) || (radeon && n.contains("radeon")) }) {
-            return Verdict::NotInVulkan(g.vendor);
-        }
-    }
-    Verdict::Ok(g.vendor)
-}
+// the scan, the verdict, the choice and the variables of a game live in the library `nemo-gpu` (the game launcher uses it too); here are the words
+pub use nemo_gpu::*;
 
 /// (важность, текст) для страницы игр и `nemo doctor games`; None — говорить нечего
 pub fn message(v: &Verdict, asusctl: bool, chosen: bool) -> Option<(bool, String)> {
@@ -117,6 +28,35 @@ pub fn message(v: &Verdict, asusctl: bool, chosen: bool) -> Option<(bool, String
         Verdict::NoDriver(v) => (true, crate::tf!("Видеокарта {} найдена, но драйвер не загружен: игры идут на встроенной (проверь установку драйвера и `dmesg`).", "A {} graphics card was found but its driver is not loaded: games run on the integrated GPU (check the driver install and `dmesg`).", "Uma placa {} foi encontrada, mas o driver não está carregado: os jogos usam a integrada (verifique o driver e o `dmesg`).", v)),
         Verdict::NotInVulkan(v) => (true, crate::tf!("Видеокарта {} с драйвером есть, но в Vulkan её нет: проверь пакеты Vulkan для неё (vulkaninfo --summary).", "A {} graphics card with a driver is there, but Vulkan does not list it: check its Vulkan packages (vulkaninfo --summary).", "Uma placa {} com driver existe, mas o Vulkan não a lista: verifique os pacotes Vulkan (vulkaninfo --summary).", v)),
     })
+}
+
+/// (важность, текст) для проблемы с драйвером: всегда тревога, потому что игра на такой карте не запустится
+pub fn driver_message(i: &DriverIssue) -> (bool, String) {
+    (
+        true,
+        match i {
+            DriverIssue::NvidiaNoModule => crate::tf!(
+                "Драйвер NVIDIA установлен, но для запущенного ядра нет модуля nvidia (так бывает после обновления ядра, пока модуль не собран): перезагрузись в прошлое ядро или пересобери модуль (akmods / dkms).",
+                "The NVIDIA driver is installed but the running kernel has no nvidia module (this happens after a kernel update until the module is built): boot the previous kernel or rebuild the module (akmods / dkms).",
+                "O driver da NVIDIA está instalado, mas o kernel em uso não tem o módulo nvidia (acontece após atualizar o kernel, até o módulo ser compilado): inicie o kernel anterior ou recompile o módulo (akmods / dkms)."
+            ),
+            DriverIssue::NvidiaNoModeset => crate::tf!(
+                "У модуля nvidia_drm выключен modeset: Wayland и игры его требуют. Добавь в параметры ядра nvidia_drm.modeset=1 и перезагрузись.",
+                "nvidia_drm is loaded without modeset, which Wayland and games need. Add nvidia_drm.modeset=1 to the kernel parameters and reboot.",
+                "O módulo nvidia_drm está sem modeset, que o Wayland e os jogos exigem. Adicione nvidia_drm.modeset=1 aos parâmetros do kernel e reinicie."
+            ),
+            DriverIssue::NouveauWithProprietary => crate::tf!(
+                "Видеокарту NVIDIA держит открытый драйвер nouveau, хотя проприетарный установлен: игры пойдут медленно. Отключи nouveau (blacklist) и перезагрузись.",
+                "The NVIDIA card is held by the open nouveau driver although the proprietary one is installed: games will be slow. Blacklist nouveau and reboot.",
+                "A placa NVIDIA está com o driver aberto nouveau, embora o proprietário esteja instalado: os jogos ficarão lentos. Coloque o nouveau na lista negra e reinicie."
+            ),
+            DriverIssue::VersionMismatch { module, userspace } => crate::tf!(
+                "Версии драйвера NVIDIA не совпадают: модуль {module}, библиотеки {userspace}. Перезагрузись; если не помогло, переустанови драйвер.",
+                "The NVIDIA driver versions differ: module {module}, libraries {userspace}. Reboot; if that does not help, reinstall the driver.",
+                "As versões do driver da NVIDIA diferem: módulo {module}, bibliotecas {userspace}. Reinicie; se não resolver, reinstale o driver."
+            ),
+        },
+    )
 }
 
 #[cfg(test)]

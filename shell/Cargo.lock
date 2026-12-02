@@ -839,6 +839,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nemo-gpu"
+version = "3.3.0"
+dependencies = [
+ "nemo-px",
+ "serde_json",
+]
+
+[[package]]
 name = "nemo-px"
 version = "3.3.0"
 dependencies = [
@@ -863,6 +871,7 @@ dependencies = [
  "calloop-wayland-source",
  "image",
  "libc",
+ "nemo-gpu",
  "nemo-px",
  "proptest",
  "serde",

@@ -20,6 +20,8 @@ pub struct Probe {
     pub mangohud: bool,
     /// видеокарты по sysfs и выключена ли дискретная прошивкой (gpu.rs)
     pub gpu: crate::gpu::Report,
+    /// драйверы, которые есть, но не работают (gpu.rs): пусто, если нет карты NVIDIA или всё в порядке
+    pub drivers: Vec<crate::gpu::DriverIssue>,
     /// есть asusctl: тогда в подсказке точная команда
     pub asusctl: bool,
 }
@@ -39,6 +41,7 @@ pub fn probe() -> Probe {
         ppd: which("powerprofilesctl") || which("tuned-adm"),
         mangohud: which("mangohud"),
         gpu: crate::gpu::scan(Path::new("/")),
+        drivers: crate::gpu::check_drivers(Path::new("/"), &rel),
         asusctl: which("asusctl"),
     }
 }
@@ -146,6 +149,25 @@ pub fn doctor(y: &Sty) -> i32 {
         Some((false, text)) => println!("   {} {}\n", y.dim("·"), y.dim(&text)),
         None => println!(),
     }
+    for i in &p.drivers {
+        println!("   {} {}", y.warn("!"), crate::gpu::driver_message(i).1);
+    }
+    if !p.drivers.is_empty() {
+        println!();
+    }
+    // what a game gets for each choice (the launcher sets exactly these): the system's own table when switcheroo-control answers
+    let sw = crate::gpu::switcheroo();
+    println!("   {} {}", y.dim(&crate::tf!("на какой карте идёт игра:", "which card a game runs on:", "em que placa o jogo roda:")), y.dim(&if sw.is_some() { "switcheroo-control" } else { "nemo" }.to_string()));
+    for c in [crate::gpu::Choice::Auto, crate::gpu::Choice::Integrated, crate::gpu::Choice::Discrete] {
+        let e = crate::gpu::launch_env(&p.gpu, &gv, c, sw.as_deref());
+        let what = match (&e.why, e.vars.is_empty()) {
+            (crate::gpu::Why::DiscreteUnavailable(_), _) => crate::tf!("недоступна: игра пойдёт на той, что работает", "not available: the game runs on the one that works", "indisponível: o jogo roda na que funciona"),
+            (_, true) => crate::tf!("ничего не нужно", "nothing to set", "nada a definir"),
+            _ => e.vars.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" "),
+        };
+        println!("   {} {:<24}{}", y.ok("·"), c.as_str(), y.dim(&what));
+    }
+    println!();
     let mut missing: Vec<&str> = vec![];
     let row = |ok: bool, name: &str, note: String| println!("   {} {:<24}{}", mark(ok), name, y.dim(&note));
     row(p.ntsync, "ntsync", if p.ntsync {
