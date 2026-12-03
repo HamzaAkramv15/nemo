@@ -9,7 +9,17 @@ pub use nemo_px::paths::{config_dir, data_dir, home, state_dir};
 
 /// every write of the settings file goes through here: the file as it is now is snapshotted first (at most once in ten minutes),
 /// so whatever a person does there is a way back (cfgsnap.rs)
+/// may this file be written right now? In safe mode the shell runs on the DEFAULT settings, so writing its own settings file would
+/// replace everything the person set with the defaults: it is refused (the file is left exactly as it is, as `Settings::load` promises).
+pub fn may_write(path: &std::path::Path, settings: &std::path::Path, safe: bool) -> bool {
+    !(safe && path == settings)
+}
+
 pub fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    if !may_write(path, &settings_path(), crate::crashlog::safe()) {
+        eprintln!("nemo: safe mode: {} is not written (your settings are kept as they are)", path.display());
+        return Ok(());
+    }
     if path == settings_path() {
         crate::cfgsnap::before_write();
     }
@@ -1605,6 +1615,15 @@ impl Settings {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn safe_mode_never_writes_over_the_settings_file() {
+        let s = std::path::Path::new("/x/shell.json");
+        let other = std::path::Path::new("/x/palette.json");
+        assert!(!super::may_write(s, s, true), "defaults must not replace the person's file");
+        assert!(super::may_write(other, s, true), "other files are still written");
+        assert!(super::may_write(s, s, false), "normally the settings are saved");
+    }
+
 
     /// у каждого ключа страницы есть ключ в настройках: опечатка не должна молча оставить ключ несброшенным
     #[test]

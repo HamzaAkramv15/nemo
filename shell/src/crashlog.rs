@@ -30,7 +30,8 @@ pub fn recent_exits(log: &str, now: u64, window: u64) -> u32 {
             let mut it = l.split_whitespace();
             let t: u64 = it.next()?.parse().ok()?;
             let rc: i32 = it.next()?.parse().ok()?;
-            (rc != 0 && t <= now && now - t <= window).then_some(())
+            // 143 is SIGTERM: somebody asked the shell to stop (a logout, a restart); that is not a crash
+            (rc != 0 && rc != 143 && t <= now && now - t <= window).then_some(())
         })
         .count() as u32
 }
@@ -110,6 +111,7 @@ mod tests {
         let log = "1000 0\n1100 137\n1200 101\n1250 1\n";
         assert_eq!(recent_exits(log, 1300, WINDOW), 3, "a kill (137), a panic exit (101) and a failure (1); the quit (0) is not a crash");
         assert_eq!(recent_exits("junk\n1000 x\n", 1300, WINDOW), 0);
+        assert_eq!(recent_exits("1000 143\n1001 143\n1002 143\n", 1300, WINDOW), 0, "being asked to stop is not a crash");
         assert_eq!(recent_exits("100 9\n", 5000, WINDOW), 0, "old");
     }
 

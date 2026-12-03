@@ -262,7 +262,7 @@ pub fn shell_start_line(set: &Settings) -> String {
     if set.session_units {
         return "spawn-sh-at-startup \"systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE DISPLAY; systemctl --user start nemo-session.target\"".into();
     }
-    "spawn-sh-at-startup \"n=0; until nemo-shell; do rc=$?; mkdir -p $HOME/.local/state/nemo; echo $(date +%s) $rc >> $HOME/.local/state/nemo/shell-exits.log; n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"".into()
+    "spawn-sh-at-startup \"n=0; until nemo-shell; do rc=$?; [ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ] || break; mkdir -p $HOME/.local/state/nemo; echo $(date +%s) $rc >> $HOME/.local/state/nemo/shell-exits.log; n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"".into()
 }
 
 /// часть nemo: base.kdl из своей копии и nemo.kdl по настройкам. Пишется, только если другая:
