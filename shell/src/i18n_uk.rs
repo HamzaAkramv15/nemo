@@ -1757,4 +1757,10 @@ const UK: &[(&str, &str)] = &[
     ("video and music player", "плеєр відео та музики"),
     ("action · {}", "дія · {}"),
     ("app action", "дія програми"),
+    ("click a row: any font on the system, searched by name", "натисни на рядок: будь-який шрифт із системи, пошук за назвою"),
+    ("the browser picks it up on its next start", "браузер підхопить при наступному запуску"),
+    ("all system fonts", "усі шрифти системи"),
+    ("search by name", "пошук за назвою"),
+    ("clear the search", "очистити пошук"),
+    ("families on this system", "родин у системі"),
 ];

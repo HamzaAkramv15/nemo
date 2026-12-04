@@ -209,7 +209,7 @@ Settings → look → «pixel look» moves these keys, `iconPixel` and `cursor` 
 
 | Key | Default | Meaning |
 |---|---|---|
-| `fontShell` | `"sans"` | the shell's font (any fontconfig family); `"sans"` the system sans, empty: Tiny5 (the pixel look). Non-pixel fonts are sized to Tiny5's cap height so layouts hold |
+| `fontShell` | `"sans"` | the shell's font (any fontconfig family); `"sans"` the system sans, empty: Tiny5 (the pixel look). Settings → fonts opens the list of every installed family with a search, and `nemo-shell config set fontShell "Name"` refuses a name the system does not have. Non-pixel fonts are sized to Tiny5's cap height so layouts hold; on a fractional screen scale text is drawn in the screen's own pixels, so it stays sharp |
 | `fontFiles`, `fontView` | `"sans"` | nemo-files / nemo-view; empty: as the shell |
 | `fontUi` | `"sans"` | GTK/Qt apps: empty Tiny5 on its grid, `"sans"` the system sans, or a family |
 | `fontPt` | `0` | size of a non-pixel `fontUi`, pt; 0: 11 |

@@ -180,6 +180,7 @@ const TARGETS: &[&str] = &[
     "settings:games-eco-ok",
     "settings:games-open",
     "settings:fonts",
+    "settings:fonts-pick",
     "settings:keys-rec",
     "settings:keys-custom",
     "settings:keys-layout",
@@ -236,6 +237,10 @@ const NATIVE: &[&str] = &["Русский"]; // i18n-ok
 /// --transparent: без подложки, с честной альфой (картинки для README кладутся на обои)
 static CLEAR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// `--scale`: снимок так, как его увидит экран с дробным масштабом (1.25): текст в родном
+/// разрешении, остальное — клетками. 1.0 — обычный снимок
+static SHOT_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1000);
+
 pub fn run(args: &[String]) -> i32 {
     let mut lang = String::new();
     let mut out = PathBuf::from("shots");
@@ -251,9 +256,13 @@ pub fn run(args: &[String]) -> i32 {
             "--defaults" => defaults = true,
             "--fit" => fit = true,
             "--theme" => mode = it.next().map(|m| m == "light"),
+            "--scale" => {
+                let v = it.next().and_then(|v| v.parse::<f64>().ok()).unwrap_or(1.0).clamp(1.0, 4.0);
+                SHOT_SCALE.store((v * 1000.0).round() as u32, std::sync::atomic::Ordering::Relaxed);
+            }
             "--transparent" => CLEAR.store(true, std::sync::atomic::Ordering::Relaxed),
             "-h" | "--help" | "list" => {
-                println!("nemo-shell shot [TARGET…] [--lang CODE] [--defaults] [--fit] [--transparent] [-o DIR]\ntargets: {}", TARGETS.join(" "));
+                println!("nemo-shell shot [TARGET…] [--lang CODE] [--defaults] [--fit] [--transparent] [--scale N] [-o DIR]\ntargets: {}", TARGETS.join(" "));
                 return 0;
             }
             // widget:КИНД-СУФФИКС — любой вид любого размера (s, m, l) с подложкой (f): `widget:graph-lf`; для проверки всех видов подряд
@@ -467,6 +476,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         "settings" => {
             st.modal = Some(Modal::Settings);
             st.stab = crate::settings::find(if arg.starts_with("access") { "access" } else { arg }).map(|t| t.id).unwrap_or("color");
+            // страница выбора шрифта (список всех семейств системы) — как её видно из вкладки «шрифты»
+            if arg.starts_with("fonts-pick") {
+                st.stab = "fonts";
+                st.font_pick = Some(crate::fonttab::FontPick { key: "font_shell", find: crate::ui::Field::default() });
+            }
             // высокая контрастность: тема считается заново, как после переключателя
             if arg == "access-hc" {
                 st.set.high_contrast = true;
@@ -1082,10 +1096,12 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         }
         _ => (300, 200),
     };
-    let mut buf = vec![0u32; (w * h) as usize];
+    let sc = SHOT_SCALE.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1000.0;
+    let (pw, ph) = crate::gfx::phys(w, h, sc as f64);
+    let mut buf = vec![0u32; (pw * ph) as usize];
     {
         let mut ui = Ui {
-            cv: Canvas::new(&mut buf, w, h),
+            cv: Canvas::scaled(&mut buf, w, h, sc),
             f: &mut res.fonts,
             ic: &mut res.icons,
             t: st.t,
@@ -1160,7 +1176,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             _ => {}
         }
     }
-    save_png(&buf, w, h, path);
+    save_png(&buf, pw, ph, path);
 }
 
 const ICON_APPS: &[&str] = &["librewolf", "firefox", "kitty", "org.telegram.desktop", "steam", "discord", "chromium", "spotify", "obs", "code", "gimp", "vlc", "nemo-files", "nemo-view", "nemo-play", "no-such-app"];
