@@ -54,4 +54,10 @@ for n in 1 2; do
 done
 sleep 3
 if [[ -e "$home/.local/state/nemo/safe-mode" ]]; then ok "three crashes in a row: the next start is in safe mode"; else bad "no safe mode after three crashes (the marker is missing: $home/.local/state/nemo/safe-mode)"; fi
+# no compositor (a logout leaves the socket file behind): a clean exit, so the start loop stops and nothing counts as a crash
+d=$(mktemp -d); mkdir -p "$d/run" "$d/home"; chmod 700 "$d/run"
+python3 -c "import socket;s=socket.socket(socket.AF_UNIX);s.bind('$d/run/wayland-9');s.close()"
+env -i HOME="$d/home" XDG_RUNTIME_DIR="$d/run" WAYLAND_DISPLAY=wayland-9 PATH=/usr/bin:/bin timeout 20 "$BIN" >/dev/null 2>&1; rc=$?
+[[ $rc == 0 ]] && ok "a dead compositor socket is a clean exit" || bad "a dead compositor socket gave exit $rc"
+rm -rf "$d"
 exit $fail

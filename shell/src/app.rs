@@ -726,11 +726,17 @@ pub fn run() {
     // файлы старых версий — в ~/.config/nemo (dirs.rs); команды читают и старые, пока шелл их не перенёс
     crate::dirs::migrate();
     // из TTY или по ssh: понятная строка вместо паники
+    // No compositor to run in (a TTY, ssh, or a logout that left the socket FILE behind with nobody listening) is not a crash: the shell
+    // ends cleanly, so niri's start loop stops and nothing is recorded that would later start the next session in safe mode.
     let Ok(conn) = Connection::connect_to_env() else {
         eprintln!("nemo-shell: no Wayland display (start it inside niri, or set WAYLAND_DISPLAY)");
-        std::process::exit(1);
+        std::process::exit(0);
     };
-    let (globals, mut queue) = registry_queue_init::<App>(&conn).expect("wayland registry");
+    // the compositor can also go away between the connection and the first answer
+    let Ok((globals, mut queue)) = registry_queue_init::<App>(&conn) else {
+        eprintln!("nemo-shell: the compositor went away");
+        std::process::exit(0);
+    };
     let qh = queue.handle();
     let mut ev: EventLoop<'static, App> = EventLoop::try_new().expect("event loop");
     let handle = ev.handle();

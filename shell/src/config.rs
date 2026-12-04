@@ -966,10 +966,8 @@ impl Default for Settings {
 impl Settings {
     pub fn load() -> Settings {
         let p = settings_path();
-        // safe mode (repeated crashes): the default look, the file is left exactly as it is for repair
-        if crate::crashlog::safe() {
-            return Settings::default();
-        }
+        // safe mode (repeated crashes) leaves the person's scripts out (plugins.rs) and does not write the file (write_atomic). It still
+        // READS it: showing the default desktop looks like everything the person made was deleted.
         match std::fs::read_to_string(&p) {
             Ok(t) => {
                 // a file that is not JSON is kept aside before anything can write over it
