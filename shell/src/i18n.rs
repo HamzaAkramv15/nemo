@@ -1457,4 +1457,10 @@ const PAIRS: &[(&str, &str)] = &[
     ("плеер видео и музыки", "video and music player"),
     ("действие · {}", "action · {}"),
     ("действие программы", "app action"),
+    ("нажми на строку: любой шрифт из системы, поиск по названию", "click a row: any font on the system, searched by name"),
+    ("браузер подхватит при следующем запуске", "the browser picks it up on its next start"),
+    ("все шрифты системы", "all system fonts"),
+    ("поиск по названию", "search by name"),
+    ("очистить поиск", "clear the search"),
+    ("семейств в системе", "families on this system"),
 ];

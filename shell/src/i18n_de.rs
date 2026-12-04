@@ -1757,4 +1757,10 @@ const DE: &[(&str, &str)] = &[
     ("video and music player", "Video- und Musikplayer"),
     ("action · {}", "Aktion · {}"),
     ("app action", "App-Aktion"),
+    ("click a row: any font on the system, searched by name", "Zeile anklicken: jede Schrift des Systems, Suche nach Namen"),
+    ("the browser picks it up on its next start", "der Browser übernimmt es beim nächsten Start"),
+    ("all system fonts", "alle Schriften des Systems"),
+    ("search by name", "nach Namen suchen"),
+    ("clear the search", "Suche löschen"),
+    ("families on this system", "Schriftfamilien im System"),
 ];

@@ -1591,4 +1591,10 @@ const PT_BR: &[(&str, &str)] = &[
     ("video and music player", "player de vídeo e música"),
     ("action · {}", "ação · {}"),
     ("app action", "ação do app"),
+    ("click a row: any font on the system, searched by name", "clique numa linha: qualquer fonte do sistema, busca por nome"),
+    ("the browser picks it up on its next start", "o navegador aplica na próxima inicialização"),
+    ("all system fonts", "todas as fontes do sistema"),
+    ("search by name", "buscar por nome"),
+    ("clear the search", "limpar a busca"),
+    ("families on this system", "famílias neste sistema"),
 ];
