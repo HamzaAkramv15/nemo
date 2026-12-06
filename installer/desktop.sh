@@ -88,6 +88,14 @@ do_niri_config() {
     printf '%s\n' "# nemo: ~/.local/bin in niri's PATH even when niri-session imported a PATH without it" "[Service]" \
       "ExecStartPre=/bin/sh -c 'case \":\$PATH:\" in *\":\$HOME/.local/bin:\"*) ;; *) systemctl --user set-environment PATH=\"\$HOME/.local/bin:\$PATH\";; esac'" \
       >"$CFG/systemd/user/niri.service.d/60-nemo-path.conf"
+    # when the login session is gone but niri.service lives on, the next login is refused ("A niri session is already running"):
+    # a small watcher next to niri stops it (tools/nemo-session-watch explains when it acts)
+    install -Dm755 "$ROOT/tools/nemo-session-watch" "$BIN/nemo-session-watch"
+    printf '%s\n' "# nemo: stop niri when its login session is really gone" "[Unit]" "Description=Stop niri when its login session is gone" \
+      "PartOf=niri.service" "After=niri.service" "" "[Service]" "ExecStart=$BIN/nemo-session-watch" "Nice=19" \
+      >"$CFG/systemd/user/nemo-session-watch.service"
+    printf '%s\n' "# nemo: run the session watcher with niri" "[Unit]" "Wants=nemo-session-watch.service" \
+      >"$CFG/systemd/user/niri.service.d/65-nemo-session-watch.conf"
     systemctl --user daemon-reload 2>/dev/null
   fi
 }

@@ -1,0 +1,44 @@
+#!/bin/sh
+# nemo-session-watch: stop niri when the login session that started it is really gone.
+#
+# Why: niri-session starts niri as a user service and waits for it. If that waiting script ends for any other reason (a signal reaching the
+# login terminal, a kill), the login session closes but niri.service keeps running with no access to the screen. The login screen comes
+# back, and the next login is refused with "A niri session is already running" until something stops the old niri (seen 2026-12-06: a
+# login that took the person into KDE first, whose logout finally stopped it).
+#
+# This runs next to niri.service (PartOf it) and checks the session every few seconds. It acts only when the session is clearly gone,
+# several times in a row: state "closing", or logind saying there is no such session. An empty or odd answer (a busy system, a hiccup)
+# never stops the desktop.
+#
+# NEMO_LOGINCTL, NEMO_STOP and NEMO_EVERY exist so the logic can be tested without touching a real session.
+
+sid=${XDG_SESSION_ID:-}
+[ -n "$sid" ] || exit 0
+LC=${NEMO_LOGINCTL:-loginctl}
+every=${NEMO_EVERY:-3}
+need=3
+bad=0
+while sleep "$every"; do
+    st=$("$LC" show-session "$sid" -p State --value 2>&1)
+    rc=$?
+    case "$st" in
+        active|online) bad=0 ;;
+        closing) bad=$((bad + 1)) ;;
+        *)
+            # gone: logind answers with an error that says so; anything else (empty, a timeout) is not proof
+            if [ "$rc" -ne 0 ] && printf '%s' "$st" | grep -qiE "no session|not found|no such|does not exist"; then
+                bad=$((bad + 1))
+            else
+                bad=0
+            fi
+            ;;
+    esac
+    if [ "$bad" -ge "$need" ]; then
+        if [ -n "${NEMO_STOP:-}" ]; then
+            sh -c "$NEMO_STOP"
+        else
+            systemctl --user stop niri.service
+        fi
+        exit 0
+    fi
+done
