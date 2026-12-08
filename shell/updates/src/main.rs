@@ -67,7 +67,10 @@ fn main() {
             let mut st: State = std::fs::read_to_string(state_path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
             let refreshed = if args.iter().any(|a| a == "--no-refresh") { Ok(()) } else { nemo_updates::pk::refresh() };
             match refreshed.and_then(|_| nemo_updates::pk::updates()) {
-                Ok(items) => {
+                Ok(mut items) => {
+                    // apps and firmware: their own tools; a missing tool simply adds nothing
+                    items.extend(nemo_updates::local::flatpak());
+                    items.extend(nemo_updates::local::firmware());
                     let summary = summarize(&items);
                     st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None };
                 }
