@@ -637,6 +637,8 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("no colour", "بلا لون"),
+    ("on the desktop", "على سطح المكتب"),
     ("again to {}", "مرة أخرى لـ {}"),
     ("press again", "اضغط مرة أخرى"),
     ("within four seconds; otherwise nothing happens", "خلال أربع ثوانٍ؛ وإلا فلن يحدث شيء"),

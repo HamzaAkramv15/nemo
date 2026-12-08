@@ -666,11 +666,12 @@ mod tests {
 
     #[test]
     fn window_bounds() {
-        assert_eq!(window(0, 100, SPARE), 0..24);
-        assert_eq!(window(5, 100, SPARE), 12..44);
-        assert_eq!(window(5, 30, SPARE), 12..30);
+        // видимые строки и по SPARE запасных с каждой стороны, в номерах клеток (не зависит от размера сетки)
+        assert_eq!(window(0, 100, SPARE), 0..(ROWS + SPARE) * COLS);
+        assert_eq!(window(5, 100, SPARE), (5 - SPARE) * COLS..(5 + ROWS + SPARE) * COLS);
+        assert_eq!(window(5, 12, SPARE), ((5 - SPARE) * COLS).min(12)..12);
         assert_eq!(window(9, 3, SPARE), 3..3);
-        assert_eq!(window(5, 100, 0), 20..36);
+        assert_eq!(window(5, 100, 0), 5 * COLS..(5 + ROWS) * COLS);
     }
 
     #[test]
@@ -714,21 +715,23 @@ mod tests {
         spawn(tiles, q.clone(), move |i, _| tx.send(i).is_ok());
         let w = Worker(q.clone());
         let got = |n: usize| -> Vec<usize> { (0..n).map(|_| rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()).collect() };
-        // сначала видимые строки 0..4, потом запасные 4..6
-        let a = got(24);
-        let mut first = a[..16].to_vec();
+        // сначала видимые строки, потом запасные
+        let (vis, win0) = (ROWS * COLS, (ROWS + SPARE) * COLS);
+        let a = got(win0);
+        let mut first = a[..vis].to_vec();
         first.sort();
-        assert_eq!(first, (0..16).collect::<Vec<_>>());
+        assert_eq!(first, (0..vis).collect::<Vec<_>>());
         let mut all = a;
         all.sort();
-        assert_eq!(all, (0..24).collect::<Vec<_>>());
+        assert_eq!(all, (0..win0).collect::<Vec<_>>());
         assert!(rx.recv_timeout(std::time::Duration::from_millis(200)).is_err());
-        // прокрутили к строке 8: окно 24..56, сделанное заново не делается
+        // прокрутили к строке 8: новое окно, сделанное заново не делается
         q.0.lock().unwrap().top = 8;
         q.1.notify_all();
-        let mut b = got(32);
+        let (lo, hi) = (((8 - SPARE) * COLS).max(win0), (8 + ROWS + SPARE) * COLS);
+        let mut b = got(hi - lo);
         b.sort();
-        assert_eq!(b, (24..56).collect::<Vec<_>>());
+        assert_eq!(b, (lo..hi).collect::<Vec<_>>());
         // закрыли — нить выходит и роняет send
         drop(w);
         assert!(matches!(rx.recv_timeout(std::time::Duration::from_secs(5)), Err(std::sync::mpsc::RecvTimeoutError::Disconnected)));

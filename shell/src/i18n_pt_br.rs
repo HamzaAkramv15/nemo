@@ -1624,4 +1624,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("press again", "pressione de novo"),
     ("within four seconds; otherwise nothing happens", "em até quatro segundos; senão nada acontece"),
     ("restart", "reiniciar"),
+    ("no colour", "sem cor"),
+    ("on the desktop", "na área de trabalho"),
 ];

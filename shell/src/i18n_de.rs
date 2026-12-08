@@ -1796,4 +1796,6 @@ const DE: &[(&str, &str)] = &[
     ("press again", "nochmal drücken"),
     ("within four seconds; otherwise nothing happens", "innerhalb von vier Sekunden; sonst passiert nichts"),
     ("restart", "neu starten"),
+    ("no colour", "keine Farbe"),
+    ("on the desktop", "auf dem Desktop"),
 ];

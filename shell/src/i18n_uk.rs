@@ -1796,4 +1796,6 @@ const UK: &[(&str, &str)] = &[
     ("press again", "натисни ще раз"),
     ("within four seconds; otherwise nothing happens", "протягом чотирьох секунд; інакше нічого не станеться"),
     ("restart", "перезавантажити"),
+    ("no colour", "без кольору"),
+    ("on the desktop", "на столі"),
 ];

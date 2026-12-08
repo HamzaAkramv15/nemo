@@ -1491,4 +1491,6 @@ const PAIRS: &[(&str, &str)] = &[
     ("нажми ещё раз", "press again"),
     ("в течение четырёх секунд; иначе ничего не случится", "within four seconds; otherwise nothing happens"),
     ("перезагрузить", "restart"),
+    ("без цвета", "no colour"),
+    ("на столе", "on the desktop"),
 ];
