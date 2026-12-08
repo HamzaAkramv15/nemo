@@ -1762,4 +1762,9 @@ const DE: &[(&str, &str)] = &[
     ("this has no actions of its own", "dafür gibt es keine eigenen Aktionen"),
     ("Enter — run · Esc — back", "Enter — ausführen · Esc — zurück"),
     ("Enter — launch · Alt+Enter — actions · = > / ? : — modes · Tab — clipboard", "Enter — starten · Alt+Enter — Aktionen · = > / ? : — Modi · Tab — Zwischenablage"),
+    ("when to lock and turn off the screen, caffeine, power profiles, keyboard backlight", "wann sperren und Bildschirm aus, Koffein, Energieprofile, Tastaturbeleuchtung"),
+    ("night light: warm colours in the evening, by the sun or by the clock", "Nachtlicht: warme Farben am Abend, nach Sonne oder Uhr"),
+    ("power & sleep", "Energie & Ruhe"),
+    ("effects", "Effekte"),
+    ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "Sitzung: Apps beim Anmelden wieder öffnen, Nemos Teile in der niri-Konfiguration, Schnellaktionen"),
 ];

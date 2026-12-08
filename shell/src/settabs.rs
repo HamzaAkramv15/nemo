@@ -484,6 +484,18 @@ pub(crate) fn tab_power(ui: &mut Ui, st: &State, b: R) {
     y += 52;
     ui.toggle(R::new(lx, y, half, 40), "запирать перед сном", "крышка, suspend, таймер системы", s.lock_sleep, Act::SBool("lock_sleep"));
     y += 46;
+    // кофе: не давать засыпать и гасить экран; правая кнопка на чашке в баре листает те же сроки
+    y = title(ui, b.x, y, b.w, "кофе: не засыпать");
+    ui.toggle(R::new(lx, y, half, 40), "кофе", if st.caffeine.on { "вкл" } else { "выкл" }, st.caffeine.on, Act::CaffeineToggle);
+    num_btn(ui, R::new(rx, y + 6, half, 26), "выкл. через, мин (0=нет)", s.num("caffeine_minutes"), "caffeine_minutes");
+    y += 46;
+    let qw = (b.w - 4 * 6) / 5;
+    for (k, (label, key)) in [("30 мин", "caffeine_30"), ("1 ч", "caffeine_60"), ("2 ч", "caffeine_120"), ("4 ч", "caffeine_240"), ("без срока", "caffeine_inf")].into_iter().enumerate() {
+        ui.button(R::new(b.x + k as i32 * (qw + 6), y, qw, 28), label, "coffee", Tone::Plain, false, true, Act::SCycle(key));
+    }
+    y += 40;
+    ui.toggle(R::new(lx, y, b.w, 26), "кофе само", "пока окно на весь экран (видео, доклад)", s.caffeine_auto, Act::SBool("caffeine_auto"));
+    y += 38;
     // питание: профиль на батарее и от сети; предел заряда, если ноутбук его отдаёт
     y = title(ui, b.x, y, b.w, "питание");
     let prof_name = |p: &str| match p {
@@ -526,23 +538,9 @@ pub(crate) fn tab_comfort(ui: &mut Ui, st: &State, b: R) {
     let s = &st.set;
     let half = (b.w - 20) / 2;
     let (lx, rx) = (b.x, b.x + half + 20);
-    // кофе: не давать засыпать и гасить экран; правая кнопка на чашке в баре листает те же сроки
-    let mut y = title(ui, b.x, b.y, b.w, "кофе: не засыпать");
-    ui.toggle(R::new(lx, y, half, 40), "кофе", if st.caffeine.on { "вкл" } else { "выкл" }, st.caffeine.on, Act::CaffeineToggle);
-    num_btn(ui, R::new(rx, y + 6, half, 26), "выкл. через, мин (0=нет)", s.num("caffeine_minutes"), "caffeine_minutes");
-    y += 46;
-    let qw = (b.w - 4 * 6) / 5;
-    for (k, (label, key)) in [("30 мин", "caffeine_30"), ("1 ч", "caffeine_60"), ("2 ч", "caffeine_120"), ("4 ч", "caffeine_240"), ("без срока", "caffeine_inf")].into_iter().enumerate() {
-        ui.button(R::new(b.x + k as i32 * (qw + 6), y, qw, 28), label, "coffee", Tone::Plain, false, true, Act::SCycle(key));
-    }
-    y += 40;
-    ui.toggle(R::new(lx, y, b.w, 26), "кофе само", "пока окно на весь экран (видео, доклад)", s.caffeine_auto, Act::SBool("caffeine_auto"));
-    y += 38;
-    // не беспокоить: то же, что в уведомлениях и в игровом режиме
-    y += 8;
-    ui.toggle(R::new(lx, y, half, 26), "не беспокоить", "", s.dnd, Act::SBool("dnd"));
-    y += 38;
-    // ночной свет: wlsunset; по координатам — от заката до восхода, иначе по часам
+    let mut y = b.y;
+    // ночной свет: wlsunset; по координатам — от заката до восхода, иначе по часам (своя вкладка рядом с экранами;
+    // кофе ушёл к питанию и сну, «не беспокоить» и рыбка — к уведомлениям)
     y = title(ui, b.x, y, b.w, "ночной свет: по солнцу или по часам");
     let has = crate::doctor::which("wlsunset");
     ui.toggle(R::new(lx, y, half, 40), "ночной свет", if has { "wlsunset" } else { "нужен wlsunset" }, s.night, Act::SBool("night"));
@@ -566,16 +564,6 @@ pub(crate) fn tab_comfort(ui: &mut Ui, st: &State, b: R) {
         }
     }
     y += 40;
-    let who = match s.personality.as_str() {
-        "off" => "молчит",
-        "playful" => "игривая",
-        _ => "тихая",
-    };
-    y = title(ui, b.x, y, b.w, "рыбка Nemo");
-    opt_btn(ui, R::new(lx, y, half, 26), "характер рыбки", who, Act::SCycle("personality"));
-    y += 30;
-    ui.text_in(PX, R::new(lx, y, b.w, 20), "одна короткая фраза о зарядке, кофе и обновлениях", ui.t.text_faint);
-    y += 30;
     let _ = y;
 }
 
@@ -733,6 +721,16 @@ pub(crate) fn tab_notif(ui: &mut Ui, st: &State, b: R) {
     // яркость: подсветка ноутбука (bright.rs), у настольного монитора её нет
     ui.toggle(R::new(rx, y, half, 40), "яркость на экране", "при смене подсветки ноутбука", s.osd_bright, Act::SBool("osd_bright"));
     y += 50;
+    let who = match s.personality.as_str() {
+        "off" => "молчит",
+        "playful" => "игривая",
+        _ => "тихая",
+    };
+    y = title(ui, b.x, y, b.w, "рыбка Nemo");
+    opt_btn(ui, R::new(lx, y, half, 26), "характер рыбки", who, Act::SCycle("personality"));
+    y += 30;
+    ui.text_in(PX, R::new(lx, y, b.w, 20), "одна короткая фраза о зарядке, кофе и обновлениях", ui.t.text_faint);
+    y += 30;
     y = title(ui, b.x, y, b.w, "сервер");
     ui.toggle(R::new(lx, y, b.w, 40), "сервер уведомлений Nemo", "выкл — mako, dunst и т.п. (после перезапуска шелла)", s.agent_notif, Act::SBool("agent_notif"));
 }

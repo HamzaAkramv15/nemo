@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Settings sorted by what they hold:** groups are appearance, desktop, devices, apps, accessibility and system («every day» and «diagnostics» are gone). Caffeine moved to «power & sleep» beside lock and screen-off, night light has its own page beside screens, the Nemo fish moved to notifications, «view» is called «effects», language & time sit in system. Page keys are unchanged, so links, search and the launcher still open the same pages.
 ## 3.3.1
 
 - **Launcher finds more:** letters with marks match plain ones (café, Cyrillic yo, Arabic vowel marks and alef forms), a search typed in the wrong keyboard layout still finds the app (Russian or Arabic letters for a Latin name, and back), and one typo is forgiven from four letters on; exact matches still come first. **Alt+Enter** shows the actions of the selected row: an app's own actions, or «open folder» and «copy path» for a file; Esc goes back.
