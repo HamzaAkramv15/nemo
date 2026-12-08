@@ -80,8 +80,12 @@ pub struct Walls {
     pub previewing: Option<usize>,
     /// пробел: колода отходит в сторону, видны только обои (ещё пробел или Esc — назад)
     pub peek: bool,
-    /// выбранная карта растёт в обои: какая и с каких пор (потом — walls_pick)
-    pub choosing: Option<(usize, std::time::Instant)>,
+    /// эта карта только что поставлена: на ней и в шапке — «✓ поставлено»
+    pub set_now: Option<usize>,
+    /// рука скользит: на сколько карт сдвинулась передняя и когда (рисование доводит до места за SLIDE)
+    pub slide: Option<(f32, std::time::Instant)>,
+    /// когда колода открылась (рука поднимается снизу за RISE)
+    pub opened: Option<std::time::Instant>,
     /// клетка под клавиатурой
     pub cur: usize,
     /// первая видимая строка
@@ -202,9 +206,6 @@ fn tile_rect(i: usize, top: usize) -> Option<R> {
     Some(R::new(GX + c * (TW + GAP), GY + r * (TH + LABEL + GAP), TW, TH))
 }
 
-/// сколько растёт выбранная карта в обои
-pub const GROW: std::time::Duration = std::time::Duration::from_millis(380);
-
 /// тема, которую дала бы картинка (её акцент), или нынешняя, если акцента нет
 fn card_theme(st: &State, acc: Option<u32>) -> nemo_px::theme::Theme {
     match acc {
@@ -233,6 +234,28 @@ fn card_rect(d: i32, w: i32, h: i32) -> (R, f32) {
     (R::new(x as i32 - cw / 2, bottom - ch, cw, ch), s)
 }
 
+/// карта на дробном смещении (во время скольжения руки): между двумя соседними местами по той же дуге
+fn card_at(df: f32, w: i32, h: i32) -> (R, f32) {
+    let a = df.floor();
+    let t = df - a;
+    let (ra, sa) = card_rect(a as i32, w, h);
+    if t < 0.001 {
+        return (ra, sa);
+    }
+    let (rb, sb) = card_rect(a as i32 + 1, w, h);
+    let l = |x: i32, y: i32| x + ((y - x) as f32 * t).round() as i32;
+    (R::new(l(ra.x, rb.x), l(ra.y, rb.y), l(ra.w, rb.w), l(ra.h, rb.h)), sa + (sb - sa) * t)
+}
+
+/// скольжение руки к новой передней карте и подъём руки при открытии
+pub const SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
+pub const RISE: std::time::Duration = std::time::Duration::from_millis(240);
+
+fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+}
+
 /// маленькое пиксельное сердце (избранное): 7×6 клеток
 fn heart(ui: &mut Ui, x: i32, y: i32, k: i32, c: crate::gfx::C) {
     const H: [&str; 6] = [" ## ## ", "#######", "#######", " ##### ", "  ###  ", "   #   "];
@@ -255,19 +278,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let own = crate::wall::own(&st.set);
     let is_on = |i: usize| if i == 0 { own.is_none() } else { own.as_deref() == Some(wl.tiles[i].as_path()) };
     let fav = |i: usize| i > 0 && st.set.wall_favs.iter().any(|f| Path::new(f) == wl.tiles[i].as_path());
-    // ── выбранная карта растёт в обои ──
-    if let Some((i, at)) = wl.choosing {
-        let k = (at.elapsed().as_secs_f32() / GROW.as_secs_f32()).clamp(0.0, 1.0);
-        let k = 1.0 - (1.0 - k) * (1.0 - k);
-        let (from, _) = card_rect(0, w, h);
-        let lerp = |a: i32, b: i32| a + ((b - a) as f32 * k) as i32;
-        let r = R::new(lerp(from.x, 0), lerp(from.y, 0), lerp(from.w, w), lerp(from.h, h));
-        if let Some(Some(img)) = wl.thumbs.get(&i) {
-            ui.cv.image_scaled(img, r, 1.0);
-        }
-        ui.anim = true;
-        return;
-    }
+    // колода прозрачна: под ней — настоящий стол с виджетами, баром и доком, уже в примеряемых обоях и цветах
     // ── шапка ──
     let hb = R::new(0, 0, w, 52);
     // подложка шапки — и под лентой с подсказкой: на светлых обоях подсказка иначе не читается
@@ -340,7 +351,29 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     for k in 0..6 {
         ui.cv.fill(R::new(0, h - vh + k * vh / 6, w, vh / 6 + 1), t.bg.alpha(0.06 * (k + 1) as f32));
     }
-    let mut order: Vec<i32> = (1..=HAND as i32).rev().flat_map(|d| [-d, d]).collect();
+    // движение руки (не при «меньше движения»): скольжение к новой передней карте и подъём при открытии
+    let live = st.set.anim();
+    let off = match wl.slide {
+        Some((k, at)) if live => {
+            let e = ease(at.elapsed().as_secs_f32() / SLIDE.as_secs_f32());
+            if e < 1.0 {
+                ui.anim = true;
+            }
+            k * (1.0 - e)
+        }
+        _ => 0.0,
+    };
+    let rise = match wl.opened {
+        Some(at) if live => {
+            let e = ease(at.elapsed().as_secs_f32() / RISE.as_secs_f32());
+            if e < 1.0 {
+                ui.anim = true;
+            }
+            ((1.0 - e) * 320.0) as i32
+        }
+        _ => 0,
+    };
+    let mut order: Vec<i32> = (1..=HAND as i32 + 1).rev().flat_map(|d| [-d, d]).collect();
     order.push(0);
     for d in order {
         let i = wl.cur as i64 + d as i64;
@@ -348,7 +381,12 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             continue;
         }
         let i = i as usize;
-        let (r, s) = card_rect(d, w, h);
+        let df = d as f32 + off;
+        if df.abs() > HAND as f32 + 0.5 {
+            continue;
+        }
+        let (mut r, s) = card_at(df, w, h);
+        r.y += rise;
         let acc = wl.accents.get(&i).copied().flatten();
         let th = card_theme(st, acc);
         let front = d == 0;
@@ -362,7 +400,13 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             Some(None) => ui.cv.icon_in("image", pic, 2, th.text_faint),
             None => ui.cv.fill(pic, th.bg),
         }
-        if is_on(i) {
+        if front && wl.set_now == Some(i) {
+            // поставлено: плашка на карте, без анимации
+            let label = crate::i18n::tr("✓ поставлено").to_string();
+            let lw = ui.f.width(PX, &label) + 16;
+            ui.cv.fill(R::new(pic.right() - lw - 4, pic.y + 4, lw, 22), th.red);
+            ui.cv.text_in(ui.f, PX, R::new(pic.right() - lw + 4, pic.y + 6, lw, 18), &label, th.on_accent);
+        } else if is_on(i) {
             ui.cv.fill(R::new(pic.right() - 18, pic.y + 2, 16, 16), th.red);
             ui.cv.icon("check", pic.right() - 14, pic.y + 6, 1, th.on_accent);
         }
@@ -443,7 +487,7 @@ impl App {
         let tx = self.tx.clone();
         spawn(tiles.clone(), q.clone(), move |i, img| tx.send(Msg::WallThumb(gen, i, img)).is_ok());
         let back = self.st.walls.back;
-        self.st.walls = Walls { gen, dir, tiles, cur, top, back, more, worker: Some(Worker(q)), ..Default::default() };
+        self.st.walls = Walls { gen, dir, tiles, cur, top, back, more, worker: Some(Worker(q)), opened: Some(std::time::Instant::now()), ..Default::default() };
         self.dirty(&SKind::Modal);
     }
 
@@ -458,8 +502,10 @@ impl App {
 
     /// отпустить миниатюры и нить (close_modal)
     pub fn walls_free(&mut self) {
-        // закрыли, не выбрав: вернуть свои обои (с тем же таянием)
+        // закрыли, не выбрав: вернуть свои обои и свои цвета, сразу
         if self.st.wall_preview.take().is_some() {
+            self.st.wall_instant = true;
+            self.preview_accent(None);
             self.sync_wall();
         }
         let gen = self.st.walls.gen;
@@ -530,6 +576,11 @@ impl App {
         if i >= self.st.walls.tiles.len() {
             return;
         }
+        // рука скользит от прежней передней к новой (далёкий прыжок — не больше трёх карт хода)
+        let k = (i as f32 - self.st.walls.cur as f32).clamp(-3.0, 3.0);
+        if k != 0.0 {
+            self.st.walls.slide = Some((k, std::time::Instant::now()));
+        }
         self.st.walls.cur = i;
         self.st.walls.peek = false;
         self.walls_show(i);
@@ -538,14 +589,23 @@ impl App {
     }
 
     /// выбрать: передняя карта растёт в обои (если анимации есть), потом обои ставятся
+    /// выбрать: сразу поставить, без анимации; карта говорит «поставлено», колода остаётся открытой (Esc — закрыть)
     pub fn walls_choose(&mut self, i: usize) {
         if i != self.st.walls.cur {
             return self.walls_front(i);
         }
-        if !self.st.set.anim() || self.st.walls.target == Target::Login {
-            return self.walls_pick(i);
+        let Some(p) = self.st.walls.tiles.get(i).cloned() else { return };
+        self.st.wall_preview = None;
+        self.st.wall_instant = true;
+        // сначала обои (иначе пересчёт настроек на миг вернул бы прежние), потом примеренный акцент становится настоящим
+        self.walls_set(&if i == 0 { String::new() } else { p.to_string_lossy().to_string() });
+        if let Some(a) = self.st.accent_preview.take() {
+            let hex = format!("#{a:06x}");
+            self.st.set.accent = hex.clone();
+            self.st.hex.set(&hex);
+            self.settings_changed();
         }
-        self.st.walls.choosing = Some((i, std::time::Instant::now()));
+        self.st.walls.set_now = Some(i);
         self.dirty(&SKind::Modal);
     }
 
@@ -588,14 +648,6 @@ impl App {
         }
     }
 
-    /// клетка выбрана: пиксельные (0) или картинка
-    pub fn walls_pick(&mut self, i: usize) {
-        let Some(p) = self.st.walls.tiles.get(i).cloned() else { return };
-        // примерка становится выбором: показанная картинка остаётся (тот же ключ — без нового расчёта и второго перехода)
-        self.st.wall_preview = None;
-        self.walls_set(&if i == 0 { String::new() } else { p.to_string_lossy().to_string() });
-        self.walls_back();
-    }
 
     /// примерить карточку i на самом столе (DH1): не сохраняется; закрытие выбора возвращает свои обои
     pub fn walls_preview(&mut self, i: usize) {
@@ -604,23 +656,13 @@ impl App {
         }
         let Some(p) = self.st.walls.tiles.get(i).cloned() else { return };
         self.st.walls.previewing = Some(i);
+        self.st.walls.set_now = None;
         self.st.wall_preview = Some(if i == 0 { None } else { Some(p) });
+        self.st.wall_instant = true;
         self.sync_wall();
         self.dirty(&SKind::Modal);
     }
 
-    /// раз в тик, пока выбор открыт: указатель полсекунды на одной карточке — показать её на столе
-    pub fn walls_dwell(&mut self) {
-        if self.st.modal != Some(Modal::Walls) {
-            return;
-        }
-        if let Some((i, at)) = self.st.walls.choosing {
-            if at.elapsed() >= GROW {
-                self.st.walls.choosing = None;
-                self.walls_pick(i);
-            }
-        }
-    }
 
     /// другая папка или файл — через окно выбора nemo-files. Выбор обоев на это время закрыт
     /// (он слой поверх окон, окно выбора открылось бы под ним), потом открывается снова
@@ -700,9 +742,6 @@ impl App {
     pub fn walls_key(&mut self, e: &KeyEvent) {
         let n = self.st.walls.tiles.len();
         let cur = self.st.walls.cur;
-        if self.st.walls.choosing.is_some() {
-            return;
-        }
         let to = match e.keysym {
             Keysym::Escape if self.st.walls.peek => {
                 self.st.walls.peek = false;

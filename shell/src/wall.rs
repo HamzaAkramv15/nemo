@@ -605,7 +605,8 @@ impl App {
         }
         // переход (DH2): прежние обои тают клетками поверх новых — только при включённых анимациях и если было что показывать
         let old = self.st.wall.take();
-        self.st.wall_prev = if self.st.set.anim() && img.is_some() { old } else { None };
+        let instant = std::mem::take(&mut self.st.wall_instant);
+        self.st.wall_prev = if self.st.set.anim() && img.is_some() && !instant { old } else { None };
         self.st.wall_changed = std::time::Instant::now();
         self.st.wall = img.map(std::rc::Rc::new);
         self.st.wall_parked = false;
@@ -624,8 +625,11 @@ impl App {
         self.dirty(&SKind::Modal);
         // новые обои: виджеты на них — в тон
         self.widget_contrast();
-        // примерка не меняет сохранённый акцент: он меняется, только когда обои выбраны
+        // примерка не меняет сохранённый акцент: стол показывает его сразу (тема в памяти), записывается он при выборе
         let previewing = self.st.wall_preview.is_some();
+        if previewing && accent_from_image(&self.st.set) {
+            self.preview_accent(accent);
+        }
         let s = &mut self.st.set;
         if let (Some(a), true, false) = (accent, accent_from_image(s), previewing) {
             let hex = format!("#{a:06x}");
@@ -635,6 +639,22 @@ impl App {
                 self.settings_changed();
             }
         }
+    }
+
+    /// примерить акцент на весь стол (бар, виджеты, док) без записи куда-либо: тема в памяти и перерисовка. None — вернуть
+    /// акцент из настроек. Палитры других программ (write_palette) не трогаются: они меняются только при выборе
+    pub fn preview_accent(&mut self, a: Option<u32>) {
+        if self.st.accent_preview == a {
+            return;
+        }
+        self.st.accent_preview = a;
+        let mut s = self.st.set.clone();
+        if let Some(a) = a {
+            s.accent = format!("#{a:06x}");
+        }
+        self.st.t = nemo_px::look::Look::from_json(&s.style_value(), Some(s.light)).theme;
+        self.res.icons.set_style(self.st.t.icon_ramp(), s.icon_pixel, s.icon_tint);
+        self.dirty_all();
     }
 
     /// обои уже у niri: держать полную картинку незачем (1080p — 8 МБ, 4K — 33 МБ). Остаётся копия

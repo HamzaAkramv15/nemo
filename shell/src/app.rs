@@ -386,6 +386,10 @@ pub struct State {
     /// выбор обоев показывает карточку на самом рабочем столе, пока её не выбрали (Some(None) — пиксельные из палитры);
     /// Esc или закрытие возвращают свои обои, выбор оставляет показанные
     pub wall_preview: Option<Option<std::path::PathBuf>>,
+    /// следующая смена обоев — сразу, без таяния (колода: и примерка, и выбор — мгновенно, как просил человек)
+    pub wall_instant: bool,
+    /// акцент примеряемых обоев (колода, «цвета по обоям»): тема стола уже в нём, но в настройки он ещё не записан
+    pub accent_preview: Option<u32>,
     /// когда сменились обои (начало перехода)
     pub wall_changed: std::time::Instant,
     /// в wall лежит уменьшенная копия (wall_park): полная уже у niri
@@ -671,6 +675,8 @@ impl State {
             wall: None,
             wall_prev: None,
             wall_preview: None,
+            wall_instant: false,
+            accent_preview: None,
             wall_changed: std::time::Instant::now(),
             wall_parked: false,
             wall_stamp: 0,

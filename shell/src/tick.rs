@@ -41,7 +41,6 @@ impl App {
     }
 
     pub(crate) fn tick(&mut self) {
-        self.walls_dwell();
         // переход обоев закончился: прежняя картинка больше не нужна (до 33 МБ на 4K)
         if self.st.wall_prev.is_some() && self.st.wall_changed.elapsed() > crate::wall::TRANSITION {
             self.st.wall_prev = None;

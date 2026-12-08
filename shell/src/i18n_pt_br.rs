@@ -1631,4 +1631,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("colours follow the wallpaper", "cores seguem o papel de parede"),
     ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → navegar · Enter define · F favorito · Espaço espiar · Esc fechar"),
     ("Space — back to the deck", "Espaço — voltar ao baralho"),
+    ("✓ set", "✓ definido"),
 ];

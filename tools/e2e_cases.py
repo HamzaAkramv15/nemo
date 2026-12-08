@@ -454,6 +454,8 @@ def pick(e, i):
         e.settle(0.4)
     e.click("modal", f"WallPick({i})")
     e.settle(0.6)
+    # setting keeps the deck open («✓ set»); close it like Esc would
+    e.send("t:close", 0.4)
 
 
 def case_wallpapers(e):
@@ -493,7 +495,7 @@ def case_wallpapers(e):
 
 
 def case_walltrans(e):
-    print("wallpaper transition: right after a new picture is chosen, cells of the old one are still there")
+    print("deck: trying a card changes the desktop at once (no animation), choosing keeps it, closing without choosing puts the old one back")
     from PIL import Image
     pics = os.path.join(e.HOME, "Pictures")
     os.makedirs(pics, exist_ok=True)
@@ -503,30 +505,49 @@ def case_walltrans(e):
     e.settle(1.0)
     e.click("modal", 'SWall("target_desktop")')
     pick(e, 1)
-    e.settle(2.0)
+    e.settle(1.5)
+    def top(p):
+        im = Image.open(p).convert("RGB")
+        im = im.crop((0, im.height // 8, im.width, im.height // 2)).resize((96, 30))
+        px = list(im.getdata())
+        return sum(1 for r, g, b in px if r > 150 and b < 90), sum(1 for r, g, b in px if b > 150 and r < 90)
     open_walls(e)
     e.settle(1.0)
-    # the deck tries the next card on the desktop: the dissolve plays right away
-    e.send("t:click modal WallFront(2)", 0.0)
-    shots = []
-    for i in range(4):
-        time.sleep(0.12)
-        shots.append(e.shot(f"walltrans-{i}"))
+    e.send("t:click modal WallFront(2)", 0.5)
+    r, b = top(e.shot("deck-tried"))
+    print("    red/blue above the cards right after trying blue:", (r, b))
+    e.check(b > 1500 and r < 100, "the tried card is on the desktop at once, no dissolve")
+    e.send("t:close", 0.8)
+    r, b = top(e.shot("deck-closed"))
+    e.check(r > 1500 and b < 100, f"closing without choosing puts the old picture back ({r}, {b})")
+    # colours follow the wallpaper: trying shows them but writes nothing; choosing writes the accent
+    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    j = json.load(open(path)); j["wallAccent"] = True; json.dump(j, open(path, "w")); e.send("reload", 1.5)
+    before = e.cfg().get("accent")
+    open_walls(e)
     e.settle(1.0)
-    # set the card that was tried on: the deck grows it and closes; only the new picture is left
-    pick(e, 2)
+    e.send("t:click modal WallFront(2)", 1.2)
+    e.check(e.cfg().get("accent") == before, f"trying a card does not save its accent ({e.cfg().get('accent')} vs {before})")
+    e.click("modal", "WallPick(2)")
+    e.settle(1.0)
+    e.send("t:close", 0.5)
+    after = e.cfg().get("accent")
+    e.check(after != before, f"choosing saves the card's accent ({before} -> {after})")
+    r, b = top(e.shot("deck-chosen"))
+    e.check(b > 1500 and r < 100, f"choosing keeps it ({r}, {b})")
+
+
+def case_deckfull(e):
+    print("deck: covers the whole output")
+    from PIL import Image
+    pics = os.path.join(e.HOME, "Pictures")
+    os.makedirs(pics, exist_ok=True)
+    for n, col in (("a-red.png", (200, 40, 40)), ("b-blue.png", (40, 60, 200))):
+        Image.new("RGB", (640, 360), col).save(os.path.join(pics, n))
+    open_walls(e)
     e.settle(1.5)
-    shots.append(e.shot("walltrans-end"))
-    def mix(p):
-        im = Image.open(p).convert("RGB").resize((96, 54))
-        px = list(im.getdata())
-        red = sum(1 for r, g, b in px if r > 150 and b < 90)
-        blue = sum(1 for r, g, b in px if b > 150 and r < 90)
-        return red, blue
-    mixes = [mix(p) for p in shots]
-    print("    red/blue pixels per frame:", mixes)
-    e.check(any(r > 50 and b > 50 for r, b in mixes[:-1]), "some frame shows old and new cells together")
-    e.check(mixes[-1][0] < 20 and mixes[-1][1] > 1000, "in the end only the new picture is there")
+    p = e.shot("deck-full")
+    print("    picture:", p)
 
 
 def island_state(e):
@@ -622,7 +643,7 @@ def case_lock(e):
 
 
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which
