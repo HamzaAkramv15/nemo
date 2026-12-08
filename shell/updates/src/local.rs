@@ -23,7 +23,7 @@ pub fn parse_flatpak(out: &str) -> Vec<Item> {
         if v.iter().any(|i| i.name == name && i.version == version) {
             continue;
         }
-        v.push(Item { group: Group::Apps, name, version, kind: Kind::Normal, from: p[4].trim().to_string() });
+        v.push(Item { group: Group::Apps, name, version, kind: Kind::Normal, from: p[4].trim().to_string(), id: String::new() });
     }
     v
 }
@@ -58,7 +58,7 @@ pub fn parse_fwupd(json: &str) -> Vec<Item> {
         .flatten()
         .filter_map(|d| {
             let r = d["Releases"].as_array()?.first()?;
-            Some(Item { group: Group::Firmware, name: d["Name"].as_str()?.to_string(), version: r["Version"].as_str().unwrap_or("").to_string(), kind: if r["Urgency"].as_str() == Some("critical") || r["Urgency"].as_str() == Some("high") { Kind::Important } else { Kind::Normal }, from: d["Vendor"].as_str().unwrap_or("").to_string() })
+            Some(Item { group: Group::Firmware, name: d["Name"].as_str()?.to_string(), version: r["Version"].as_str().unwrap_or("").to_string(), kind: if r["Urgency"].as_str() == Some("critical") || r["Urgency"].as_str() == Some("high") { Kind::Important } else { Kind::Normal }, from: d["Vendor"].as_str().unwrap_or("").to_string(), id: String::new() })
         })
         .collect()
 }

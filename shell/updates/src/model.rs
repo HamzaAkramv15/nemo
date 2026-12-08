@@ -50,6 +50,9 @@ pub struct Item {
     pub kind: Kind,
     /// where it comes from (a repository, a Flatpak remote, a device)
     pub from: String,
+    /// PackageKit's full package id (System items): what `prepare` downloads
+    #[serde(default)]
+    pub id: String,
 }
 
 /// PackageKit's package id: «name;version;arch;data» (data: the repository, or «installed:…»)
@@ -133,6 +136,12 @@ pub struct UpdState {
     pub action: Option<Action>,
     /// the last check failed: why, in words (the last good list stays)
     pub error: Option<String>,
+    /// system updates are downloaded and ready to install at the next restart (PackageKit's UpdatePrepared)
+    #[serde(default)]
+    pub prepared: bool,
+    /// the next restart will install them (UpdateTriggered)
+    #[serde(default)]
+    pub scheduled: bool,
 }
 
 /// the one sentence at the top (English; the shell translates it as usual)
@@ -149,7 +158,7 @@ mod tests {
     use super::*;
 
     fn sys(n: &str, k: Kind) -> Item {
-        Item { group: Group::System, name: n.into(), version: "1".into(), kind: k, from: "updates".into() }
+        Item { group: Group::System, name: n.into(), version: "1".into(), kind: k, from: "updates".into(), id: String::new() }
     }
 
     #[test]
@@ -186,7 +195,7 @@ mod tests {
 
     #[test]
     fn apps_alone_update_now() {
-        let a = Item { group: Group::Apps, name: "org.mozilla.firefox".into(), version: "150".into(), kind: Kind::Normal, from: "flathub".into() };
+        let a = Item { group: Group::Apps, name: "org.mozilla.firefox".into(), version: "150".into(), kind: Kind::Normal, from: "flathub".into(), id: String::new() };
         let s = summarize(&[a]);
         assert_eq!(action(&s), Action::UpdateNow);
         assert_eq!(sentence(&s), "1 update is ready");

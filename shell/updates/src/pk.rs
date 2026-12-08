@@ -94,6 +94,51 @@ pub fn refresh() -> Result<(), PkError> {
     run("RefreshCache", &(false,)).map(|_| ())
 }
 
+/// PackageKit transaction flags: 1 << ONLY_TRUSTED (1) | 1 << ONLY_DOWNLOAD (3): signed packages only, and only into the cache
+const DOWNLOAD_ONLY: u64 = (1 << 1) | (1 << 3);
+
+/// download these system updates into PackageKit's cache without installing anything (safe while working); afterwards
+/// UpdatePrepared is true and `schedule` can ask for them to be installed at the next restart
+pub fn prepare(ids: &[String]) -> Result<(), PkError> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    run("UpdatePackages", &(DOWNLOAD_ONLY, ids.to_vec())).map(|_| ())
+}
+
+fn offline() -> Result<(Connection, &'static str), PkError> {
+    Ok((Connection::system().map_err(bus)?, "org.freedesktop.PackageKit.Offline"))
+}
+
+/// (prepared, scheduled): downloaded and waiting; will be installed at the next restart
+pub fn offline_state() -> (bool, bool) {
+    let Ok((conn, iface)) = offline() else { return (false, false) };
+    let Ok(p) = Proxy::new(&conn, DEST, "/org/freedesktop/PackageKit", iface) else { return (false, false) };
+    (p.get_property::<bool>("UpdatePrepared").unwrap_or(false), p.get_property::<bool>("UpdateTriggered").unwrap_or(false))
+}
+
+/// install the prepared updates at the next restart (the restart itself is the person's: Nemo never restarts alone)
+pub fn schedule() -> Result<(), PkError> {
+    let (conn, iface) = offline()?;
+    let p = Proxy::new(&conn, DEST, "/org/freedesktop/PackageKit", iface).map_err(bus)?;
+    p.call::<_, _, ()>("Trigger", &("reboot",)).map_err(bus)
+}
+
+/// do not install at the next restart after all
+pub fn unschedule() -> Result<(), PkError> {
+    let (conn, iface) = offline()?;
+    let p = Proxy::new(&conn, DEST, "/org/freedesktop/PackageKit", iface).map_err(bus)?;
+    p.call::<_, _, ()>("Cancel", &()).map_err(bus)
+}
+
+/// what the last restart-time install did: (worked, packages, error text); None when there is no record
+pub fn last_result() -> Option<(bool, Vec<String>, String)> {
+    let (conn, iface) = offline().ok()?;
+    let p = Proxy::new(&conn, DEST, "/org/freedesktop/PackageKit", iface).ok()?;
+    let (ok, pkgs, _role, _ms, _code, text): (bool, Vec<String>, u32, u64, u32, String) = p.call("GetResults", &()).ok()?;
+    Some((ok, pkgs, text))
+}
+
 /// what the distribution offers to update, as items of the System group
 pub fn updates() -> Result<Vec<Item>, PkError> {
     let raw = run("GetUpdates", &(FILTER_NONE,))?;
@@ -101,7 +146,7 @@ pub fn updates() -> Result<Vec<Item>, PkError> {
         .into_iter()
         .filter_map(|(info, id)| {
             let (name, version, _arch, repo) = parse_pk_id(&id)?;
-            Some(Item { group: Group::System, name, version, kind: Kind::from_pk(info), from: repo })
+            Some(Item { group: Group::System, name, version, kind: Kind::from_pk(info), from: repo, id: id.clone() })
         })
         .collect())
 }

@@ -1481,4 +1481,11 @@ const PAIRS: &[(&str, &str)] = &[
     ("обновить сейчас", "update now"),
     ("обновляю…", "updating…"),
     ("nemo-updates не установлен", "nemo-updates is not installed"),
+    ("скачать обновления системы", "download the system updates"),
+    ("поставить при перезапуске", "install at the next restart"),
+    ("перезапустить сейчас", "restart now"),
+    ("точно перезапустить?", "really restart?"),
+    ("не ставить при перезапуске", "not at the next restart"),
+    ("скачано и проверено; ставится при перезапуске, который выберешь ты — ничего не меняется под открытыми окнами", "downloaded and checked; it installs at a restart you choose — nothing changes under your open windows"),
+    ("обновления системы поставятся при следующем перезапуске: окна закроются только тогда, и только по твоей команде", "the system updates install at the next restart: windows close only then, and only when you say so"),
 ];

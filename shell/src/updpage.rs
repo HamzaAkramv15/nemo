@@ -25,6 +25,22 @@ pub struct Ups {
     pub applying: bool,
     /// когда спрашивали в последний раз (секунды): страница не спрашивает чаще раза в десять минут
     pub asked: u64,
+    /// первый щелчок по «перезапустить сейчас»: второй в течение пяти секунд перезапускает компьютер
+    pub confirm_reboot: Option<std::time::Instant>,
+}
+
+/// одна команда nemo-updates в нити (скачать, поставить на перезапуск, отменить), потом новый ответ для страницы
+pub fn run(st: &mut State, tx: Sender<Msg>, args: &'static [&'static str]) {
+    if st.ups.applying {
+        return;
+    }
+    st.ups.applying = true;
+    std::thread::spawn(move || {
+        if let Some(e) = exe() {
+            let _ = std::process::Command::new(e).args(args).stdin(std::process::Stdio::null()).status();
+        }
+        let _ = tx.send(Msg::Ups(ask(false)));
+    });
 }
 
 /// спросить nemo-updates в нити; refresh — сначала освежить списки пакетов (кнопка «проверить»)
@@ -163,20 +179,39 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let has = |g: Group| u.state.as_ref().is_some_and(|s| s.summary.by_group.iter().any(|x| x.0 == g));
     let busy = u.checking || u.applying || st.upd.busy.is_some();
     let bw = (b.w - 12) / 2;
-    if has(Group::System) || has(Group::Firmware) {
-        // ставить при перезапуске — шаг 4 плана; пока — в терминале, как было, и это сказано на кнопке
-        ui.button(R::new(b.x, by, bw, 30), "обновить систему в терминале", "down", Tone::Primary, false, !busy, Act::SCycle("sysupd_run"));
+    let (prepared, scheduled) = u.state.as_ref().map(|s| (s.prepared, s.scheduled)).unwrap_or((false, false));
+    if scheduled {
+        // всё готово: ставится при следующем перезапуске; перезапуск — только вторым щелчком, сам Nemo не перезапускает
+        let sure = u.confirm_reboot.is_some_and(|t| t.elapsed().as_secs() < 5);
+        ui.button(R::new(b.x, by, bw, 30), if sure { "точно перезапустить?" } else { "перезапустить сейчас" }, "reboot", Tone::Primary, sure, !busy, Act::SCycle("ups_reboot"));
+    } else if prepared && (has(Group::System) || has(Group::Firmware)) {
+        ui.button(R::new(b.x, by, bw, 30), "поставить при перезапуске", "reboot", Tone::Primary, false, !busy, Act::SCycle("ups_schedule"));
+    } else if has(Group::System) || has(Group::Firmware) {
+        // пакеты системы не меняются под работающим сеансом: сначала скачать (ничего не ставит), потом — при перезапуске
+        ui.button(R::new(b.x, by, bw, 30), "скачать обновления системы", "down", Tone::Primary, false, !busy, Act::SCycle("ups_prepare"));
     } else if desk > 0 || has(Group::Apps) {
         ui.button(R::new(b.x, by, bw, 30), "обновить сейчас", "down", Tone::Primary, false, !busy, Act::SCycle("ups_now"));
     } else {
         ui.button(R::new(b.x, by, bw, 30), "проверить", "search", Tone::Primary, false, !busy, Act::SCycle("ups_check"));
     }
-    if has(Group::Apps) && (has(Group::System) || has(Group::Firmware)) {
+    if scheduled {
+        ui.button(R::new(b.x + bw + 12, by, bw, 30), "не ставить при перезапуске", "close", Tone::Plain, false, !busy, Act::SCycle("ups_unschedule"));
+    } else if has(Group::Apps) && (has(Group::System) || has(Group::Firmware)) {
         ui.button(R::new(b.x + bw + 12, by, bw, 30), "обновить приложения", "down", Tone::Plain, false, !busy, Act::SCycle("ups_now"));
     } else if total > 0 {
         ui.button(R::new(b.x + bw + 12, by, bw, 30), "проверить", "search", Tone::Plain, false, !busy, Act::SCycle("ups_check"));
     }
     let mut y = by + 44;
+    let note = if scheduled {
+        Some("обновления системы поставятся при следующем перезапуске: окна закроются только тогда, и только по твоей команде")
+    } else if prepared && (has(Group::System) || has(Group::Firmware)) {
+        Some("скачано и проверено; ставится при перезапуске, который выберешь ты — ничего не меняется под открытыми окнами")
+    } else {
+        None
+    };
+    if let Some(n) = note {
+        y += ui.wrap(PX, R::new(b.x, y - 6, b.w, 36), n, t.text_dim, 2) + 4;
+    }
     if u.applying || st.upd.busy.is_some() {
         ui.cv.text_in(ui.f, PX, R::new(b.x, y - 8, b.w, 18), crate::i18n::tr("обновляю…"), t.red);
         y += 14;

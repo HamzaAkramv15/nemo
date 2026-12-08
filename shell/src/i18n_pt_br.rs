@@ -1614,4 +1614,11 @@ const PT_BR: &[(&str, &str)] = &[
     ("update now", "atualizar agora"),
     ("updating…", "atualizando…"),
     ("nemo-updates is not installed", "nemo-updates não está instalado"),
+    ("download the system updates", "baixar as atualizações do sistema"),
+    ("install at the next restart", "instalar ao reiniciar"),
+    ("restart now", "reiniciar agora"),
+    ("really restart?", "reiniciar mesmo?"),
+    ("not at the next restart", "não ao reiniciar"),
+    ("downloaded and checked; it installs at a restart you choose — nothing changes under your open windows", "baixado e verificado; instala num reinício que você escolher — nada muda sob as janelas abertas"),
+    ("the system updates install at the next restart: windows close only then, and only when you say so", "as atualizações do sistema instalam no próximo reinício: as janelas só fecham então, e só quando você mandar"),
 ];

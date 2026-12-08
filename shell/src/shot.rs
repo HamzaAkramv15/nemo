@@ -61,6 +61,8 @@ const TARGETS: &[&str] = &[
     "settings:comfort",
     "settings:power",
     "settings:updates-software",
+    "settings:updates-prepared",
+    "settings:updates-scheduled",
     "settings:region",
     "settings:look",
     "settings:anim",
@@ -718,7 +720,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 // новая страница (updpage.rs): «updates» — всё свежее; «updates-software» — система, приложения, защита;
                 // остальные образцы — про выпуски самого Nemo: «дополнительно» раскрыто и страница прокручена к нему
                 use nemo_updates::model::{summarize, Group, Item, Kind, UpdState};
-                let it = |g: Group, n: &str, v: &str, k: Kind| Item { group: g, name: n.into(), version: v.into(), kind: k, from: "updates".into() };
+                let it = |g: Group, n: &str, v: &str, k: Kind| Item { group: g, name: n.into(), version: v.into(), kind: k, from: "updates".into(), id: String::new() };
                 let items = if arg == "updates-software" {
                     vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security), it(Group::System, "mesa-dri-drivers", "26.1", Kind::Bugfix), it(Group::System, "libtsm", "4.8.1", Kind::Normal), it(Group::Apps, "Discord", "0.0.90", Kind::Normal), it(Group::Apps, "Android Studio", "2026.2", Kind::Normal)]
                 } else {
@@ -728,6 +730,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.ups = crate::updpage::Ups { state: Some(UpdState { checked: nemo_px::time::unix_now() - 600, summary, items, ..Default::default() }), ..Default::default() };
                 if arg == "updates-software" {
                     st.ups.open = Some(Group::System);
+                } else if arg == "updates-prepared" || arg == "updates-scheduled" {
+                    // UPD шаг 4: скачано и ждёт перезапуска / уже поставлено на перезапуск
+                    let items = vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security)];
+                    st.ups.state = Some(UpdState { checked: nemo_px::time::unix_now() - 60, summary: summarize(&items), items, prepared: true, scheduled: arg == "updates-scheduled", ..Default::default() });
                 } else if arg != "updates" {
                     st.ups.advanced = true;
                     st.sscroll = (330, "updates");

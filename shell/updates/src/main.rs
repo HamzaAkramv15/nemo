@@ -3,6 +3,10 @@
 //!   nemo-updates check --json           the same, the state as JSON
 //!   nemo-updates status [--json]        the last state, without asking anyone
 //!   nemo-updates apply-apps             update the Flatpak apps (system and user), no restart needed
+//!   nemo-updates prepare                download the system updates (nothing is installed)
+//!   nemo-updates schedule --yes         install them at the next restart (the restart is yours)
+//!   nemo-updates unschedule             the next restart installs nothing
+//!   nemo-updates last                   what the last restart-time update did
 use nemo_updates::model::{action, sentence, summarize};
 use std::path::PathBuf;
 
@@ -50,6 +54,10 @@ fn print(s: &State, json: bool) {
     }
 }
 
+fn load() -> State {
+    std::fs::read_to_string(state_path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let json = args.iter().any(|a| a == "--json");
@@ -63,7 +71,8 @@ fn main() {
                     items.extend(nemo_updates::local::flatpak());
                     items.extend(nemo_updates::local::firmware());
                     let summary = summarize(&items);
-                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None };
+                    let (prepared, scheduled) = nemo_updates::pk::offline_state();
+                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled };
                 }
                 // the last good list stays; the page says the check failed and why
                 Err(e) => st.error = Some(e.to_string()),
@@ -72,6 +81,57 @@ fn main() {
             print(&st, json);
             std::process::exit(if st.error.is_some() { 1 } else { 0 });
         }
+        Some("prepare") => {
+            // download the system updates of the last check into PackageKit's cache; installs nothing
+            let mut st: State = load();
+            let ids: Vec<String> = st.items.iter().filter(|i| !i.id.is_empty()).map(|i| i.id.clone()).collect();
+            match nemo_updates::pk::prepare(&ids) {
+                Ok(()) => {
+                    (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+                    st.error = None;
+                    println!("downloaded {} system updates; they install at a restart you choose (nemo-updates schedule --yes)", ids.len());
+                }
+                Err(e) => {
+                    st.error = Some(e.to_string());
+                    eprintln!("could not download: {e}");
+                }
+            }
+            save(&st);
+            std::process::exit(if st.error.is_some() { 1 } else { 0 });
+        }
+        Some("schedule") => {
+            // the next restart installs the prepared updates; only with --yes (the person's decision, never automatic)
+            if !args.iter().any(|a| a == "--yes") {
+                eprintln!("this makes the next restart install the downloaded updates; run with --yes to do it");
+                std::process::exit(2);
+            }
+            let r = nemo_updates::pk::schedule();
+            let mut st: State = load();
+            (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+            save(&st);
+            match r {
+                Ok(()) => println!("the next restart installs the updates"),
+                Err(e) => {
+                    eprintln!("could not schedule: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("unschedule") => {
+            let r = nemo_updates::pk::unschedule();
+            let mut st: State = load();
+            (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+            save(&st);
+            if let Err(e) = r {
+                eprintln!("could not cancel: {e}");
+                std::process::exit(1);
+            }
+            println!("the next restart installs nothing");
+        }
+        Some("last") => match nemo_updates::pk::last_result() {
+            Some((ok, pkgs, text)) => println!("{} · {} packages{}", if ok { "the last restart-time update worked" } else { "the last restart-time update failed" }, pkgs.len(), if text.is_empty() { String::new() } else { format!(" · {text}") }),
+            None => println!("no restart-time update on record"),
+        },
         Some("apply-apps") => {
             let ok = nemo_updates::local::update_flatpaks();
             std::process::exit(if ok { 0 } else { 1 });
@@ -81,7 +141,7 @@ fn main() {
             print(&st, json);
         }
         _ => {
-            eprintln!("usage: nemo-updates check [--no-refresh] [--json] | status [--json] | apply-apps");
+            eprintln!("usage: nemo-updates check [--no-refresh] [--json] | status [--json] | apply-apps | prepare | schedule --yes | unschedule | last");
             std::process::exit(2);
         }
     }

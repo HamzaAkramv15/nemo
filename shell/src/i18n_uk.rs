@@ -1785,4 +1785,11 @@ const UK: &[(&str, &str)] = &[
     ("update now", "оновити зараз"),
     ("updating…", "оновлюю…"),
     ("nemo-updates is not installed", "nemo-updates не встановлено"),
+    ("download the system updates", "завантажити оновлення системи"),
+    ("install at the next restart", "встановити під час перезапуску"),
+    ("restart now", "перезапустити зараз"),
+    ("really restart?", "точно перезапустити?"),
+    ("not at the next restart", "не під час перезапуску"),
+    ("downloaded and checked; it installs at a restart you choose — nothing changes under your open windows", "завантажено й перевірено; встановиться під час перезапуску, який обереш ти — під відкритими вікнами нічого не змінюється"),
+    ("the system updates install at the next restart: windows close only then, and only when you say so", "оновлення системи встановляться під час наступного перезапуску: вікна закриються лише тоді, і лише за твоєю командою"),
 ];

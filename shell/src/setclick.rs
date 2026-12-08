@@ -464,6 +464,26 @@ impl App {
                     }
                     self.dirty(&SKind::Modal);
                 }
+                "ups_prepare" | "ups_schedule" | "ups_unschedule" => {
+                    let args: &'static [&'static str] = match *k {
+                        "ups_prepare" => &["prepare"],
+                        "ups_schedule" => &["schedule", "--yes"],
+                        _ => &["unschedule"],
+                    };
+                    let tx = self.tx.clone();
+                    crate::updpage::run(&mut self.st, tx, args);
+                    self.dirty(&SKind::Modal);
+                }
+                "ups_reboot" => {
+                    // второй щелчок в течение пяти секунд — перезапуск; первый только спрашивает
+                    if self.st.ups.confirm_reboot.is_some_and(|t| t.elapsed().as_secs() < 5) {
+                        self.st.ups.confirm_reboot = None;
+                        App::spawn(&["systemctl".into(), "reboot".into()]);
+                    } else {
+                        self.st.ups.confirm_reboot = Some(std::time::Instant::now());
+                    }
+                    self.dirty(&SKind::Modal);
+                }
                 "ups_advanced" => {
                     self.st.ups.advanced = !self.st.ups.advanced;
                     self.dirty(&SKind::Modal);
