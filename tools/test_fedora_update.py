@@ -94,5 +94,22 @@ class Readings(unittest.TestCase):
         self.assertTrue(any("charger" in x for x in w) and any("snapper" in x for x in w))
 
 
+class KernelNotes(unittest.TestCase):
+    def test_a_new_kernel_with_an_nvidia_akmod_gets_a_note(self):
+        n = nfu.kernel_notes(rows(), ["akmod-nvidia"], False)
+        self.assertEqual(len(n), 1)
+        self.assertIn("Kernel 6.20.1", n[0])
+        self.assertIn("previous kernel", n[0])
+        self.assertNotIn("switched off", n[0])
+
+    def test_the_note_says_when_the_card_is_off(self):
+        self.assertIn("switched off by the firmware", nfu.kernel_notes(rows(), ["akmod-nvidia"], True)[0])
+
+    def test_no_kernel_or_no_akmod_means_no_note(self):
+        self.assertEqual(nfu.kernel_notes(rows(), [], False), [])
+        no_kernel = [r for r in rows() if not r[0].startswith("kernel")]
+        self.assertEqual(nfu.kernel_notes(no_kernel, ["akmod-nvidia"], False), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

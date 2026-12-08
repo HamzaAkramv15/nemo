@@ -119,6 +119,46 @@ def classify(rows, extra):
     return safe, held
 
 
+def dgpu_off():
+    """True when the laptop firmware has switched the dedicated GPU off (ASUS Eco mode); None when this machine cannot say"""
+    for p in ("/sys/devices/platform/asus-nb-wmi/dgpu_disable", "/sys/bus/platform/devices/asus-nb-wmi/dgpu_disable"):
+        try:
+            with open(p) as f:
+                return f.read().strip() == "1"
+        except OSError:
+            pass
+    return None
+
+
+def kernel_notes(rows, akmods, gpu_off):
+    """plain sentences for the person when a new kernel is coming and out-of-tree drivers (akmod-*) depend on it.
+    rows: the upgrade rows; akmods: installed akmod package names (akmod-nvidia…); gpu_off: dgpu_off()"""
+    new = next((ver for name, ver, _, _ in rows if name in ("kernel-core", "kernel")), None)
+    if not new:
+        return []
+    notes = []
+    for a in sorted(akmods):
+        drv = a[len("akmod-"):]
+        label = "NVIDIA" if drv.startswith("nvidia") else drv
+        line = (f"Kernel {new} is coming. Your {label} driver ({a}) is built for each new kernel on this machine, after the install"
+                f" or at the next boot; whether it builds for {new} cannot be known before. If it does not, anything on the {label}"
+                f" card will not work and the screen may fall back to the processor's graphics: pick the previous kernel in the"
+                f" boot menu (it stays installed) and wait for a driver update.")
+        if label == "NVIDIA" and gpu_off:
+            line += " Today the NVIDIA card is switched off by the firmware (Eco mode), so this has no effect until you turn it on."
+        notes.append(line)
+    return notes
+
+
+def kernel_module_missing(kver, modname):
+    """after an install: True when the newest kernel has no built module (modinfo -k cannot find it)"""
+    return subprocess.run(["modinfo", "-k", kver, modname], capture_output=True).returncode != 0
+
+
+def akmods_installed():
+    return [n for n in out(["rpm", "-qa", "--qf", "%{NAME}\n", "akmod-*"]).split() if n.startswith("akmod-")]
+
+
 def show(safe, held):
     print(f"\n{len(safe)} updates are safe to apply, {len(held)} are held back.")
     if held:
@@ -332,7 +372,8 @@ def main(argv):
         by = {}
         for _, (_, _, why) in held.items():
             by[why] = by.get(why, 0) + 1
-        print(json.dumps({"safe": len(safe), "held": len(held), "total": len(safe) + len(held), "held_by": by}))
+        notes = kernel_notes(rows, akmods_installed(), dgpu_off())
+        print(json.dumps({"safe": len(safe), "held": len(held), "total": len(safe) + len(held), "held_by": by, "notes": notes}))
         return 0
     if not rows:
         print("nothing to update.")
@@ -340,6 +381,8 @@ def main(argv):
         return 0
     safe, held = classify(rows, extra)
     show(safe, held)
+    for n in kernel_notes(rows, akmods_installed(), dgpu_off()):
+        print("\nnote: " + n)
     log(f"check: {len(safe)} safe, {len(held)} held")
     if "--apply" not in argv:
         print("\nthis was only a check. To apply the safe ones: nemo-fedora-update --apply")
@@ -366,6 +409,13 @@ def main(argv):
     if r.returncode:
         print("\ndnf stopped without finishing; nothing half-installed (the transaction is all or nothing). Read the message above.")
         return r.returncode
+    newest = (out(["rpm", "-q", "--last", "kernel-core"]).split() or [""])[0].replace("kernel-core-", "")
+    for a in akmods_installed():
+        mod = a[len("akmod-"):]
+        if newest and kernel_module_missing(newest, mod):
+            print(f"\nnote: the {mod} module is not built yet for kernel {newest}. It is built at the next boot (akmods);"
+                  f" if that fails, pick the previous kernel in the boot menu. If you can, wait a few minutes before rebooting"
+                  f" (or run: sudo akmods --kernels {newest}).")
     reboot = subprocess.run(["sudo", "dnf", "needs-restarting", "--reboothint"], capture_output=True, text=True)
     print("\ndone." + (" A reboot is advised before long." if reboot.returncode == 1 or include_held else " No reboot needed."))
     return 0
