@@ -228,6 +228,21 @@ pub const SCHEMES: [(&str, &str); 5] = [("tonal", "тональная"), ("vibra
 /// Раньше весом был сумма «насыщенность² × яркость» по пикселям по 24 корзинам тона, и широкое тусклое
 /// небо перевешивало малое яркое облако: на закате с розовым облаком получался синий.
 /// Почти серая картинка цвета не даёт (None): акцент остаётся прежним
+/// акцент, который дала бы эта картинка (выбор обоев показывает его на карточке до выбора, DH1): тот же расчёт, что при
+/// смене обоев, по уже уменьшенной миниатюре; None — картинка почти серая (акцент тогда не меняется)
+pub fn accent_of_thumb(img: &Img, scheme: &str) -> Option<u32> {
+    let step = ((img.w.max(img.h) + 63) / 64).max(1);
+    let (w, h) = ((img.w + step - 1) / step, (img.h + step - 1) / step);
+    let mut out = RgbaImage::new(w.max(1) as u32, h.max(1) as u32);
+    for y in 0..h {
+        for x in 0..w {
+            let p = img.px[((y * step).min(img.h - 1) * img.w + (x * step).min(img.w - 1)) as usize];
+            out.put_pixel(x as u32, y as u32, image::Rgba([(p >> 16) as u8, (p >> 8) as u8, p as u8, 255]));
+        }
+    }
+    dominant(&out, scheme)
+}
+
 fn dominant(i: &RgbaImage, scheme: &str) -> Option<u32> {
     const K: usize = 16;
     let px: Vec<[f32; 3]> = i.pixels().map(|p| [p.0[0] as f32 / 255.0, p.0[1] as f32 / 255.0, p.0[2] as f32 / 255.0]).collect();

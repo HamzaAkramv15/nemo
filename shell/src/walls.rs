@@ -69,6 +69,8 @@ pub struct Walls {
     /// пока нить читает папку. Тот же список у нити миниатюр
     pub tiles: Arc<[PathBuf]>,
     pub thumbs: HashMap<usize, Option<Rc<Img>>>,
+    /// акцент, который дала бы картинка (DH1): считается по миниатюре, пока выбор открыт; None — серая, акцент не сменится
+    pub accents: HashMap<usize, Option<u32>>,
     /// клетка под клавиатурой
     pub cur: usize,
     /// первая видимая строка
@@ -239,6 +241,21 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             Some(None) => ui.cv.icon_in("image", inner, 2, t.text_faint),
             None => ui.cv.icon_in("image", inner, 2, t.border),
         }
+        // DH1: полоса внизу карточки — тона, которые эти обои дали бы рабочему столу (фон, плашка, акцент, его свечение,
+        // текст), если акцент берётся из обоев. Тот же Theme::new, что строит тему; серая картинка — полосы нет
+        if i > 0 && st.set.wall_accent {
+            if let Some(Some(acc)) = wl.accents.get(&i) {
+                let th = nemo_px::theme::Theme::new(*acc, st.set.tint, st.set.glass, st.set.lift, st.set.inner, st.set.light);
+                let band = R::new(inner.x, inner.bottom() - 10, inner.w, 10);
+                let cw = band.w / 5;
+                for (k, c) in [th.bg, th.surface, th.red, th.ember, th.text].into_iter().enumerate() {
+                    let x = band.x + k as i32 * cw;
+                    let w = if k == 4 { band.right() - x } else { cw };
+                    ui.cv.fill(R::new(x, band.y, w, band.h), c);
+                }
+                ui.cv.fill(R::new(band.x, band.y - 1, band.w, 1), t.bg);
+            }
+        }
         if i == 0 {
             // пиксельные: подпись на полосе внизу
             let band = R::new(inner.x, inner.bottom() - 18, inner.w, 18);
@@ -367,6 +384,9 @@ impl App {
             return;
         }
         if window(wl.top, wl.tiles.len(), SPARE).contains(&i) {
+            if let Some(im) = &img {
+                wl.accents.insert(i, crate::wall::accent_of_thumb(im, &self.st.set.wall_scheme));
+            }
             wl.thumbs.insert(i, img.map(Rc::new));
             // запасные строки не видны: перерисовывать нечего
             if tile_rect(i, wl.top).is_some() {
@@ -549,6 +569,8 @@ impl App {
 
 /// для `shot walls`: папка-образец с картинками в тонах палитры, без нити и диска
 pub fn mock(st: &mut State) {
+    // walls-accent: солнца разных цветов и акцент из обоев — на карточках видны разные полосы палитры (DH1)
+    let colorful = st.set.wall_accent;
     let t = st.t;
     let names = ["dusk-field.png", "pixel-rain.jpg", "ash-city.png", "night-train.webp", "tokyo-2.jpg", "tokyo-10.jpg", "lantern.png", "snow-dither.png", "neon-alley.jpg", "moon-sea.png"];
     let dir = config::home().join("Pictures/Wallpapers");
@@ -556,6 +578,7 @@ pub fn mock(st: &mut State) {
     let (w, h) = (TW - 6, TH - 6);
     let tones = [t.bg, t.panel, t.surface_hi, t.dim, t.red, t.ember, t.text_dim];
     let mut thumbs = HashMap::new();
+    let mut accents = HashMap::new();
     for i in 0..tiles.len() {
         // полосы горизонта и «солнце»: у каждой своя высота и тон, чтобы клетки различались
         let mut px = vec![0u32; (w * h) as usize];
@@ -564,13 +587,18 @@ pub fn mock(st: &mut State) {
                 let band = (y * 5 / h + i as i32) as usize % tones.len();
                 let (sx, sy) = (w * (2 + i as i32 % 5) / 8, h / 3 + i as i32 % 3 * 6);
                 let sun = (x - sx).pow(2) + (y - sy).pow(2) < (10 + i as i32 % 4 * 3).pow(2);
-                let c = if sun { t.ember } else { tones[band] };
-                px[(y * w + x) as usize] = 0xff000000 | (c.0 & 0xffffff);
+                let sun_c = if colorful { [0xe0503a, 0xe8a33a, 0x4fb36a, 0x3a8fe0, 0xa05ae0, 0xe05aa0, 0x3ac8c8, 0xd0d040, 0xe07a3a, 0x5a6ae0, 0x40a080][i % 11] } else { t.ember.0 & 0xffffff };
+                let c = if sun { sun_c } else { tones[band].0 & 0xffffff };
+                px[(y * w + x) as usize] = 0xff000000 | c;
             }
         }
-        thumbs.insert(i, if i == 7 { None } else { Some(Rc::new(Img { w, h, px })) });
+        let img = Img { w, h, px };
+        if colorful && i != 7 {
+            accents.insert(i, crate::wall::accent_of_thumb(&img, &st.set.wall_scheme));
+        }
+        thumbs.insert(i, if i == 7 { None } else { Some(Rc::new(img)) });
     }
-    st.walls = Walls { gen: 1, dir, tiles, thumbs, cur: 2, back: true, pick: true, ..Default::default() };
+    st.walls = Walls { gen: 1, dir, tiles, thumbs, cur: 2, back: true, pick: true, accents, ..Default::default() };
 }
 
 #[cfg(test)]

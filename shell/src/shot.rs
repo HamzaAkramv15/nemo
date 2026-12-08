@@ -118,6 +118,7 @@ const TARGETS: &[&str] = &[
     "popup:profile",
     "popup:tray",
     "walls",
+    "walls-accent",
     "menu:widget",
     "widget:clock",
     "widget:graph",
@@ -296,7 +297,10 @@ pub fn run(args: &[String]) -> i32 {
     let (mut bad, mut loose) = (0, 0);
     for t in &targets {
         let path = out.join(format!("{}.png", t.replace(':', "-")));
+        // свой снимок может поменять настройку (walls-accent включает акцент из обоев): следующие снимки — с прежней
+        let accent_before = st.set.wall_accent;
         shoot(&mut st, &mut res, t, &path);
+        st.set.wall_accent = accent_before;
         if fit {
             // эти снимки и проверяют тесноту: там многоточие — задуманное
             let p: Vec<String> = nemo_px::gfx::fit_report().into_iter().filter(|p| !(CROWD.contains(&t.as_str()) && p.starts_with("cut "))).collect();
@@ -787,8 +791,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
             crate::cheat::SIZE
         }
-        "walls" => {
+        "walls" | "walls-accent" => {
             st.modal = Some(Modal::Walls);
+            if kind == "walls-accent" {
+                st.set.wall_accent = true;
+            }
             crate::walls::mock(st);
             crate::walls::SIZE
         }
@@ -1141,7 +1148,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "launcher" | "clipboard" => crate::launcher::draw(&mut ui, st, w, h),
             "reply" => crate::reply::draw(&mut ui, st, w, h),
             "power" => crate::power::draw(&mut ui, st, w, h),
-            "walls" => crate::walls::draw(&mut ui, st, w, h),
+            "walls" | "walls-accent" => crate::walls::draw(&mut ui, st, w, h),
             "cheat" => crate::cheat::draw(&mut ui, st, w, h),
             "gallery-window" => crate::gallery::window(&mut ui, st, w, h),
             "popup" => crate::popups::draw(&mut ui, st, w, h),
