@@ -38,6 +38,17 @@ pub fn flatpak() -> Vec<Item> {
     parse_flatpak(&all)
 }
 
+/// update every Flatpak (system and user), without questions; true when both runs ended well. The system run may ask for a
+/// password through the desktop's polkit agent
+pub fn update_flatpaks() -> bool {
+    let mut ok = true;
+    for scope in ["--system", "--user"] {
+        let st = Command::new("flatpak").args(["update", scope, "-y", "--noninteractive"]).stdin(Stdio::null()).status();
+        ok &= st.map(|s| s.success()).unwrap_or(false);
+    }
+    ok
+}
+
 /// `fwupdmgr get-updates --json`: devices with a newer release (the vendor's summary is shown on the page later)
 pub fn parse_fwupd(json: &str) -> Vec<Item> {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return vec![] };

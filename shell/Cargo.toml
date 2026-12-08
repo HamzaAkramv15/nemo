@@ -26,6 +26,8 @@ a11y = ["nemo-px/a11y"]
 # the drawing library lives here (px/); the modules take it by the tag px-vX.Y.Z of this repository
 nemo-px = { path = "px" }
 nemo-gpu = { path = "gpu" }
+# the update model (plan UPD): the shell reads what nemo-updates writes; the readers themselves run in that program
+nemo-updates = { path = "updates" }
 smithay-client-toolkit = "0.20"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }

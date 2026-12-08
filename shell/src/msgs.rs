@@ -209,6 +209,7 @@ impl App {
                 self.st.health = f;
                 self.dirty(&SKind::Bar);
             }
+            Msg::Ups(r) => self.on_ups(r),
             Msg::SysUpd(f) => {
                 self.st.sys_upd.found = Some(f);
                 self.st.sys_upd.checking = false;

@@ -609,7 +609,6 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "screens" {
                 st.disp.outs = crate::displays::mock();
             }
-            st.upd_page = if arg == "updates-software" { 1 } else { 0 };
             if arg == "updates-software" {
                 st.sys_upd.fam = Some((crate::sysupd::Family::Fedora, "Fedora Linux 45".to_string()));
                 st.sys_upd.found = Some(crate::sysupd::Found { total: 383, safe: Some(357), held: vec![("the base of the system".into(), 9), ("graphics drivers".into(), 8), ("boot and kernel".into(), 7), ("our own session".into(), 1), ("major version 0 -> 1".into(), 1)], err: String::new(), fw: Some(2) });
@@ -716,6 +715,23 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 // образец, а не то, что стоит на этой машине
                 st.stab = "updates";
                 st.upd = crate::update::Upd::mock(arg);
+                // новая страница (updpage.rs): «updates» — всё свежее; «updates-software» — система, приложения, защита;
+                // остальные образцы — про выпуски самого Nemo: «дополнительно» раскрыто и страница прокручена к нему
+                use nemo_updates::model::{summarize, Group, Item, Kind, UpdState};
+                let it = |g: Group, n: &str, v: &str, k: Kind| Item { group: g, name: n.into(), version: v.into(), kind: k, from: "updates".into() };
+                let items = if arg == "updates-software" {
+                    vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security), it(Group::System, "mesa-dri-drivers", "26.1", Kind::Bugfix), it(Group::System, "libtsm", "4.8.1", Kind::Normal), it(Group::Apps, "Discord", "0.0.90", Kind::Normal), it(Group::Apps, "Android Studio", "2026.2", Kind::Normal)]
+                } else {
+                    vec![]
+                };
+                let summary = summarize(&items);
+                st.ups = crate::updpage::Ups { state: Some(UpdState { checked: nemo_px::time::unix_now() - 600, summary, items, ..Default::default() }), ..Default::default() };
+                if arg == "updates-software" {
+                    st.ups.open = Some(Group::System);
+                } else if arg != "updates" {
+                    st.ups.advanced = true;
+                    st.sscroll = (330, "updates");
+                }
             }
             if let Some(k) = arg.strip_prefix("keys-") {
                 // запись сочетания в разгаре; свои команды с одной записью

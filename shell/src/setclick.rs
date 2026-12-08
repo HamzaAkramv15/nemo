@@ -450,6 +450,35 @@ impl App {
                     }
                     self.dirty(&SKind::Modal);
                 }
+                "ups_check" => {
+                    let tx = self.tx.clone();
+                    crate::updpage::start(&mut self.st, tx, true);
+                    self.dirty(&SKind::Modal);
+                }
+                "ups_now" => {
+                    // приложения — сразу (Flatpak, без перезапуска); есть выпуск Nemo — его тоже, тем же путём, что раньше
+                    let tx = self.tx.clone();
+                    crate::updpage::apply_apps(&mut self.st, tx);
+                    if self.st.upd.info.as_ref().is_some_and(|i| i.available && i.err.is_empty() && i.sig_ok(&self.st.set.update_verify)) {
+                        crate::update::spawn_detached(&["apply"]);
+                    }
+                    self.dirty(&SKind::Modal);
+                }
+                "ups_advanced" => {
+                    self.st.ups.advanced = !self.st.ups.advanced;
+                    self.dirty(&SKind::Modal);
+                }
+                "ups_open_desktop" | "ups_open_apps" | "ups_open_system" | "ups_open_firmware" => {
+                    use nemo_updates::model::Group;
+                    let g = match *k {
+                        "ups_open_desktop" => Group::Desktop,
+                        "ups_open_apps" => Group::Apps,
+                        "ups_open_system" => Group::System,
+                        _ => Group::Firmware,
+                    };
+                    self.st.ups.open = if self.st.ups.open == Some(g) { None } else { Some(g) };
+                    self.dirty(&SKind::Modal);
+                }
                 "search_clear" => {
                     self.st.search_field.set("");
                     self.st.search_scroll = 0;

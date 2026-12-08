@@ -884,6 +884,7 @@ dependencies = [
  "libc",
  "nemo-gpu",
  "nemo-px",
+ "nemo-updates",
  "proptest",
  "serde",
  "serde_json",

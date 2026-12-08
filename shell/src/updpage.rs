@@ -1,0 +1,251 @@
+// Обновления — одна страница (план UPD, шаг 3, specs/UPDATES-REBUILD.md): медуза и одна фраза сверху, одна главная кнопка,
+// ниже четыре свёрнутые группы (Nemo, приложения, система, прошивки), ещё ниже — «дополнительно» (канал, подписи, откат).
+// Что ждёт обновления, знает отдельная программа nemo-updates (PackageKit, Flatpak, fwupd): шелл запускает её в нити и
+// читает её ответ, сам с менеджером пакетов не говорит — транзакция может идти минутами, а бар не должен ждать.
+
+use crate::app::{App, Msg, SKind, State};
+use crate::font::{self, PX};
+use crate::gfx::R;
+use crate::ui::{Act, Cur, Tone, Ui};
+use nemo_updates::model::{Group, Kind, UpdState};
+use calloop::channel::Sender;
+
+#[derive(Default)]
+pub struct Ups {
+    /// последний ответ nemo-updates
+    pub state: Option<UpdState>,
+    pub checking: bool,
+    /// nemo-updates не запустился (нет программы, сломанный ответ)
+    pub err: Option<String>,
+    /// раскрытая группа
+    pub open: Option<Group>,
+    /// раскрыто «дополнительно»
+    pub advanced: bool,
+    /// идёт обновление приложений
+    pub applying: bool,
+    /// когда спрашивали в последний раз (секунды): страница не спрашивает чаще раза в десять минут
+    pub asked: u64,
+}
+
+/// спросить nemo-updates в нити; refresh — сначала освежить списки пакетов (кнопка «проверить»)
+pub fn start(st: &mut State, tx: Sender<Msg>, refresh: bool) {
+    let now = nemo_px::time::unix_now();
+    let u = &mut st.ups;
+    if u.checking || (!refresh && u.state.is_some() && now.saturating_sub(u.asked) < 600) {
+        return;
+    }
+    u.checking = true;
+    u.asked = now;
+    std::thread::spawn(move || {
+        let _ = tx.send(Msg::Ups(ask(refresh)));
+    });
+}
+
+fn exe() -> Option<std::path::PathBuf> {
+    nemo_px::paths::find_exe("nemo-updates")
+}
+
+/// один запуск nemo-updates; его JSON — и при ошибке проверки (тогда в нём error)
+fn ask(refresh: bool) -> Result<UpdState, String> {
+    let Some(e) = exe() else { return Err(crate::i18n::tr("nemo-updates не установлен").to_string()) };
+    let mut args = vec!["check", "--json"];
+    if !refresh {
+        args.push("--no-refresh");
+    }
+    let o = std::process::Command::new(e).args(&args).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output().map_err(|e| e.to_string())?;
+    serde_json::from_slice(&o.stdout).map_err(|e| e.to_string())
+}
+
+/// обновить приложения (Flatpak) в нити; итог — новой проверкой
+pub fn apply_apps(st: &mut State, tx: Sender<Msg>) {
+    if st.ups.applying {
+        return;
+    }
+    st.ups.applying = true;
+    std::thread::spawn(move || {
+        if let Some(e) = exe() {
+            let _ = std::process::Command::new(e).arg("apply-apps").stdin(std::process::Stdio::null()).status();
+        }
+        let _ = tx.send(Msg::Ups(ask(false)));
+    });
+}
+
+impl App {
+    pub fn on_ups(&mut self, r: Result<UpdState, String>) {
+        let u = &mut self.st.ups;
+        u.checking = false;
+        u.applying = false;
+        match r {
+            Ok(s) => {
+                u.state = Some(s);
+                u.err = None;
+            }
+            Err(e) => u.err = Some(e),
+        }
+        self.dirty(&SKind::Modal);
+    }
+}
+
+/// медуза (знак Nemo, своя, из пикселей): купол и щупальца, 12×12 клеток; «#» — акцент, «+» — свечение, «.» — темнее
+const JELLY: [&str; 12] = ["   ######   ", "  #++++++#  ", " #++++++++# ", " #+.++++.+# ", " ########## ", "  # #  # #  ", "  # #  # #  ", "  #  # #  # ", "   # #  #   ", "   #  # #   ", "  #   #  #  ", "      #     "];
+
+fn jelly(ui: &mut Ui, x: i32, y: i32, k: i32) {
+    let t = ui.t;
+    for (j, row) in JELLY.iter().enumerate() {
+        for (i, ch) in row.chars().enumerate() {
+            let c = match ch {
+                '#' => t.red,
+                '+' => t.ember,
+                '.' => t.bg,
+                _ => continue,
+            };
+            ui.cv.fill(R::new(x + i as i32 * k, y + j as i32 * k, k, k), c);
+        }
+    }
+}
+
+const GROUPS: [(Group, &str, &str, &str); 4] = [(Group::Desktop, "Nemo", "grid", "ups_open_desktop"), (Group::Apps, "программы", "tile", "ups_open_apps"), (Group::System, "система", "gear", "ups_open_system"), (Group::Firmware, "прошивки", "cpu", "ups_open_firmware")];
+
+/// сколько в группе и коротко кто: «Firefox, Discord +3»; Nemo — из своего обновителя (подписанные выпуски)
+fn group_line(st: &State, g: Group) -> (usize, String) {
+    if g == Group::Desktop {
+        return match st.upd.info.as_ref().filter(|i| i.available && i.err.is_empty()) {
+            Some(i) => (1, i.latest.clone()),
+            None => (0, String::new()),
+        };
+    }
+    let Some(s) = &st.ups.state else { return (0, String::new()) };
+    match s.summary.names.iter().find(|n| n.0 == g) {
+        Some((_, names, more)) => {
+            let n = s.summary.by_group.iter().find(|b| b.0 == g).map(|b| b.1).unwrap_or(0);
+            (n, if *more > 0 { format!("{} +{more}", names.join(", ")) } else { names.join(", ") })
+        }
+        None => (0, String::new()),
+    }
+}
+
+pub fn tab(ui: &mut Ui, st: &State, b: R) {
+    let t = ui.t;
+    let u = &st.ups;
+    let desk = group_line(st, Group::Desktop).0;
+    let total = u.state.as_ref().map(|s| s.summary.total).unwrap_or(0) + desk;
+    // ── вверху: медуза, одна фраза и что за ней стоит ─────────────────────
+    jelly(ui, b.x, b.y + 2, 4);
+    let tx0 = b.x + 64;
+    let head = if u.checking && u.state.is_none() {
+        crate::i18n::tr("проверяю…").to_string()
+    } else if total == 0 {
+        crate::i18n::tr("всё обновлено").to_string()
+    } else {
+        crate::tf!("готово обновлений: {}", "{} updates are ready", "{} atualizações prontas", total)
+    };
+    ui.cv.text_in(ui.f, font::px(24), R::new(tx0, b.y, b.w - 64, 30), &head, t.text_hi);
+    let mut parts: Vec<String> = vec![];
+    if let Some(s) = &u.state {
+        if s.summary.security > 0 {
+            parts.push(crate::tf!("исправлений защиты: {}", "security fixes: {}", "correções de segurança: {}", s.summary.security));
+        }
+        if s.summary.restart {
+            parts.push(crate::i18n::tr("нужен перезапуск").to_string());
+        }
+        if s.checked > 0 {
+            parts.push(crate::tf!("проверено {}", "checked {}", "verificado {}", crate::updtab::ago(s.checked)));
+        }
+    }
+    let (sub, sc) = match u.err.clone().or_else(|| u.state.as_ref().and_then(|s| s.error.clone())) {
+        Some(e) => (crate::tf!("не вышло проверить: {}", "check failed: {}", "falha na verificação: {}", e), t.warn),
+        None => (parts.join("  ·  "), t.text_dim),
+    };
+    let sub = ui.f.elide(PX, &sub, b.w - 64);
+    ui.cv.text_in(ui.f, PX, R::new(tx0, b.y + 32, b.w - 64, 20), &sub, sc);
+    // ── главная кнопка и «проверить» ─────────────────────────────────────
+    let by = b.y + 62;
+    let has = |g: Group| u.state.as_ref().is_some_and(|s| s.summary.by_group.iter().any(|x| x.0 == g));
+    let busy = u.checking || u.applying || st.upd.busy.is_some();
+    let bw = (b.w - 12) / 2;
+    if has(Group::System) || has(Group::Firmware) {
+        // ставить при перезапуске — шаг 4 плана; пока — в терминале, как было, и это сказано на кнопке
+        ui.button(R::new(b.x, by, bw, 30), "обновить систему в терминале", "down", Tone::Primary, false, !busy, Act::SCycle("sysupd_run"));
+    } else if desk > 0 || has(Group::Apps) {
+        ui.button(R::new(b.x, by, bw, 30), "обновить сейчас", "down", Tone::Primary, false, !busy, Act::SCycle("ups_now"));
+    } else {
+        ui.button(R::new(b.x, by, bw, 30), "проверить", "search", Tone::Primary, false, !busy, Act::SCycle("ups_check"));
+    }
+    if has(Group::Apps) && (has(Group::System) || has(Group::Firmware)) {
+        ui.button(R::new(b.x + bw + 12, by, bw, 30), "обновить приложения", "down", Tone::Plain, false, !busy, Act::SCycle("ups_now"));
+    } else if total > 0 {
+        ui.button(R::new(b.x + bw + 12, by, bw, 30), "проверить", "search", Tone::Plain, false, !busy, Act::SCycle("ups_check"));
+    }
+    let mut y = by + 44;
+    if u.applying || st.upd.busy.is_some() {
+        ui.cv.text_in(ui.f, PX, R::new(b.x, y - 8, b.w, 18), crate::i18n::tr("обновляю…"), t.red);
+        y += 14;
+    }
+    // ── группы ───────────────────────────────────────────────────────────
+    for (g, name, icon, act) in GROUPS {
+        let (n, line) = group_line(st, g);
+        let r = R::new(b.x, y, b.w, 30);
+        let open = u.open == Some(g) && n > 0;
+        let hov = ui.hover(r);
+        if hov || open {
+            ui.cv.fill(r, t.surface_hi.alpha(0.5));
+        }
+        ui.cv.icon(icon, r.x + 6, r.y + 8, 2, if n > 0 { t.red } else { t.text_faint });
+        ui.text_in(PX, R::new(r.x + 30, r.y, 120, r.h), name, if n > 0 { t.text } else { t.text_dim });
+        let what = if n == 0 { crate::i18n::tr("свежее").to_string() } else { line };
+        let what = ui.f.elide(PX, &what, r.w - 210);
+        ui.cv.text_in(ui.f, PX, R::new(r.x + 160, r.y, r.w - 210, r.h), &what, if n > 0 { t.text_dim } else { t.text_faint });
+        if n > 0 {
+            let c = n.to_string();
+            let cw = ui.f.width(PX, &c) + 14;
+            ui.cv.fill(R::new(r.right() - cw - 6, r.y + 6, cw, 18), t.red.alpha(0.25));
+            ui.cv.text_center(ui.f, PX, R::new(r.right() - cw - 6, r.y + 6, cw, 18), &c, t.text);
+            ui.zone(r, Act::SCycle(act), Cur::Pointer);
+        }
+        y += 32;
+        if open {
+            y = list(ui, st, g, R::new(b.x + 30, y, b.w - 30, (b.bottom() - 70 - y).clamp(40, 200)));
+        }
+    }
+    // ── дополнительно: канал, подписи, сама ли проверяет, откат ───────────
+    y += 6;
+    let ar = R::new(b.x, y, b.w, 26);
+    ui.cv.icon(if u.advanced { "down" } else { "right" }, ar.x + 6, ar.y + 6, 1, t.text_faint);
+    ui.text_in(PX, R::new(ar.x + 22, ar.y, ar.w - 22, ar.h), "дополнительно: канал, подписи, откат", t.text_faint);
+    ui.zone(ar, Act::SCycle("ups_advanced"), Cur::Pointer);
+    if u.advanced {
+        // то, что было страницей «рабочий стол»: версия, канал, подписи, сама ли проверяет, откат (листается вместе со страницей)
+        crate::updtab::advanced(ui, st, R::new(b.x, y + 32, b.w, 440));
+    }
+}
+
+/// список одной группы: имя, версия, отметка «защита»
+fn list(ui: &mut Ui, st: &State, g: Group, r: R) -> i32 {
+    let t = ui.t;
+    let mut y = r.y;
+    if g == Group::Desktop {
+        if let Some(i) = st.upd.info.as_ref() {
+            for n in i.notes().iter().take(((r.h) / 18) as usize) {
+                let line = ui.f.elide(PX, n, r.w - 10);
+                ui.cv.text_in(ui.f, PX, R::new(r.x, y, r.w, 18), &line, t.text_dim);
+                y += 18;
+            }
+        }
+        return y + 6;
+    }
+    let Some(s) = &st.ups.state else { return y };
+    let items: Vec<_> = s.items.iter().filter(|i| i.group == g).collect();
+    let rows = (r.h / 18).max(1) as usize;
+    for i in items.iter().take(rows) {
+        let mark = if i.kind == Kind::Security { format!("  ·  {}", crate::i18n::tr("защита")) } else { String::new() };
+        let line = format!("{}  {}{mark}", i.name, i.version);
+        let line = ui.f.elide(PX, &line, r.w - 10);
+        ui.cv.text_in(ui.f, PX, R::new(r.x, y, r.w, 18), &line, if i.kind == Kind::Security { t.warn } else { t.text_dim });
+        y += 18;
+    }
+    if items.len() > rows {
+        ui.cv.text_in(ui.f, PX, R::new(r.x, y, r.w, 18), &crate::tf!("и ещё {}", "and {} more", "e mais {}", items.len() - rows), t.text_faint);
+        y += 18;
+    }
+    y + 6
+}

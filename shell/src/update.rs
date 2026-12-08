@@ -7,7 +7,7 @@
 // бинари — в ~/.local/lib/nemo/prev для отката. Что установлено — ~/.local/state/nemo/install.json.
 
 pub use crate::upinstall::*;
-pub use crate::updtab::{short_repo, tab};
+pub use crate::updtab::short_repo;
 use crate::app::{App, Msg, SKind};
 use crate::config::Settings;
 use crate::ui::Act;

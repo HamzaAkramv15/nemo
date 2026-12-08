@@ -151,6 +151,8 @@ pub struct LockSurf {
 pub enum Msg {
     /// итог проверки обновлений дистрибутива (sysupd.rs)
     SysUpd(crate::sysupd::Found),
+    /// ответ nemo-updates (updpage.rs): что ждёт обновления, или почему не вышло спросить
+    Ups(Result<nemo_updates::model::UpdState, String>),
     /// what the health service found (health.rs): every five minutes and on request
     Health(Vec<crate::health::Finding>),
     /// список устройств KDE Connect (phone.rs)
@@ -451,6 +453,8 @@ pub struct State {
     pub dock_hov: std::cell::Cell<(Option<usize>, Option<usize>, Instant)>,
     pub trash_full: bool,
     pub upd: crate::update::Upd,
+    /// новая страница обновлений (updpage.rs): ответ nemo-updates, раскрытая группа
+    pub ups: crate::updpage::Ups,
     /// выбор обоев: папка, клетки, миниатюры видимых строк
     pub walls: crate::walls::Walls,
 }
@@ -703,6 +707,7 @@ impl State {
             dock_hov: std::cell::Cell::new((None, None, Instant::now())),
             trash_full: false,
             upd: crate::update::Upd::load(),
+            ups: Default::default(),
             walls: Default::default(),
             set,
         }

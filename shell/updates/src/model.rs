@@ -122,6 +122,19 @@ pub fn action(s: &Summary) -> Action {
     }
 }
 
+/// what `nemo-updates` writes and prints; the shell, the bar and the CLI read the same
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct UpdState {
+    /// seconds since 1970 of the last successful check
+    pub checked: u64,
+    pub items: Vec<Item>,
+    pub summary: Summary,
+    pub sentence: String,
+    pub action: Option<Action>,
+    /// the last check failed: why, in words (the last good list stays)
+    pub error: Option<String>,
+}
+
 /// the one sentence at the top (English; the shell translates it as usual)
 pub fn sentence(s: &Summary) -> String {
     match s.total {

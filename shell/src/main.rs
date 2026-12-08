@@ -106,6 +106,7 @@ mod launcher_entry;
 mod cheat;
 mod popups;
 mod searchfold;
+mod updpage;
 mod setindex;
 mod units;
 mod sysupd;

@@ -2,20 +2,11 @@
 //!   nemo-updates check [--no-refresh]   ask PackageKit (refreshing its lists first), write the state file, print the sentence
 //!   nemo-updates check --json           the same, the state as JSON
 //!   nemo-updates status [--json]        the last state, without asking anyone
-use nemo_updates::model::{action, sentence, summarize, Item, Summary};
+//!   nemo-updates apply-apps             update the Flatpak apps (system and user), no restart needed
+use nemo_updates::model::{action, sentence, summarize};
 use std::path::PathBuf;
 
-#[derive(serde::Serialize, serde::Deserialize, Default)]
-struct State {
-    /// seconds since 1970 of the last successful check
-    checked: u64,
-    items: Vec<Item>,
-    summary: Summary,
-    sentence: String,
-    action: Option<nemo_updates::model::Action>,
-    /// the last check failed: why, in words
-    error: Option<String>,
-}
+use nemo_updates::model::UpdState as State;
 
 fn state_path() -> PathBuf {
     let base = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state"));
@@ -81,12 +72,16 @@ fn main() {
             print(&st, json);
             std::process::exit(if st.error.is_some() { 1 } else { 0 });
         }
+        Some("apply-apps") => {
+            let ok = nemo_updates::local::update_flatpaks();
+            std::process::exit(if ok { 0 } else { 1 });
+        }
         Some("status") => {
             let st: State = std::fs::read_to_string(state_path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
             print(&st, json);
         }
         _ => {
-            eprintln!("usage: nemo-updates check [--no-refresh] [--json] | status [--json]");
+            eprintln!("usage: nemo-updates check [--no-refresh] [--json] | status [--json] | apply-apps");
             std::process::exit(2);
         }
     }

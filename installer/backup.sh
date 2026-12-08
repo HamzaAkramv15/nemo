@@ -13,7 +13,7 @@ SNAP_NOW=""
 # every file the installer may write outside its own cache, one per line
 snapshot_list() {
   local data="${XDG_DATA_HOME:-$HOME/.local/share}" b n
-  for b in nemo-shell nemo-setup nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game; do printf 'G %s\n' "$BIN/$b"; done
+  for b in nemo-shell nemo-setup nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game nemo-updates; do printf 'G %s\n' "$BIN/$b"; done
   # nemo's part of niri; before 3.0 it lay next to config.kdl
   for n in nemo.kdl base.kdl binds.kdl rules.kdl colors.kdl cursor.kdl; do printf 'G %s\n' "$CFG/nemo/niri/$n"; done
   for n in nemo-local.kdl nemo-binds.kdl nemo-fx.kdl nemo-colors.kdl nemo-cursor.kdl; do printf 'G %s\n' "$CFG/niri/$n"; done

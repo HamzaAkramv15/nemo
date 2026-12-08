@@ -57,6 +57,8 @@ cargo build --release --locked --workspace --manifest-path "$ROOT/shell/Cargo.to
 # the separate setup window of the development tree is part of the shell now: `nemo setup`
 rm -f "$HOME/.local/bin/nemo-setup"
 put nemo-shell
+# the update reader (plan UPD): its own process; the shell runs it and reads its answer
+put nemo-updates
 ln -sfn nemo-shell "$HOME/.local/bin/nemo"
 # the shell's services: the binary, its portal and D-Bus files (`install --yes --all` puts both)
 "$ROOT/shell/target/release/nemo-agents" install --yes --all >/dev/null
