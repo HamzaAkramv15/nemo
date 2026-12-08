@@ -96,6 +96,11 @@ do_niri_config() {
       >"$CFG/systemd/user/nemo-session-watch.service"
     printf '%s\n' "# nemo: run the session watcher with niri" "[Unit]" "Wants=nemo-session-watch.service" \
       >"$CFG/systemd/user/niri.service.d/65-nemo-session-watch.conf"
+    # a distribution update of niri marks niri.service «needs-reload»; a unit without ExecReload is then restarted, and every
+    # window closes in the middle of work (seen 2026-12-04 with dnf upgrade). A reload that does nothing keeps the running
+    # compositor; the new niri starts at the next login. Proven with a test unit (plan: UPR, 2026-12-08)
+    printf '%s\n' "# nemo: an update of the niri package must not restart the running compositor (the new one starts at the next login)" \
+      "[Service]" "ExecReload=/bin/true" >"$CFG/systemd/user/niri.service.d/66-nemo-no-restart-on-update.conf"
     systemctl --user daemon-reload 2>/dev/null
   fi
 }

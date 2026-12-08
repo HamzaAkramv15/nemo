@@ -21,6 +21,7 @@ uninstall() {
   [[ -x $HOME/.local/lib/nemo-niri/nemo-niri.sh ]] && "$HOME/.local/lib/nemo-niri/nemo-niri.sh" off
   rm -rf "$HOME/.local/lib/nemo-niri" "$HOME/.local/lib/nemo"
   rm -f "$BIN/nemo-shell" "$BIN/nemo" "$STATE/install.json" "$STATE/no-monocraft" "$STATE/update.json" "$STATE/update-keys" "$CFG/environment.d/60-nemo-path.conf" "$CFG/systemd/user/niri.service.d/60-nemo-path.conf" "$CFG/fontconfig/conf.d/50-nemo-pixel.conf" \
+    "$CFG/systemd/user/niri.service.d/65-nemo-session-watch.conf" "$CFG/systemd/user/niri.service.d/66-nemo-no-restart-on-update.conf" "$CFG/systemd/user/nemo-session-watch.service" "$BIN/nemo-session-watch" \
     "$CFG"/niri/nemo-{local,binds,fx,colors,cursor}.kdl "$CFG/niri/.nemo"
   local data="${XDG_DATA_HOME:-$HOME/.local/share}"
   pkill -f "$BIN/nemo-files --portal" 2>/dev/null
