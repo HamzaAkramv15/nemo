@@ -88,8 +88,9 @@ ui_traps() {
 }
 
 # ── banner: the logo dissolves in on a Bayer grid, then a light sweep ───────
-LOGO1="▀▄▀ ▄▀█ █▀▄▀█ █"
-LOGO2=" █  █▀█ █ ▀ █ █"
+# NEMO in half blocks (it still spelled YAMI after the rename; becomes NERI with the next one, plan RB)
+LOGO1="█▄ █ █▀▀ █▀▄▀█ █▀█"
+LOGO2="█ ▀█ ██▄ █ ▀ █ █▄█"
 BAYER=(0 8 2 10 12 4 14 6 3 11 1 9 15 7 13 5)
 logo_row() { # row text frame sweep
   local s=$2 f=$3 sw=$4 out="" i ch th
