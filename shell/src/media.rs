@@ -24,11 +24,15 @@ pub struct MediaState {
     pub at: Instant,
     /// с каких пор играет: из играющих показан заигравший последним
     pub played: Option<Instant>,
+    /// перемешивание (None — плеер не умеет)
+    pub shuffle: Option<bool>,
+    /// повтор: None, Track, Playlist; пусто — плеер не умеет
+    pub looping: String,
 }
 
 impl Default for MediaState {
     fn default() -> Self {
-        MediaState { inst: String::new(), player: String::new(), status: String::new(), artist: String::new(), title: String::new(), art: String::new(), length: 0.0, pos: 0.0, at: Instant::now(), played: None }
+        MediaState { inst: String::new(), player: String::new(), status: String::new(), artist: String::new(), title: String::new(), art: String::new(), length: 0.0, pos: 0.0, at: Instant::now(), played: None, shuffle: None, looping: String::new() }
     }
 }
 
@@ -74,6 +78,15 @@ pub fn seek(inst: &str, secs: f64) {
 
 const MPRIS: &str = "org.mpris.MediaPlayer2.";
 
+/// повтор по кругу: нет → весь список → один трек → нет
+pub fn next_loop(cur: &str) -> &'static str {
+    match cur {
+        "None" => "Playlist",
+        "Playlist" => "Track",
+        _ => "None",
+    }
+}
+
 /// живые плееры по шине: сразу и при каждом приходе или уходе (NameOwnerChanged их имён); соединение
 /// своё, нить спит на сокете — простоя не стоит. Шины нет — список ведёт сам playerctl (пустая строка)
 fn watch_players(tx: Sender<Msg>) {
@@ -107,7 +120,7 @@ pub fn spawn(tx: Sender<Msg>) {
     std::thread::Builder::new()
         .name("media".into())
         .spawn(move || loop {
-            let fmt = "{{playerInstance}}\t{{playerName}}\t{{status}}\t{{artist}}\t{{title}}\t{{mpris:artUrl}}\t{{mpris:length}}\t{{position}}";
+            let fmt = "{{playerInstance}}\t{{playerName}}\t{{status}}\t{{artist}}\t{{title}}\t{{mpris:artUrl}}\t{{mpris:length}}\t{{position}}\t{{shuffle}}\t{{loop}}";
             // -a: строки всех плееров, не только «главного» по мнению playerctl; пустая — плееров не осталось
             let Ok(mut c) = crate::proc::owned(Command::new("playerctl").args(["-a", "-F", "metadata", "--format", fmt]).stdout(Stdio::piped()).stderr(Stdio::null())).spawn() else {
                 std::thread::sleep(std::time::Duration::from_secs(30));
@@ -133,6 +146,12 @@ pub fn spawn(tx: Sender<Msg>) {
                     pos: g(7).parse::<f64>().unwrap_or(0.0) / 1e6,
                     at: Instant::now(),
                     played: None,
+                    shuffle: match g(8).as_str() {
+                        "true" => Some(true),
+                        "false" => Some(false),
+                        _ => None,
+                    },
+                    looping: g(9),
                 };
                 let _ = tx.send(Msg::Media(m));
             }
@@ -226,6 +245,20 @@ impl App {
         self.media_pick_sync();
     }
 
+    /// перемешивание и повтор (BN3): команда плееру и сразу в показанное — следующая строка playerctl подтвердит
+    pub fn media_shuffle(&mut self) {
+        let on = !self.st.media.shuffle.unwrap_or(false);
+        playerctl(&self.st.media.inst, vec!["shuffle".into(), if on { "On" } else { "Off" }.into()]);
+        self.st.media.shuffle = Some(on);
+        self.dirty(&SKind::Popup);
+    }
+    pub fn media_loop(&mut self) {
+        let next = next_loop(&self.st.media.looping);
+        playerctl(&self.st.media.inst, vec!["loop".into(), next.into()]);
+        self.st.media.looping = next.into();
+        self.dirty(&SKind::Popup);
+    }
+
     /// команда показанному плееру: кнопки, бар, медиаклавиши (`msg media …`)
     pub fn media_ctl(&self, cmd: &str) {
         ctl(&self.st.media.inst, cmd);
@@ -294,6 +327,11 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeat_goes_round() {
+        assert_eq!((next_loop("None"), next_loop("Playlist"), next_loop("Track"), next_loop("")), ("Playlist", "Track", "None", "None"));
+    }
     use std::time::Duration;
 
     fn pl(inst: &str, status: &str) -> MediaState {

@@ -369,6 +369,25 @@ pub fn sound_media(st: &State) -> bool {
 
 // ── музыка ──────────────────────────────────────────────────────────────────
 // модуль `media`: только плеер; громкость — у модуля звука (#10)
+/// перемешивание и повтор (BN3) посередине строки времени; только то, что плеер умеет; включённое — подсвечено
+fn media_modes(ui: &mut Ui, m: &crate::media::MediaState, cx: i32, y: i32) {
+    let t = ui.t;
+    let both = m.shuffle.is_some() && !m.looping.is_empty();
+    let mut x = if both { cx - 30 } else { cx - 13 };
+    if let Some(on) = m.shuffle {
+        ui.button(R::new(x, y - 2, 26, 22), "", "shuffle", Tone::Ghost, on, true, Act::MediaShuffle);
+        x += 34;
+    }
+    if !m.looping.is_empty() {
+        let on = m.looping != "None";
+        ui.button(R::new(x, y - 2, 26, 22), "", "repeat", Tone::Ghost, on, true, Act::MediaLoop);
+        if m.looping == "Track" {
+            // один трек: маленькая «1» в углу
+            ui.cv.text_in(ui.f, crate::font::px(10), R::new(x + 18, y - 4, 10, 10), "1", t.ember);
+        }
+    }
+}
+
 fn media(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let m = &st.media;
@@ -405,6 +424,10 @@ fn media(ui: &mut Ui, st: &State, b: R) {
         let at = st.seek.map(|f| f as f64 * m.length).unwrap_or(m.now_pos());
         ui.cv.text_in(ui.f, PX, R::new(b.x, y, b.w / 2, 20), &nemo_px::clock(at), if st.seek.is_some() { t.red } else { t.text_dim });
         ui.cv.text_right(ui.f, PX, R::new(b.x, y, b.w, 20), &nemo_px::clock(m.length), t.text_faint);
+        media_modes(ui, m, b.x + b.w / 2, y);
+        y += 24;
+    } else if m.shuffle.is_some() || !m.looping.is_empty() {
+        media_modes(ui, m, b.x + b.w / 2, y);
         y += 24;
     }
     match view {

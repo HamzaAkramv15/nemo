@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Music popup: shuffle and repeat** (repeat goes off → list → one track), shown only when the player can do them.
 - **Updates waiting:** a small dot on the bar's settings gear while updates are ready.
 - **«Why?» in the launcher:** type «why» and the launcher lists everything unusual right now (muted sound or microphone, do not disturb and its schedule, the screen kept on and by what, night light, offline, health warnings), each with why and what to do; a row opens the place to change it.
 - **Undo for the desktop (Super+Z):** takes back the last change to widgets, dock, wallpaper, bar or settings from anywhere, and the card says what came back; with nothing to undo it says so.

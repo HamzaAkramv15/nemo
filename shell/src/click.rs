@@ -204,6 +204,8 @@ impl App {
             Act::SinkPort(sink, port) => audio::set_port(&sink, &port),
             Act::Source(name) => audio::set_source(&name),
             Act::MediaPlay => self.media_ctl("play-pause"),
+            Act::MediaShuffle => self.media_shuffle(),
+            Act::MediaLoop => self.media_loop(),
             Act::MediaNext => self.media_ctl("next"),
             Act::MediaPrev => self.media_ctl("previous"),
             // шапка всплывашки музыки: ЛКМ — следующий плеер, ПКМ — прошлый

@@ -161,6 +161,10 @@ pub enum Act {
     AppVol(u32),
     AppMute(u32),
     MediaPlay,
+    /// перемешивание вкл/выкл (BN3)
+    MediaShuffle,
+    /// повтор по кругу: нет → список → трек
+    MediaLoop,
     MediaNext,
     MediaPrev,
     /// перемотка по полосе позиции (тянуть; сама перемотка — при отпускании)
