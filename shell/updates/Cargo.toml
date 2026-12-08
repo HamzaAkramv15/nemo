@@ -1,0 +1,21 @@
+[package]
+name = "nemo-updates"
+version = "3.3.1"
+edition = "2021"
+description = "One model of every update (the desktop, apps, the system, firmware) and its PackageKit, Flatpak and fwupd readers (plan UPD)"
+license = "MIT"
+repository = "https://github.com/HamzaAkramv15/nemo"
+publish = false
+
+[lib]
+name = "nemo_updates"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nemo-updates"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }

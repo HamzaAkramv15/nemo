@@ -894,6 +894,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nemo-updates"
+version = "3.3.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "zbus",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
