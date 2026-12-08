@@ -595,8 +595,14 @@ impl App {
             Some(i) if !i.err.is_empty() => 3600,
             _ => s.update_every as u64 * 3600,
         };
+        let ups_every = (s.update_every as u64 * 3600).max(6 * 3600);
         if self.st.upd.info.as_ref().map(|i| now().saturating_sub(i.at) >= every).unwrap_or(true) {
             self.update_check();
+        }
+        // пакеты системы и программы — тем же расписанием (не чаще раза в шесть часов): только проверка, ничего не ставится
+        if nemo_px::time::unix_now().saturating_sub(self.st.ups.asked) >= ups_every {
+            let tx = self.tx.clone();
+            crate::updpage::start(&mut self.st, tx, true);
         }
     }
 
@@ -629,7 +635,7 @@ impl App {
 
     /// действие карточки «доступно обновление»: открыть вкладку
     pub fn update_note_action(&mut self, id: u32) -> bool {
-        if id != NOTE_ID {
+        if id != NOTE_ID && id != crate::updpage::NOTE_ID {
             return false;
         }
         self.open_settings_tab("updates");

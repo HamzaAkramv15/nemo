@@ -86,19 +86,85 @@ pub fn apply_apps(st: &mut State, tx: Sender<Msg>) {
     });
 }
 
+/// карточка «готовы обновления» (своя, не карточка выпуска Nemo)
+pub const NOTE_ID: u32 = 9_400_002;
+
+/// когда была последняя карточка (секунды): не чаще раза в сутки, и это переживает перезапуск шелла
+fn noted_path() -> std::path::PathBuf {
+    nemo_px::paths::state_dir().join("updates-noted")
+}
+
+/// стоит ли сказать карточкой: что-то новое (стало больше или есть защита) и сутки с прошлой карточки
+pub(crate) fn worth_a_note(before: Option<&UpdState>, now: &UpdState, last_note: u64, t: u64) -> bool {
+    let n = now.summary.total;
+    if n == 0 || t.saturating_sub(last_note) < 24 * 3600 {
+        return false;
+    }
+    let was = before.map(|b| b.summary.total).unwrap_or(0);
+    n > was || now.summary.security > 0
+}
+
 impl App {
     pub fn on_ups(&mut self, r: Result<UpdState, String>) {
+        let before = self.st.ups.state.clone();
         let u = &mut self.st.ups;
         u.checking = false;
         u.applying = false;
         match r {
             Ok(s) => {
+                let last: u64 = std::fs::read_to_string(noted_path()).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(0);
+                let t = nemo_px::time::unix_now();
+                // страница открыта — человек и так видит; иначе одна карточка в сутки
+                let page_open = self.st.modal == Some(crate::app::Modal::Settings) && self.st.stab == "updates";
+                if !page_open && worth_a_note(before.as_ref(), &s, last, t) {
+                    let _ = std::fs::create_dir_all(nemo_px::paths::state_dir());
+                    let _ = std::fs::write(noted_path(), t.to_string());
+                    let body = if s.summary.security > 0 { crate::tf!("исправлений защиты: {}", "security fixes: {}", "correções de segurança: {}", s.summary.security) } else { String::new() };
+                    let n = crate::dbus::Incoming {
+                        id: NOTE_ID,
+                        app: "nemo-update".into(),
+                        icon: String::new(),
+                        summary: crate::tf!("готово обновлений: {}", "{} updates are ready", "{} atualizações prontas", s.summary.total),
+                        body,
+                        actions: vec![("default".into(), crate::i18n::tr("подробнее").to_string())],
+                        urgency: 1,
+                        image: None,
+                        timeout: -1,
+                    };
+                    self.st.ups.state = Some(s);
+                    self.st.ups.err = None;
+                    self.on_notif(n);
+                    self.dirty(&SKind::Modal);
+                    return;
+                }
                 u.state = Some(s);
                 u.err = None;
             }
             Err(e) => u.err = Some(e),
         }
         self.dirty(&SKind::Modal);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nemo_updates::model::{summarize, Item};
+
+    fn st(n: usize, security: bool) -> UpdState {
+        let items: Vec<Item> = (0..n).map(|i| Item { group: Group::System, name: format!("p{i}"), version: "1".into(), kind: if security && i == 0 { Kind::Security } else { Kind::Normal }, from: String::new(), id: String::new() }).collect();
+        UpdState { summary: summarize(&items), items, ..Default::default() }
+    }
+
+    /// UPD шаг 7: не чаще раза в сутки, только когда есть новое или защита
+    #[test]
+    fn one_note_a_day_and_only_for_something_new() {
+        let day = 24 * 3600;
+        assert!(worth_a_note(None, &st(3, false), 0, 2 * day), "first time something is waiting");
+        assert!(!worth_a_note(None, &st(3, false), 2 * day - 60, 2 * day), "a note less than a day ago");
+        assert!(!worth_a_note(Some(&st(3, false)), &st(3, false), 0, 2 * day), "the same list again: quiet");
+        assert!(worth_a_note(Some(&st(3, false)), &st(3, true), 0, 2 * day), "a security fix is worth saying");
+        assert!(!worth_a_note(None, &st(0, false), 0, 2 * day), "nothing waiting: quiet");
     }
 }
 
