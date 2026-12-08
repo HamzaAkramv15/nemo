@@ -52,6 +52,10 @@ pub fn own(s: &Settings) -> Option<PathBuf> {
 
 /// что рисовать: картинка, выбранная в skwd-wall (если он включён и что-то выбрал), иначе своя
 pub fn source(st: &State) -> Option<PathBuf> {
+    // примерка в выборе обоев главнее своих обоев (DH1): пока выбор открыт
+    if let Some(p) = &st.wall_preview {
+        return p.clone();
+    }
     match (&st.skwd.pick, st.set.wall_skwd) {
         (Some((p, _)), true) => Some(p.clone()),
         _ => own(&st.set),
@@ -620,8 +624,10 @@ impl App {
         self.dirty(&SKind::Modal);
         // новые обои: виджеты на них — в тон
         self.widget_contrast();
+        // примерка не меняет сохранённый акцент: он меняется, только когда обои выбраны
+        let previewing = self.st.wall_preview.is_some();
         let s = &mut self.st.set;
-        if let (Some(a), true) = (accent, accent_from_image(s)) {
+        if let (Some(a), true, false) = (accent, accent_from_image(s), previewing) {
             let hex = format!("#{a:06x}");
             if hex != s.accent {
                 s.accent = hex.clone();

@@ -383,6 +383,9 @@ pub struct State {
     pub wall: Option<std::rc::Rc<crate::gfx::Img>>,
     /// прежние обои на время перехода к новым (DH2): клетки старой картинки тают узором Байера; после перехода — None
     pub wall_prev: Option<std::rc::Rc<crate::gfx::Img>>,
+    /// выбор обоев показывает карточку на самом рабочем столе, пока её не выбрали (Some(None) — пиксельные из палитры);
+    /// Esc или закрытие возвращают свои обои, выбор оставляет показанные
+    pub wall_preview: Option<Option<std::path::PathBuf>>,
     /// когда сменились обои (начало перехода)
     pub wall_changed: std::time::Instant,
     /// в wall лежит уменьшенная копия (wall_park): полная уже у niri
@@ -667,6 +670,7 @@ impl State {
             blink: true,
             wall: None,
             wall_prev: None,
+            wall_preview: None,
             wall_changed: std::time::Instant::now(),
             wall_parked: false,
             wall_stamp: 0,

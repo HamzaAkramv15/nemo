@@ -483,6 +483,39 @@ def case_wallpapers(e):
     e.shot("wallpapers")
 
 
+def case_walltrans(e):
+    print("wallpaper transition: right after a new picture is chosen, cells of the old one are still there")
+    from PIL import Image
+    pics = os.path.join(e.HOME, "Pictures")
+    os.makedirs(pics, exist_ok=True)
+    for n, col in (("a-red.png", (200, 40, 40)), ("b-blue.png", (40, 60, 200))):
+        Image.new("RGB", (640, 360), col).save(os.path.join(pics, n))
+    open_walls(e)
+    e.settle(1.0)
+    e.click("modal", 'SWall("target_desktop")')
+    e.click("modal", "WallPick(1)")
+    e.settle(2.0)
+    open_walls(e)
+    e.settle(1.0)
+    e.send("t:click modal WallPick(2)", 0.0)
+    shots = []
+    for i in range(4):
+        time.sleep(0.12)
+        shots.append(e.shot(f"walltrans-{i}"))
+    e.settle(1.5)
+    shots.append(e.shot("walltrans-end"))
+    def mix(p):
+        im = Image.open(p).convert("RGB").resize((96, 54))
+        px = list(im.getdata())
+        red = sum(1 for r, g, b in px if r > 150 and b < 90)
+        blue = sum(1 for r, g, b in px if b > 150 and r < 90)
+        return red, blue
+    mixes = [mix(p) for p in shots]
+    print("    red/blue pixels per frame:", mixes)
+    e.check(any(r > 50 and b > 50 for r, b in mixes[:-1]), "some frame shows old and new cells together")
+    e.check(mixes[-1][0] < 20 and mixes[-1][1] > 1000, "in the end only the new picture is there")
+
+
 def island_state(e):
     e.send("t:island", 0.02)
     r = e.out().split()
@@ -576,7 +609,7 @@ def case_lock(e):
 
 
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which

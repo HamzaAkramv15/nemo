@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Wallpaper fixes:** the change of wallpaper froze on its first frame (the wallpaper layer let go of its buffer and stopped drawing); it now dissolves to the end — a nested test checks it frame by frame. The picker tries a card on the real desktop (keys, or the pointer resting half a second on it); closing puts your own back.
 - **Wallpapers change with a pixel dissolve:** the old picture melts away in cells (a Bayer pattern, 0.7 s) instead of jumping; nothing moves with «less motion», lite mode or the power saver. An idea from dhrruvsharma's shell, rebuilt in Nemo's pixel style.
 - **Updates are checked by themselves, quietly:** with «check by itself» on, system packages and apps are checked on the same schedule as Nemo (at least six hours apart; nothing is installed), and one card a day at most says how many updates are ready — only when the list grew or holds a security fix, never while the page is open.
 - **Shutting down needs a second press:** log out, restart and shut down (power menu, its letters, the launcher) only arm on the first press — the button says «press again» and a note says so; a second press within four seconds does it, otherwise nothing happens. Sleep and lock stay one press (sleep already waits until every screen is locked). Waiting control-panel tiles no longer blink with «less motion» on.

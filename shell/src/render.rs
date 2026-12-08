@@ -253,8 +253,9 @@ impl App {
         }
         let _ = buffer.attach_to(&surf);
         s.layer.commit();
-        // обои и шторка рисуются один раз: буфер у композитора, свой не держим
-        if matches!(s.kind, SKind::Wall | SKind::Curtain) {
+        // обои и шторка рисуются один раз: буфер у композитора, свой не держим. Пока идёт переход обоев (s.anim), буфер
+        // остаётся: иначе обратный вызов кадра отпускал его и выходил, и переход замирал на первом кадре
+        if matches!(s.kind, SKind::Wall | SKind::Curtain) && !s.anim {
             s.release_pool = true;
         }
         if done_closing {

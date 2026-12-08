@@ -16,16 +16,18 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex};
 
-pub const SIZE: (i32, i32) = (780, 560);
-const COLS: usize = 4;
-const ROWS: usize = 4;
+pub const SIZE: (i32, i32) = (820, 660);
+const COLS: usize = 3;
+const ROWS: usize = 3;
 /// клетка 16:9 и зазор между клетками
-const TW: i32 = 172;
-const TH: i32 = 97;
-const GAP: i32 = 12;
+const TW: i32 = 248;
+const TH: i32 = 140;
+const GAP: i32 = 14;
+/// под картинкой карточки: полоса палитры и имя файла
+const LABEL: i32 = 28;
 /// откуда начинается сетка
 const GX: i32 = 25;
-const GY: i32 = 76;
+const GY: i32 = 72;
 /// больше картинок из одной папки не показываем
 const MAX: usize = 500;
 /// строк про запас сверху и снизу видимых
@@ -71,6 +73,10 @@ pub struct Walls {
     pub thumbs: HashMap<usize, Option<Rc<Img>>>,
     /// акцент, который дала бы картинка (DH1): считается по миниатюре, пока выбор открыт; None — серая, акцент не сменится
     pub accents: HashMap<usize, Option<u32>>,
+    /// карточка под указателем и с каких пор (рисование пишет, тик через полсекунды показывает её на столе)
+    pub hover: std::cell::Cell<Option<(usize, std::time::Instant)>>,
+    /// какая карточка сейчас показана на столе
+    pub previewing: Option<usize>,
     /// клетка под клавиатурой
     pub cur: usize,
     /// первая видимая строка
@@ -183,7 +189,7 @@ fn tile_rect(i: usize, top: usize) -> Option<R> {
         return None;
     }
     let (c, r) = ((i % COLS) as i32, (row - top) as i32);
-    Some(R::new(GX + c * (TW + GAP), GY + r * (TH + GAP), TW, TH))
+    Some(R::new(GX + c * (TW + GAP), GY + r * (TH + LABEL + GAP), TW, TH))
 }
 
 pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
@@ -217,7 +223,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         ui.button(R::new(bx + b1 + 8, 39, b2, 24), "другой файл…", "image", Tone::Plain, false, true, Act::WallsFile);
     }
     // сетка: под клетками — зона для колеса
-    let grid = R::new(GX, GY, COLS as i32 * (TW + GAP) - GAP, ROWS as i32 * (TH + GAP) - GAP);
+    let grid = R::new(GX, GY, COLS as i32 * (TW + GAP) - GAP, ROWS as i32 * (TH + LABEL + GAP) - GAP);
     ui.zone(grid, Act::WallsScroll, Cur::Default);
     let own = crate::wall::own(&st.set);
     let skwd = st.skwd_drives();
@@ -229,9 +235,14 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         } else {
             !skwd && if i == 0 { own.is_none() } else { own.as_deref() == Some(wl.tiles[i].as_path()) }
         };
-        let hov = ui.hover(r);
+        let card = R::new(r.x, r.y, r.w, r.h + LABEL);
+        let hov = ui.hover(card);
         if hov {
             hovered = Some(i);
+            // примерка по наведению: запомнить, с каких пор (тик покажет её на столе через полсекунды)
+            if wl.hover.get().map(|h| h.0) != Some(i) {
+                wl.hover.set(Some((i, std::time::Instant::now())));
+            }
         }
         ui.cv.pxbox(r, &BoxStyle::new(t.code_bg, if on { t.red } else if hov { t.text_dim } else { t.border }).shadow(if hov { 2 } else { 0 }));
         let inner = r.inset(3);
@@ -240,21 +251,6 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             // не вышло (битая или огромная): значок, щёлкнуть всё равно можно
             Some(None) => ui.cv.icon_in("image", inner, 2, t.text_faint),
             None => ui.cv.icon_in("image", inner, 2, t.border),
-        }
-        // DH1: полоса внизу карточки — тона, которые эти обои дали бы рабочему столу (фон, плашка, акцент, его свечение,
-        // текст), если акцент берётся из обоев. Тот же Theme::new, что строит тему; серая картинка — полосы нет
-        if i > 0 && st.set.wall_accent {
-            if let Some(Some(acc)) = wl.accents.get(&i) {
-                let th = nemo_px::theme::Theme::new(*acc, st.set.tint, st.set.glass, st.set.lift, st.set.inner, st.set.light);
-                let band = R::new(inner.x, inner.bottom() - 10, inner.w, 10);
-                let cw = band.w / 5;
-                for (k, c) in [th.bg, th.surface, th.red, th.ember, th.text].into_iter().enumerate() {
-                    let x = band.x + k as i32 * cw;
-                    let w = if k == 4 { band.right() - x } else { cw };
-                    ui.cv.fill(R::new(x, band.y, w, band.h), c);
-                }
-                ui.cv.fill(R::new(band.x, band.y - 1, band.w, 1), t.bg);
-            }
         }
         if i == 0 {
             // пиксельные: подпись на полосе внизу
@@ -269,7 +265,31 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         if wl.cur == i {
             ui.cv.outline(R::new(r.x - 3, r.y - 3, r.w + 6, r.h + 6), t.ember, 1);
         }
-        ui.zone(r, Act::WallPick(i), Cur::Pointer);
+        // под картинкой: тона, которые она даст рабочему столу (тот же Theme::new, что строит тему), и имя файла
+        let ly = r.bottom() + 5;
+        if i > 0 {
+            if let Some(Some(acc)) = wl.accents.get(&i) {
+                let th = nemo_px::theme::Theme::new(*acc, st.set.tint, st.set.glass, st.set.lift, st.set.inner, st.set.light);
+                let cw = 14;
+                for (k, c) in [th.bg, th.surface, th.red, th.ember, th.text].into_iter().enumerate() {
+                    ui.cv.fill(R::new(r.x + k as i32 * (cw + 2), ly, cw, 8), c);
+                    ui.cv.outline(R::new(r.x + k as i32 * (cw + 2), ly, cw, 8), t.border, 1);
+                }
+            } else if wl.accents.contains_key(&i) {
+                ui.cv.text_in(ui.f, PX, R::new(r.x, ly - 5, 90, 18), crate::i18n::tr("без цвета"), t.text_faint);
+            }
+        }
+        let name = if i == 0 { crate::i18n::tr("пиксельные из палитры").to_string() } else { wl.tiles.get(i).map(|p| file_name(p)).unwrap_or_default() };
+        let nx = if i > 0 { r.x + 86 } else { r.x };
+        let name = ui.f.elide(PX, &name, r.right() - nx);
+        ui.cv.text_in(ui.f, PX, R::new(nx, ly - 5, r.right() - nx, 18), &name, if on { t.text } else { t.text_dim });
+        if wl.previewing == Some(i) && !on {
+            ui.cv.text_in(ui.f, PX, R::new(r.x + 8, r.y + 6, r.w - 16, 18), crate::i18n::tr("на столе"), t.text_hi);
+        }
+        ui.zone(card, Act::WallPick(i), Cur::Pointer);
+    }
+    if hovered.is_none() {
+        wl.hover.set(None);
     }
     if loading {
         ui.text_center(PX, R::new(grid.x, GY + TH + GAP, grid.w, 24), "читаю папку…", t.text_faint);
@@ -373,6 +393,10 @@ impl App {
 
     /// отпустить миниатюры и нить (close_modal)
     pub fn walls_free(&mut self) {
+        // закрыли, не выбрав: вернуть свои обои (с тем же таянием)
+        if self.st.wall_preview.take().is_some() {
+            self.sync_wall();
+        }
         let gen = self.st.walls.gen;
         self.st.walls = Walls { gen, ..Default::default() };
         nemo_px::trim_heap();
@@ -466,8 +490,34 @@ impl App {
     /// клетка выбрана: пиксельные (0) или картинка
     pub fn walls_pick(&mut self, i: usize) {
         let Some(p) = self.st.walls.tiles.get(i).cloned() else { return };
+        // примерка становится выбором: показанная картинка остаётся (тот же ключ — без нового расчёта и второго перехода)
+        self.st.wall_preview = None;
         self.walls_set(&if i == 0 { String::new() } else { p.to_string_lossy().to_string() });
         self.walls_back();
+    }
+
+    /// примерить карточку i на самом столе (DH1): не сохраняется; закрытие выбора возвращает свои обои
+    pub fn walls_preview(&mut self, i: usize) {
+        if self.st.walls.target == Target::Login || self.st.walls.previewing == Some(i) {
+            return;
+        }
+        let Some(p) = self.st.walls.tiles.get(i).cloned() else { return };
+        self.st.walls.previewing = Some(i);
+        self.st.wall_preview = Some(if i == 0 { None } else { Some(p) });
+        self.sync_wall();
+        self.dirty(&SKind::Modal);
+    }
+
+    /// раз в тик, пока выбор открыт: указатель полсекунды на одной карточке — показать её на столе
+    pub fn walls_dwell(&mut self) {
+        if self.st.modal != Some(Modal::Walls) {
+            return;
+        }
+        if let Some((i, since)) = self.st.walls.hover.get() {
+            if since.elapsed() >= std::time::Duration::from_millis(500) {
+                self.walls_preview(i);
+            }
+        }
     }
 
     /// другая папка или файл — через окно выбора nemo-files. Выбор обоев на это время закрыт
@@ -564,6 +614,8 @@ impl App {
         self.st.walls.cur = to.min(n.saturating_sub(1));
         let c = self.st.walls.cur;
         self.walls_show(c);
+        // клавиатура: карточка под выбором сразу видна на столе
+        self.walls_preview(c);
     }
 }
 
