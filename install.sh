@@ -96,6 +96,8 @@ unset v n
 # an installation under the old name (yami) moves to the new one first, with its settings (installer/legacy.sh)
 # shellcheck source=/dev/null
 . "$ROOT/installer/legacy.sh" && legacy_migrate
+# and nemo → neri (installer/rename.sh), after it: a yami machine goes all the way
+. "$ROOT/installer/rename.sh" && rename_migrate
 LOG="$CACHE/install.log"
 MISSING_F="$CACHE/missing-packages"
 RUST_MIN="1.89"
@@ -226,6 +228,7 @@ if ((UPDATE)); then
   fork_after    # niri.sh: neri-niri when its patch series moved
   login_after   # login.sh: offers the new login screen
   legacy_cleanup # legacy.sh: the commands and glue files of the old name
+  rename_cleanup # rename.sh: the same for nemo → neri
   summary_update
 fi
 
@@ -246,6 +249,7 @@ if ((APPLY)); then
   login_after
   fork_after
   legacy_cleanup
+  rename_cleanup
   summary_update
 fi
 
@@ -269,6 +273,7 @@ plan_record
 run_steps
 root_end        # root.sh
 legacy_cleanup  # legacy.sh: the commands and glue files of the old name
+rename_cleanup  # rename.sh: the same for nemo → neri
 login_after     # login.sh: neri-greet itself
 fork_after      # niri.sh: neri-niri (minutes)
 summary_install # summary.sh

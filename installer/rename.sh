@@ -1,0 +1,147 @@
+# Neri was called Nemo (and before that yami): an installation under an old name moves to the new one without losing anything.
+# installer/legacy.sh handles yami → nemo; this file runs after it and handles nemo → neri, so a yami machine goes all the way.
+# rename_migrate  (first, quiet): settings, state, cache and data folders move; niri's include line is rewritten; nothing stops
+# rename_stop     (when the new shell starts): the old shell, agents and portal helper stop
+# rename_cleanup  (after the new one is in place): the old commands, launchers, units and glue files go; `nemo` stays one release
+#                 as a short note that points to `neri`
+# All three are safe to run again and do nothing on a machine that never had the old name. Plan RB (specs/REBRAND-NERI.md).
+# NOT TESTED ON A REAL LOGIN YET: the niri fork's session path moves here; prove it in a VM before any release.
+# shellcheck shell=bash
+
+rename_dirs() {
+  RN_CFG="${XDG_CONFIG_HOME:-$HOME/.config}" RN_STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
+  RN_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}" RN_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+}
+
+rename_present() {
+  rename_dirs
+  [[ -e $BIN/nemo-shell || -d $RN_CFG/nemo || -d $RN_STATE/nemo ]]
+}
+
+# one line of a text file, only when it is exactly the old one (everything else in the file is the person's)
+rename_line() { # file old new
+  [[ -f $1 ]] && grep -qF -- "$2" "$1" && sed -i "s|$(printf '%s' "$2" | sed 's/[|&\\]/\\&/g')|$(printf '%s' "$3" | sed 's/[|&\\]/\\&/g')|g" "$1"
+  return 0
+}
+
+rename_migrate() {
+  rename_present || return 0
+  local m
+  # the niri part stays until the new shell is in place: config.kdl includes it by the old path until then
+  if [[ -x $BIN/neri-shell ]]; then legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; else LEGACY_EXCLUDE=niri legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; fi
+  legacy_merge "$RN_STATE/nemo" "$RN_STATE/neri"
+  legacy_merge "$RN_CACHE/nemo" "$RN_CACHE/neri"
+  legacy_merge "$RN_DATA/nemo" "$RN_DATA/neri"
+  legacy_merge "$RN_DATA/fonts/nemo" "$RN_DATA/fonts/neri"
+  legacy_merge "$RN_DATA/nemo-clip" "$RN_DATA/neri-clip"
+  for m in "$RN_DATA"/neri/modules/nemo-*; do
+    [[ -d $m ]] || continue
+    [[ -e $RN_DATA/neri/modules/neri-${m##*/nemo-} ]] || mv "$m" "$RN_DATA/neri/modules/neri-${m##*/nemo-}"
+  done
+  [[ -f $RN_CFG/niri/.nemo && ! -e $RN_CFG/niri/.neri ]] && mv "$RN_CFG/niri/.nemo" "$RN_CFG/niri/.neri"
+  # setting values that carry the old name (the screenshot prefix; a palette named after it)
+  rename_line "$RN_CFG/neri/shot.json" '"prefix": "nemo"' '"prefix": "neri"'
+  rename_line "$RN_CFG/neri/shot.json" '"prefix": "yami"' '"prefix": "neri"'
+  return 0
+}
+
+# niri's own config: the include line and the comment block Nemo wrote become Neri's (the shell would add a second block
+# otherwise); the file under ~/.config/neri/niri is written by the new shell at its start
+rename_niri_include() {
+  rename_dirs
+  local k="$RN_CFG/niri/config.kdl"
+  [[ -f $k ]] || return 0
+  rename_line "$k" '~/.config/nemo/niri/nemo.kdl' '~/.config/neri/niri/neri.kdl'
+  rename_line "$k" '// nemo: its niri look, keys, window rules, colours and screens (~/.config/nemo/niri).' '// neri: its niri look, keys, window rules, colours and screens (~/.config/neri/niri).'
+  rename_line "$k" '`nemo niri disconnect` takes these lines out.' '`neri niri disconnect` takes these lines out.'
+  rename_line "$k" '// niri'"'"'s config: yours. nemo adds itself' '// niri'"'"'s config: yours. neri adds itself'
+  rename_line "$k" 'written by the shell into ~/.config/nemo/niri' 'written by the shell into ~/.config/neri/niri'
+  rename_line "$k" 'switched off in nemo'"'"'s settings' 'switched off in neri'"'"'s settings'
+  return 0
+}
+
+rename_stop() {
+  [[ -e $BIN/nemo-shell ]] || pgrep -x nemo-shell >/dev/null || return 0
+  pkill -f 'until nemo-shell' 2>/dev/null
+  pkill -x nemo-shell 2>/dev/null
+  pkill -x nemo-agents 2>/dev/null
+  pkill -f "nemo-files --portal" 2>/dev/null
+  sleep 0.3
+  rename_migrate
+  return 0
+}
+
+rename_cleanup() {
+  rename_dirs
+  local g f
+  [[ -x $BIN/neri-shell ]] || return 0
+  rm -f "$BIN"/nemo-shell "$BIN"/nemo-files "$BIN"/nemo-view "$BIN"/nemo-play "$BIN"/nemo-shot "$BIN"/nemo-agents "$BIN"/nemo-game \
+    "$BIN"/nemo-updates "$BIN"/nemo-greet "$BIN"/nemo-setup "$BIN"/nemo-fedora-update "$BIN"/nemo-session-watch "$BIN"/nemo-monitor
+  # `nemo` for one release: says the new name and does what was asked
+  if [[ -L $BIN/nemo || -f $BIN/nemo ]]; then
+    rm -f "$BIN/nemo"
+    printf '%s\n' '#!/bin/sh' 'echo "Nemo is called Neri now: use «neri $*»" >&2' 'exec neri "$@"' >"$BIN/nemo"
+    chmod 755 "$BIN/nemo"
+  fi
+  rm -f "$RN_DATA"/applications/nemo-{files,view,play,shot,monitor,game}.desktop "$RN_DATA"/icons/hicolor/scalable/apps/nemo-{files,view,play,shot}.svg \
+    "$RN_DATA/xdg-desktop-portal/portals/nemo-agents.portal" "$RN_DATA/xdg-desktop-portal/portals/nemo.portal" \
+    "$RN_DATA/dbus-1/services/org.freedesktop.impl.portal.desktop.nemoagents.service" "$RN_DATA/dbus-1/services/org.freedesktop.impl.portal.desktop.nemo.service" \
+    "$RN_CFG/environment.d/60-nemo-path.conf" "$RN_CFG/fontconfig/conf.d/50-nemo-pixel.conf" "$RN_CFG/autostart/nemo-shell.desktop" \
+    "$RN_CFG/systemd/user/niri.service.d/60-nemo-path.conf" "$RN_CFG/systemd/user/niri.service.d/65-nemo-session-watch.conf" \
+    "$RN_CFG/systemd/user/niri.service.d/66-nemo-no-restart-on-update.conf" "$RN_CFG/systemd/user/nemo-session-watch.service" \
+    "$RN_CFG/systemd/user/nemo-shell.service" "$RN_CFG/systemd/user/nemo-session.target" "$RN_CFG/systemd/user/nemo-safe-update.timer" \
+    "$RN_CFG/systemd/user/nemo-safe-update.service" "$RN_CFG/qt6ct/qss/nemo.qss" "$RN_CFG/qt6ct/colors/nemo.conf" "$RN_CFG/btop/themes/nemo.theme"
+  find "$RN_DATA/icons" -maxdepth 1 -type d -regextype posix-extended -regex '.*/nemo-[0-9a-f]{6}(-l)?' -exec rm -rf {} + 2>/dev/null
+  # kitty and GTK: the include of the old file becomes the include of the new one
+  if [[ -f $RN_CFG/kitty/kitty.conf ]] && grep -qx 'include nemo.conf' "$RN_CFG/kitty/kitty.conf"; then
+    install -Dm644 "$ROOT/config/kitty/neri.conf" "$RN_CFG/kitty/neri.conf"
+    sed -i 's/^include nemo\.conf$/include neri.conf/; s/^# NEMO:/# NERI:/' "$RN_CFG/kitty/kitty.conf"
+    rm -f "$RN_CFG/kitty/nemo.conf"
+  fi
+  for g in "$RN_CFG/gtk-3.0" "$RN_CFG/gtk-4.0"; do
+    rm -f "$g/nemo.css"
+    [[ -f $g/gtk.css ]] && sed -i '/^@import url("nemo.css");$/d; /^\/\* nemo: its colours live in nemo.css/d' "$g/gtk.css"
+  done
+  rename_niri_fork
+  # the patched niri: its folder and the session drop-in that starts it move together, only once the new session script is
+  # there (a drop-in pointing at a missing script would stop the next login; session.sh falls back to the packaged niri)
+  if [[ -x $HOME/.local/lib/neri-niri/session && -f $RN_CFG/systemd/user/niri.service.d/neri-niri.conf ]]; then
+    rm -f "$RN_CFG/systemd/user/niri.service.d/nemo-niri.conf"
+    rm -rf "$HOME/.local/lib/nemo-niri"
+  fi
+  rm -rf "$HOME/.local/lib/nemo"
+  if [[ -d $RN_CFG/nemo ]]; then
+    legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"
+    rm -rf "$RN_CFG/nemo/niri"
+    rmdir "$RN_CFG/nemo" 2>/dev/null
+  fi
+  rename_niri_include
+  # the release signing key lived in the settings folder and moved with it: git's pointer to it follows (maintainers only)
+  local sk
+  sk="$(git config --global --get user.signingkey 2>/dev/null)"
+  [[ $sk == *"/.config/nemo/"* ]] && git config --global user.signingkey "${sk/\/.config\/nemo\//\/.config\/neri\/}"
+  rm -f "$RN_CFG"/kitty/nemo-{colors,font,shell}.conf "$RN_CFG"/fastfetch/nemo-logo.{txt,png} "$RN_DATA/color-schemes/Nemo.colors" "$RN_CFG/niri/nemo.kdl" "$RN_CFG/neri/niri/nemo.kdl"
+  rm -rf "$RN_CFG/qt6ct/qss/nemo"
+  for f in "$RN_CFG/mimeapps.list" "$RN_DATA/applications/mimeapps.list"; do
+    [[ -f $f ]] && sed -i 's/nemo-\(files\|view\|play\|shot\)\.desktop/neri-\1.desktop/g' "$f"
+  done
+  systemctl --user daemon-reload 2>/dev/null
+  return 0
+}
+
+# the patched niri under the new name without a rebuild: copy the build, point `current` at the copy, rewrite the session
+# script's paths, write the new drop-in. The old ones stay until all of that is there (rename_cleanup removes them after)
+rename_niri_fork() {
+  local old="$HOME/.local/lib/nemo-niri" new="$HOME/.local/lib/neri-niri" d="$RN_CFG/systemd/user/niri.service.d" rev
+  [[ -d $old && ! -e $new && -f $d/nemo-niri.conf ]] || return 0
+  cp -a "$old" "$new.tmp" || { rm -rf "$new.tmp"; return 0; }
+  rev="$(readlink "$old/current")"
+  rev="${rev##*/}"
+  [[ -n $rev && -d $new.tmp/$rev ]] && ln -sfn "$new/$rev" "$new.tmp/current"
+  [[ -f $new.tmp/session ]] && sed -i 's|/nemo-niri/|/neri-niri/|g; s|nemo/niri/rules.kdl|neri/niri/rules.kdl|; s|niri/nemo-fx.kdl|niri/neri-fx.kdl|; s|nemo-niri:|neri-niri:|g; s|# nemo-niri session|# neri-niri session|' "$new.tmp/session"
+  [[ -f $new.tmp/nemo-niri.sh ]] && mv "$new.tmp/nemo-niri.sh" "$new.tmp/neri-niri.sh"
+  mv "$new.tmp" "$new" || return 0
+  [[ -x $new/session ]] || return 0
+  sed 's|/nemo-niri/session|/neri-niri/session|; s|^# nemo:|# neri:|; s|nemo-niri.sh off|neri-niri.sh off|; s|runs nemo-niri|runs neri-niri|' "$d/nemo-niri.conf" >"$d/neri-niri.conf.tmp" && mv "$d/neri-niri.conf.tmp" "$d/neri-niri.conf"
+  return 0
+}

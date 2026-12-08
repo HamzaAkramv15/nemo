@@ -202,6 +202,7 @@ do_restart_shell() {
     return 99
   fi
   legacy_stop
+  rename_stop
   pkill -x qs 2>/dev/null
   # the shell is the polkit agent now: a running Qt/GTK agent would keep the session's slot
   pkill -x polkit-kde-auth 2>/dev/null

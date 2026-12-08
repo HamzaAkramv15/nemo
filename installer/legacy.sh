@@ -71,8 +71,8 @@ legacy_cleanup() {
   # the line that put our colours into kitty and GTK: the new shell writes its own
   # kitty: the include of the old file becomes the include of the new one (our colours, font and fish stay)
   if [[ -f $cfg/kitty/kitty.conf ]] && grep -qx 'include yami.conf' "$cfg/kitty/kitty.conf"; then
-    install -Dm644 "$ROOT/config/kitty/nemo.conf" "$cfg/kitty/nemo.conf"
-    sed -i 's/^include yami\.conf$/include nemo.conf/; s/^# YAMI:/# NEMO:/' "$cfg/kitty/kitty.conf"
+    install -Dm644 "$ROOT/config/kitty/neri.conf" "$cfg/kitty/neri.conf"
+    sed -i 's/^include yami\.conf$/include neri.conf/; s/^# YAMI:/# NERI:/' "$cfg/kitty/kitty.conf"
     rm -f "$cfg/kitty/yami.conf"
   fi
   for g in "$cfg/gtk-3.0" "$cfg/gtk-4.0"; do
