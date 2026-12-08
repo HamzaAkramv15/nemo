@@ -49,6 +49,16 @@ pub fn update_flatpaks() -> bool {
     ok
 }
 
+/// a snapper snapshot of / («important», kept by the cleanup longer); None when snapper or its config is missing or the
+/// user is not allowed (ALLOW_USERS). Home is not in it: going back never touches the person's files
+pub fn snapshot(desc: &str) -> Option<u32> {
+    let o = Command::new("snapper").args(["-c", "root", "create", "-c", "number", "-p", "-d", desc, "--userdata", "important=yes"]).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    if !o.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&o.stdout).trim().parse().ok()
+}
+
 /// `fwupdmgr get-updates --json`: devices with a newer release (the vendor's summary is shown on the page later)
 pub fn parse_fwupd(json: &str) -> Vec<Item> {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return vec![] };

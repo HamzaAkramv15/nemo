@@ -72,7 +72,7 @@ fn main() {
                     items.extend(nemo_updates::local::firmware());
                     let summary = summarize(&items);
                     let (prepared, scheduled) = nemo_updates::pk::offline_state();
-                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled };
+                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled, snapshot: st.snapshot };
                 }
                 // the last good list stays; the page says the check failed and why
                 Err(e) => st.error = Some(e.to_string()),
@@ -105,12 +105,17 @@ fn main() {
                 eprintln!("this makes the next restart install the downloaded updates; run with --yes to do it");
                 std::process::exit(2);
             }
+            // the way back first: a snapshot of the system as it is now (snapper; home is not touched)
+            let snap = nemo_updates::local::snapshot("nemo: before the system update");
             let r = nemo_updates::pk::schedule();
             let mut st: State = load();
+            if snap.is_some() {
+                st.snapshot = snap;
+            }
             (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
             save(&st);
             match r {
-                Ok(()) => println!("the next restart installs the updates"),
+                Ok(()) => println!("the next restart installs the updates{}", snap.map(|n| format!(" (snapshot {n} taken first)")).unwrap_or_else(|| " (no snapshot: snapper is not set up)".into())),
                 Err(e) => {
                     eprintln!("could not schedule: {e}");
                     std::process::exit(1);

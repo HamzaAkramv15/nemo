@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **A way back before every system update:** when snapper is set up (btrfs root, the user allowed in its config), `nemo-updates schedule` takes an «important» snapshot of the system first and the Updates page names it; `nemo-fedora-update` no longer needs sudo for its snapshot. Home is never in these snapshots.
 - **Deck, endless and with a moment:** browsing goes round and round (after the last card comes the first, both ways, the ribbon bracket wraps too); setting a wallpaper plays a short pixel celebration on the card (rings stepping out, a sweep of light) and the deck closes by itself; next time it opens on the wallpaper you set.
 - **Deck, full screen:** the whole screen is the wallpaper being tried, sharp; at the top a small preview of your desktop with your bar, widgets and dock in the colours it would give, and «set wallpaper» under it. GIFs and live wallpapers will get a pixel-mosaic backdrop and a big picture in the middle instead (for the motion).
 - **Deck, as asked:** trying a card changes the desktop at once and, with «colours follow the wallpaper», recolours the bar, widgets and dock live — nothing is saved; Enter or a click on the front card sets it at once (no growing card, no dissolve) and says «✓ set», the deck stays open; Esc puts your own wallpaper and colours back. The hand glides to the new card and rises when the deck opens (not with «less motion»).

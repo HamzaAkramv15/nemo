@@ -637,6 +637,7 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("system snapshot {} taken before the update: you can go back to it", "لقطة النظام {} أُخذت قبل التحديث: يمكنك العودة إليها"),
     ("set wallpaper", "تعيين الخلفية"),
     ("✓ set", "✓ تم التعيين"),
     ("by name", "حسب الاسم"),

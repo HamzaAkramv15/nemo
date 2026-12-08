@@ -1768,6 +1768,7 @@ const PL: &[(&str, &str)] = &[
     ("effects", "efekty"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "sesja: przywracanie aplikacji po zalogowaniu, części Nemo w konfiguracji niri, szybkie akcje"),
     ("pills", "pigułki"),
+    ("system snapshot {} taken before the update: you can go back to it", "migawka systemu {} zrobiona przed aktualizacją: możesz do niej wrócić"),
     ("again to {}", "ponownie: {}"),
     ("{} updates are ready", "aktualizacje gotowe: {}"),
     ("security fixes: {}", "poprawki bezpieczeństwa: {}"),

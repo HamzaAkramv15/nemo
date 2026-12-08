@@ -268,6 +268,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         ui.button(R::new(b.x + bw + 12, by, bw, 30), "проверить", "search", Tone::Plain, false, !busy, Act::SCycle("ups_check"));
     }
     let mut y = by + 44;
+    let snap_line = u.state.as_ref().and_then(|s| s.snapshot).map(|n| crate::tf!("снимок системы №{} сделан перед обновлением: к нему можно вернуться", "system snapshot {} taken before the update: you can go back to it", "snapshot {} do sistema feito antes da atualização: dá para voltar a ele", n));
     let note = if scheduled {
         Some("обновления системы поставятся при следующем перезапуске: окна закроются только тогда, и только по твоей команде")
     } else if prepared && (has(Group::System) || has(Group::Firmware)) {
@@ -277,6 +278,10 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     };
     if let Some(n) = note {
         y += ui.wrap(PX, R::new(b.x, y - 6, b.w, 36), n, t.text_dim, 2) + 4;
+    }
+    if let (true, Some(l)) = (scheduled, &snap_line) {
+        ui.cv.text_in(ui.f, PX, R::new(b.x, y - 4, b.w, 18), l, t.ok);
+        y += 20;
     }
     if u.applying || st.upd.busy.is_some() {
         ui.cv.text_in(ui.f, PX, R::new(b.x, y - 8, b.w, 18), crate::i18n::tr("обновляю…"), t.red);

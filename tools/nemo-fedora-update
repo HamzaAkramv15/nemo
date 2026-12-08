@@ -177,7 +177,11 @@ def show(safe, held):
 
 def snapshot():
     if shutil.which("snapper") and out(["findmnt", "-no", "FSTYPE", "/"]).strip() == "btrfs":
-        r = subprocess.run(["sudo", "snapper", "create", "--description", "nemo: before dnf upgrade", "--cleanup-algorithm", "number"])
+        # the root config lets this user take snapshots (ALLOW_USERS); otherwise ask sudo as before
+        cmd = ["snapper", "-c", "root", "create", "--description", "nemo: before dnf upgrade", "--cleanup-algorithm", "number"]
+        r = subprocess.run(cmd, capture_output=True)
+        if r.returncode != 0:
+            r = subprocess.run(["sudo"] + cmd)
         print("snapshot taken" if r.returncode == 0 else "the snapshot did not work (continuing is up to you)")
         return r.returncode == 0
     print("no snapshot: snapper is not installed (sudo dnf install snapper; a btrfs root lets you roll the whole system back)")

@@ -142,6 +142,9 @@ pub struct UpdState {
     /// the next restart will install them (UpdateTriggered)
     #[serde(default)]
     pub scheduled: bool,
+    /// the snapper snapshot taken right before the system update was scheduled (the way back)
+    #[serde(default)]
+    pub snapshot: Option<u32>,
 }
 
 /// the one sentence at the top (English; the shell translates it as usual)
