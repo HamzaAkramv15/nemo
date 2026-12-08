@@ -97,6 +97,8 @@ pub struct LState {
     pub acts: Vec<crate::integrations::Action>,
     /// Alt+Enter показал действия этой строки (её название): Esc возвращает к обычному списку, набор текста — тоже
     pub actions_of: Option<String>,
+    /// рабочие столы niri (id, номер) на момент набора: для «workspace 2»
+    pub ws_idx: Vec<(u64, u32)>,
 }
 
 /// откуда взять картинку для миниатюры
@@ -138,7 +140,21 @@ const SYS: &[(&str, &str, &str)] = &[
     ("clipboard", "буфер обмена", "copy"),
     ("stacking", "режим стол / лента", "float"),
     ("edit", "расставить виджеты", "grid"),
+    ("keys", "все сочетания клавиш", "keys"),
 ];
+
+/// «help», «клавиши»… — сразу строка «все сочетания клавиш» (WH4), даже если слово не похоже на её название
+const HELP_WORDS: &[&str] = &["help", "keys", "shortcuts", "hotkeys", "помощь", "клавиши", "справка", "مساعدة", "اختصارات"]; // i18n-ok
+
+/// «workspace 2», «ws 2», «стол 2»: номер рабочего стола из запроса (WH5)
+pub(crate) fn ws_query(q: &str) -> Option<u32> {
+    let mut w = q.split_whitespace();
+    let (a, b) = (w.next()?, w.next()?);
+    if w.next().is_some() || !matches!(a, "workspace" | "ws" | "стол" | "مساحة") { // i18n-ok
+        return None;
+    }
+    b.parse().ok()
+}
 
 fn clip_dir() -> std::path::PathBuf {
     config::data_dir().join("nemo-clip")
@@ -344,12 +360,26 @@ impl LState {
                 }
             }
             scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(apps[a.1].name.cmp(&apps[b.1].name)));
+            // «workspace 2»: окна этого рабочего стола, и только они
+            if let Some(n) = ws_query(&q) {
+                let ids: Vec<u64> = self.ws_idx.iter().filter(|w| w.1 == n).map(|w| w.0).collect();
+                self.items = wins
+                    .iter()
+                    .filter(|w| w.ws.is_some_and(|id| ids.contains(&id)))
+                    .map(|w| Item { kind: Kind::Win(w.id), name: w.title.clone(), sub: crate::tf!("окно · {}", "window · {}", "janela · {}", w.app_id), icon: w.app_id.clone() })
+                    .collect();
+                self.cur = self.cur.min(self.items.len().saturating_sub(1));
+                return;
+            }
+            if HELP_WORDS.contains(&q.as_str()) {
+                out.push(Item { kind: Kind::Sys("keys"), name: "все сочетания клавиш".into(), sub: "система".into(), icon: "keys".into() });
+            }
             if !q.is_empty() {
                 if crate::calc::looks_like(&q) || crate::units::convert(&q).is_some() {
                     out.extend(calc_item(&q));
                 }
                 for (id, name, icon) in SYS {
-                    if score(name, &q) >= 60 || score(crate::i18n::tr(name), &q) >= 60 {
+                    if (score(name, &q) >= 60 || score(crate::i18n::tr(name), &q) >= 60) && !(*id == "keys" && HELP_WORDS.contains(&q.as_str())) {
                         out.push(Item { kind: Kind::Sys(id), name: name.to_string(), sub: "система".into(), icon: icon.to_string() });
                     }
                 }
@@ -740,6 +770,7 @@ impl App {
             "clipboard" => self.toggle_modal(Modal::Launcher, true),
             "stacking" => self.ipc("stacking"),
             "edit" => self.set_editing(true),
+            "keys" => self.toggle_modal(Modal::Cheat, false),
             _ => {}
         }
     }
@@ -883,6 +914,7 @@ impl App {
 
     /// запрос поменялся (набрали или пришёл `msg launcher ТЕКСТ`): список с начала, `/` ищет файлы
     pub fn launcher_typed(&mut self) {
+        self.st.launcher.ws_idx = self.st.niri.ws.iter().map(|w| (w.id, w.idx)).collect();
         let l = &mut self.st.launcher;
         l.actions_of = None;
         l.cur = 0;
@@ -1206,6 +1238,15 @@ mod file_search_tests {
         assert!(!path_ok(Path::new("/home/u/src/app/node_modules/report/index.js"), h));
         assert!(!path_ok(Path::new("/home/u/src/app/target/debug/report"), h));
         assert!(path_ok(Path::new("/run/media/u/stick/report.txt"), h), "outside the home folder only the media rule applies");
+    }
+
+    #[test]
+    fn a_workspace_number_is_read_from_the_query() {
+        assert_eq!(ws_query("workspace 2"), Some(2));
+        assert_eq!(ws_query("стол 3"), Some(3)); // i18n-ok
+        assert_eq!(ws_query("workspace"), None);
+        assert_eq!(ws_query("workspace two"), None);
+        assert_eq!(ws_query("firefox 2"), None);
     }
 
     /// Alt+Enter на файле: открыть его папку и скопировать путь; у системной строки действий нет

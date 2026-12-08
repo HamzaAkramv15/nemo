@@ -1769,4 +1769,5 @@ const DE: &[(&str, &str)] = &[
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "Sitzung: Apps beim Anmelden wieder öffnen, Nemos Teile in der niri-Konfiguration, Schnellaktionen"),
     ("pills", "Kapseln"),
     ("a capsule for each group", "eine Kapsel je Gruppe"),
+    ("all keyboard shortcuts", "alle Tastenkürzel"),
 ];

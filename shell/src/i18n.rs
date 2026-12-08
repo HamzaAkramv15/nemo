@@ -1469,4 +1469,5 @@ const PAIRS: &[(&str, &str)] = &[
     ("сеанс: вернуть программы при входе, части Nemo в конфиге niri, быстрые действия", "session: reopen apps at login, Nemo's parts in the niri config, quick actions"),
     ("таблетки", "pills"),
     ("плашка у каждой группы", "a capsule for each group"),
+    ("все сочетания клавиш", "all keyboard shortcuts"),
 ];

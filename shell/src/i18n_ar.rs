@@ -637,6 +637,7 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("all keyboard shortcuts", "كل اختصارات لوحة المفاتيح"),
     ("a capsule for each group", "كبسولة لكل مجموعة"),
     ("each group between separators is its own capsule", "كل مجموعة بين الفواصل كبسولة مستقلة"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "الجلسة: إعادة فتح التطبيقات عند الدخول، أجزاء Nemo في إعدادات niri، إجراءات سريعة"),
