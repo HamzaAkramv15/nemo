@@ -118,6 +118,8 @@ impl App {
                 done_closing = true;
             }
             let rise = match s.kind {
+                // колода обоев — во весь экран, край в край: без всплытия (иначе сверху оставалась полоса в 12 точек)
+                SKind::Modal if st.modal == Some(crate::app::Modal::Walls) => 0,
                 SKind::Modal | SKind::Popup => 12,
                 SKind::Widget(_) => crate::widgets::RISE,
                 SKind::Osd | SKind::EditBar | SKind::Dock | SKind::CurtainBadge => 8,
