@@ -2,7 +2,7 @@
 # Updates and modules are the package manager's: stage.sh --managed leaves the mark the shell looks for.
 pkgbase=nemo-bin
 pkgname=(nemo-shell-bin nemo-files-bin nemo-view-bin nemo-play-bin nemo-shot-bin nemo-greet-bin)
-pkgver=3.3.0
+pkgver=3.3.1
 pkgrel=1
 pkgdesc='Lightweight pixel-art Wayland desktop for the niri compositor'
 arch=(x86_64)
@@ -10,7 +10,7 @@ url='https://github.com/HamzaAkramv15/nemo'
 license=(MIT)
 options=(!strip !debug)
 source=("https://github.com/HamzaAkramv15/nemo/releases/download/v$pkgver/nemo-$pkgver-x86_64-linux.tar.gz")
-sha256sums=('9b50c8b2abaf19bc1ad4f636c953846ac4422d99eebcba8ff3d479de65ce0e7d') # tools/release.sh writes it
+sha256sums=('feb97bfd4f26169e5f3c9af141afedb9d7ef2c6a7239c51c1518dac4a820f799') # tools/release.sh writes it
 
 _put() { cd "nemo-$pkgver-x86_64-linux" && ./stage.sh --prefix /usr --destdir "$pkgdir" --managed --only "$1"; }
 

@@ -3,16 +3,16 @@
     "nemo-files": {
       "flake": false,
       "locked": {
-        "lastModified": 1795996651,
-        "narHash": "sha256-lc7uc0THw2H1UfBHPGGpv9uzLJp3rQmlPYxt9EBSGjM=",
+        "lastModified": 1796727429,
+        "narHash": "sha256-5IxKEF7OGrTOQY9Ph2V7N/Q6Ox0AyH+8z7xvrBNJgTg=",
         "owner": "HamzaAkramv15",
         "repo": "nemo-files",
-        "rev": "7928a96a485606501033e473dc4498d487a83ba2",
+        "rev": "44785d90fc6544da91057c4341a18eba37de63ad",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.0",
+        "ref": "v3.3.1",
         "repo": "nemo-files",
         "type": "github"
       }
@@ -20,16 +20,16 @@
     "nemo-greet": {
       "flake": false,
       "locked": {
-        "lastModified": 1795996654,
-        "narHash": "sha256-7UZrvSxxoIQ0C52kg+GGJmNEICQ+9DU2vy6NvMOq/Ng=",
+        "lastModified": 1796727431,
+        "narHash": "sha256-3EJykCUwI+a/Flfqn+K5lUzHOd3ygOyTqlHJxNhfbuA=",
         "owner": "HamzaAkramv15",
         "repo": "nemo-greet",
-        "rev": "ede0c927e5caa377fad13c7ea3d1210c6e5e8492",
+        "rev": "65847f2acce8f19fce7a64cc6c439f218d6d737c",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.0",
+        "ref": "v3.3.1",
         "repo": "nemo-greet",
         "type": "github"
       }
@@ -37,16 +37,16 @@
     "nemo-play": {
       "flake": false,
       "locked": {
-        "lastModified": 1795996653,
-        "narHash": "sha256-celgpBS7nytCUcS3bL+Y6x3eb7mM0OKkFy6tCgxuV5Y=",
+        "lastModified": 1796727429,
+        "narHash": "sha256-Y/A+oFbcP4NaSb0pr3qfuntdNW1NCj/f/Jv3ltjTnno=",
         "owner": "HamzaAkramv15",
         "repo": "nemo-play",
-        "rev": "9b77d1bb835663ccece9665933f0e851fdd981fe",
+        "rev": "d94bce0ef9cff52daa85b7fcd558b0eec24fa7cf",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.0",
+        "ref": "v3.3.1",
         "repo": "nemo-play",
         "type": "github"
       }
@@ -54,16 +54,16 @@
     "nemo-shot": {
       "flake": false,
       "locked": {
-        "lastModified": 1795996653,
-        "narHash": "sha256-tjhtnXocw/q2ngDoNbXiwpDhR6moJILsfM0W5zg6Sd0=",
+        "lastModified": 1796727429,
+        "narHash": "sha256-Y2/GezUf7jQN5bTKaFOF1u4dMhUwygcjax2HtMNySLI=",
         "owner": "HamzaAkramv15",
         "repo": "nemo-shot",
-        "rev": "49c94f538fadf7ede674ea67122d21b3fee16fb6",
+        "rev": "add88bec1a3f08ae3564b9966dc22c46a8f1122d",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.0",
+        "ref": "v3.3.1",
         "repo": "nemo-shot",
         "type": "github"
       }
@@ -71,16 +71,16 @@
     "nemo-view": {
       "flake": false,
       "locked": {
-        "lastModified": 1795996652,
-        "narHash": "sha256-DXZKEBTsKvCgMbYotGfveHu2pJxqkMEpak5fRyGETiw=",
+        "lastModified": 1796727429,
+        "narHash": "sha256-MXfhxO57vHFC835FKqOhrdQ7Cl88XukOrav5hHsSJS4=",
         "owner": "HamzaAkramv15",
         "repo": "nemo-view",
-        "rev": "3a7f3b4b1807ee35d923ffaa7c0e5a9f74564c59",
+        "rev": "550862c87ea608b0592fc3c3d3545b6cf45a8abc",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.0",
+        "ref": "v3.3.1",
         "repo": "nemo-view",
         "type": "github"
       }

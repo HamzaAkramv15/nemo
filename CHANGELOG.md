@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+## 3.3.1
+
 - **Launcher finds more:** letters with marks match plain ones (café, Cyrillic yo, Arabic vowel marks and alef forms), a search typed in the wrong keyboard layout still finds the app (Russian or Arabic letters for a Latin name, and back), and one typo is forgiven from four letters on; exact matches still come first. **Alt+Enter** shows the actions of the selected row: an app's own actions, or «open folder» and «copy path» for a file; Esc goes back.
 - **Health as data:** `nemo health --json`, `nemo doctor --json` and the new `nemo resilience [--json]` (shell exits and panics, safe mode, config snapshots, last start time) print versioned JSON (`docs/HEALTH-JSON.md`) for Nemo Monitor and other tools; the text output is unchanged and made by the same code.
 - **Games, the rest of P2:** per-game settings and presets (`nemo-game set`, `nemo-game preset`, and play / preset / card on the games page), `nemo-game check` and `doctor` (the first step that fails for each game), installers in a sandbox with checksum checks (`nemo-game install`), instant replay and recording (`nemo-game record`, gpu-screen-recorder or wf-recorder), game saves through Ludusavi, and a setting to open games on a workspace of their own. See `docs/GAMES.md`.
@@ -33,6 +35,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 - **`nemo version` flags a half-finished update:** a component (files, view, play, shot, agents, greet) of another release than the shell says so and how to fix it (`nemo update`).
 - **`nemo config example`**: every setting with its default and a plain description, as a commented file to read (`nemo config example ru` in Russian). A test makes sure every setting has a row in both documents.
 - **Documents for people who build Nemo:** a handbook (where things go and why), a glossary, nine decision records in `docs/adr/`, `CONTRIBUTING.md`, issue and pull request templates, and `tools/upstream-watch.sh` (what upstream Yami did since the last look).
+
 ## 3.3.0
 
 - **A dedicated graphics card you switched off on purpose** (settings → games): the page no longer calls it a problem once you say it is on purpose (battery); it shows one quiet line with the way back (`asusctl armoury set dgpu_disable 0`). A missing driver or a card Vulkan does not list stays a warning. New setting `gameGpuEcoOk`.

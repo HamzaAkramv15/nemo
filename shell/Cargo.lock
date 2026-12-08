@@ -811,7 +811,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-agents"
-version = "3.3.0"
+version = "3.3.1"
 dependencies = [
  "async-channel",
  "blocking",
@@ -830,7 +830,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-dev"
-version = "3.3.0"
+version = "3.3.1"
 dependencies = [
  "ab_glyph",
  "image",
@@ -840,7 +840,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-game"
-version = "3.3.0"
+version = "3.3.1"
 dependencies = [
  "libc",
  "nemo-gpu",
@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-gpu"
-version = "3.3.0"
+version = "3.3.1"
 dependencies = [
  "nemo-px",
  "serde_json",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-shell"
-version = "3.3.0"
+version = "3.3.1"
 dependencies = [
  "blocking",
  "calloop",
