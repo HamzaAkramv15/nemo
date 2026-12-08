@@ -805,6 +805,11 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
         "settings" => {
             if !measure {
                 ui.button(R::new(x, cy - 11, 26, 22), "", "gear", Tone::Ghost, st.modal == Some(crate::app::Modal::Settings), true, Act::Settings);
+                // обновления ждут: точка в углу шестерёнки (подробности — настройки → обновления)
+                if crate::updpage::waiting(st) > 0 {
+                    ui.cv.fill(R::new(x + 19, cy - 10, 5, 5), t.bg);
+                    ui.cv.fill(R::new(x + 20, cy - 9, 3, 3), t.ember);
+                }
             }
             26
         }

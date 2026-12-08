@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Updates waiting:** a small dot on the bar's settings gear while updates are ready.
 - **«Why?» in the launcher:** type «why» and the launcher lists everything unusual right now (muted sound or microphone, do not disturb and its schedule, the screen kept on and by what, night light, offline, health warnings), each with why and what to do; a row opens the place to change it.
 - **Undo for the desktop (Super+Z):** takes back the last change to widgets, dock, wallpaper, bar or settings from anywhere, and the card says what came back; with nothing to undo it says so.
 - **Display modes (Super+P):** a panel like Windows' Win+P, four tiles with a pixel picture of each arrangement (number keys 1–4, arrows, Enter): only this screen, extend, second screen only, duplicate (experimental, through wl-mirror). Each choice applies at once and the panel itself asks «keep? reverting in 15 s» (Enter keeps, Esc reverts). The screens page has the same four buttons when a second screen is connected; with one screen the menu says so and offers only the page. Not yet tried with a real HDMI screen.

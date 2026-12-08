@@ -206,11 +206,16 @@ fn group_line(st: &State, g: Group) -> (usize, String) {
     }
 }
 
+/// сколько обновлений ждёт (все группы); бар ставит точку на шестерёнке (UPD шаг 7)
+pub fn waiting(st: &State) -> usize {
+    st.ups.state.as_ref().map(|s| s.summary.total).unwrap_or(0) + group_line(st, Group::Desktop).0
+}
+
 pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let u = &st.ups;
     let desk = group_line(st, Group::Desktop).0;
-    let total = u.state.as_ref().map(|s| s.summary.total).unwrap_or(0) + desk;
+    let total = waiting(st);
     // ── вверху: медуза, одна фраза и что за ней стоит ─────────────────────
     jelly(ui, b.x, b.y + 2, 4);
     let tx0 = b.x + 64;

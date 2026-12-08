@@ -24,6 +24,7 @@ const TARGETS: &[&str] = &[
     "bar:split",
     "bar:pills",
     "bar:compact",
+    "bar:updates",
     "bar:sys",
     "bar:sys-graph",
     "bar:sys-number",
@@ -395,6 +396,13 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     st.notifs.popups = vec![1];
                 }
             }
+        } else if arg == "updates" {
+            // UPD шаг 7: обновления ждут — точка на шестерёнке
+            st.set.bar_width_pc = 100;
+            st.set.bar_right = v(&["net", "vol", "sep", "clock", "sep", "settings", "power"]);
+            let mut sm = nemo_updates::model::Summary::default();
+            sm.total = 5;
+            st.ups.state = Some(nemo_updates::model::UpdState { summary: sm, ..Default::default() });
         } else if arg == "compact" {
             // #11: трей стрелкой и короткая температура
             st.set.bar_width_pc = 100;
@@ -456,6 +464,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         }
         shoot(st, res, "bar", path);
         st.set = set;
+        st.ups.state = None;
         st.osd = None;
         st.notifs.history.clear();
         st.notifs.popups.clear();
