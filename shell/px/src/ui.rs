@@ -146,7 +146,8 @@ impl Field {
                 _ => return Edited::No,
             },
             _ => match k.text {
-                Some(t) if !t.is_empty() && !t.chars().any(|c| c.is_control()) && !k.alt => {
+                // Alt не мешает: AltGr и правый Alt в некоторых раскладках дают буквы (и пароли из них должны набираться)
+                Some(t) if !t.is_empty() && !t.chars().any(|c| c.is_control()) => {
                     edit(self);
                     self.insert(t);
                 }
@@ -715,6 +716,13 @@ mod field_key_tests {
         f.key(&typed("z"));
         f.key(&ctrl('Z'));
         assert_eq!(f.text, "z", "no history to go back to");
+    }
+
+    #[test]
+    fn a_letter_typed_with_alt_held_still_goes_in() {
+        let mut f = Field { secret: true, ..Default::default() };
+        f.key(&KeyIn { sym: 0x40, code: 0, text: Some("@"), ctrl: false, shift: false, alt: true });
+        assert_eq!(f.text, "@", "AltGr / right Alt letters reach a password field");
     }
 
     #[test]

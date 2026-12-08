@@ -10,6 +10,8 @@
 //   bardrag SIDE:INDEX|new:ID TOSIDE TOINDEX — перетащить фишку модуля бара (вкладка бар → модули)
 //   nav next|prev|activate|left|right — обход с клавиатуры в окне настроек; пишет выбранный узел
 //   tree                  — дерево доступности окна настроек
+//   type ТЕКСТ            — набрать ТЕКСТ по буквам тем же путём, что клавиатура (on_key); «\n» в конце — Enter
+//   lockinfo              — заперт ли экран и сколько букв в поле пароля (сам текст не пишется): «locked 1 len 3»
 //   island                — id уведомления на таблетке, начальная и текущая ширина, мс с последней отрисовки, показана ли таблетка сейчас (1/0)
 // KIND: modal | bar | popup | dock | menu | widget:ID. Нажатие идёт тем же путём, что и мышь (`on_click`), с центром зоны.
 
@@ -64,6 +66,17 @@ impl App {
                 }
             }
             Some("close") => self.close_all(),
+            Some("type") => {
+                let text = c.trim_start().strip_prefix("type").unwrap_or("").strip_prefix(' ').unwrap_or("").replace("\\n", "\n");
+                for ch in text.chars() {
+                    let (sym, utf8) = if ch == '\n' { (smithay_client_toolkit::seat::keyboard::Keysym::Return, None) } else { (smithay_client_toolkit::seat::keyboard::Keysym::from(ch as u32), Some(ch.to_string())) };
+                    let e = smithay_client_toolkit::seat::keyboard::KeyEvent { time: 0, raw_code: 0, keysym: sym, utf8 };
+                    self.on_key(&e);
+                }
+            }
+            Some("lockinfo") => {
+                let _ = std::fs::write(out, format!("locked {} surfs {} len {}\n", self.lock.is_some() as u8, self.lock_surfs.len(), self.st.lock_field.text.chars().count()));
+            }
             Some("lq") => {
                 // lq ТЕКСТ — набрать запрос в открытом лаунчере и записать строки результата: «название | подпись»
                 let q = c.trim_start().strip_prefix("lq").unwrap_or("").trim().to_string();

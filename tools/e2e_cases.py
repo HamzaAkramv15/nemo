@@ -542,10 +542,44 @@ def case_island(e):
     e.check(leave_min > 0, f"closing: the pill was drawn while leaving (narrowest {leave_min} px of {full})")
 
 
+def lockinfo(e):
+    e.send("t:lockinfo", 0.3)
+    p = e.out().split()
+    return {p[i]: int(p[i + 1]) for i in range(0, len(p) - 1, 2)} if p else {}
+
+
+def case_lock(e):
+    print("lock: the password field takes typing, and a shell restart while locked comes back locked with a working field")
+    e.send("t:close", 0.5)
+    e.send("lock", 2.0)
+    li = lockinfo(e)
+    e.check(li.get("locked") == 1 and li.get("surfs", 0) >= 1, f"locking puts the lock screen up ({li})")
+    e.send("t:type abc", 0.5)
+    e.check(lockinfo(e).get("len") == 3, "typed letters reach the password field")
+    e.send("restart", 0.5)
+    li = {}
+    for _ in range(40):
+        time.sleep(0.25)
+        try:
+            li = lockinfo(e)
+        except OSError:
+            continue
+        if li.get("locked") == 1 and li.get("surfs", 0) >= 1:
+            break
+    e.check(li.get("locked") == 1 and li.get("surfs", 0) >= 1, f"after a shell restart the screen is locked again ({li})")
+    e.send("t:type xyz", 0.5)
+    e.check(lockinfo(e).get("len") == 3, "after the restart the field takes typing")
+    e.send("t:type \\n", 4.0)
+    li = lockinfo(e)
+    e.check(li.get("locked") == 1 and li.get("len") == 0, f"a wrong password keeps the lock and clears the field ({li})")
+    e.shot("lock-after-restart")
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock}
     e.HOME = e.HOME
-    names = list(cases) if which == ["all"] else which
+    # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
+    names = [n for n in cases if n != "lock"] if which == ["all"] else which
     for n in names:
         cases[n](e)
     print(f"\n{'all checks passed' if not e.fails else str(len(e.fails)) + ' check(s) failed'}")
