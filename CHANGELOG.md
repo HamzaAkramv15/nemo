@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Text fields behave the same everywhere (KB):** every field in the shell (launcher, settings search, reply, cheat sheet, Wi-Fi password, lock) now knows Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y), Ctrl+U, Ctrl+Left/Right and Ctrl+Backspace/Delete by words, also in Russian and Arabic layouts. Password fields copy nothing and keep no undo history. The behaviour lives in nemo-px, so the apps get it with the next nemo-px tag.
 - **Pills bar:** a new switch for the split bar (settings → bar, «pills»): every group between separators becomes its own capsule, like workspaces · stats · clock · weather · toggles · battery; the separators turn into gaps. An idea from bnsplits' dotfiles, drawn in Nemo's own style.
 - **Settings sorted by what they hold:** groups are appearance, desktop, devices, apps, accessibility and system («every day» and «diagnostics» are gone). Caffeine moved to «power & sleep» beside lock and screen-off, night light has its own page beside screens, the Nemo fish moved to notifications, «view» is called «effects», language & time sit in system. Page keys are unchanged, so links, search and the launcher still open the same pages.
 ## 3.3.1

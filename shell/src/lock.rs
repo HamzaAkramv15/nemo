@@ -99,6 +99,7 @@ impl App {
             Keysym::Escape => self.st.lock_field.clear(),
             _ => {
                 let mods = self.mods;
+                self.st.lock_field.secret = true;
                 App::edit_field(&mut self.st.lock_field, e, &mods);
             }
         }

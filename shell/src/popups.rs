@@ -688,6 +688,7 @@ impl App {
                 }
                 _ => {
                     let mods = self.mods;
+                    self.st.wifi_pass.secret = true;
                     App::edit_field(&mut self.st.wifi_pass, e, &mods);
                 }
             }

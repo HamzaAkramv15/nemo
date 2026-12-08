@@ -31,13 +31,209 @@ pub struct Field {
     pub cur: usize,
     /// весь текст выделен (Ctrl+A): ввод заменяет его, стирание убирает целиком
     pub all: bool,
+    /// прошлые состояния для Ctrl+Z (текст, курсор), не больше UNDO_MAX; и отменённые — для Ctrl+Shift+Z
+    undo: Vec<(String, usize)>,
+    redo: Vec<(String, usize)>,
+    /// пароль: Ctrl+C/X ничего не копируют, Ctrl+Z ничего не помнит
+    pub secret: bool,
+}
+
+/// сколько шагов назад помнит поле
+const UNDO_MAX: usize = 64;
+
+/// клавиша для поля ввода, без привязки к тулкиту: keysym (X11/xkb), evdev-код клавиши, набранный текст и модификаторы.
+/// Так одно и то же поведение работает в шелле и во всех программах (KB: «Ctrl+A не выделял всё в nemo-files»)
+pub struct KeyIn<'a> {
+    pub sym: u32,
+    pub code: u32,
+    pub text: Option<&'a str>,
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
+
+/// что поле сделало с клавишей
+#[derive(Debug, PartialEq, Eq)]
+pub enum Edited {
+    /// не его клавиша (Enter, Esc, Tab, стрелки вверх-вниз…): пусть решает окно
+    No,
+    /// текст или курсор поменялись
+    Changed,
+    /// текст тот же (копирование, курсор упёрся в край)
+    Same,
+}
+
+/// латинская буква сочетания: по символу (AZERTY, Dvorak), а в нелатинской раскладке — по месту клавиши (evdev),
+/// чтобы Ctrl+C работал и в русской, и в арабской раскладке
+pub fn latin_of(sym: u32, code: u32) -> Option<char> {
+    if (0x41..=0x5a).contains(&sym) || (0x61..=0x7a).contains(&sym) {
+        return Some((sym as u8 as char).to_ascii_uppercase());
+    }
+    const ROWS: [(u32, &str); 3] = [(16, "QWERTYUIOP"), (30, "ASDFGHJKL"), (44, "ZXCVBNM")];
+    ROWS.iter().find_map(|(first, letters)| code.checked_sub(*first).and_then(|i| letters.chars().nth(i as usize)))
+}
+
+/// скопировать текст в буфер обмена (wl-copy в своей нити: окно не ждёт)
+pub fn copy(text: &str) {
+    let t = text.to_string();
+    std::thread::spawn(move || {
+        use std::io::Write;
+        if let Ok(mut ch) = std::process::Command::new("wl-copy").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn() {
+            if let Some(mut i) = ch.stdin.take() {
+                let _ = i.write_all(t.as_bytes());
+            }
+            let _ = ch.wait();
+        }
+    });
 }
 
 impl Field {
+    /// одна клавиша, как в любом поле ввода: стрелки, Home/End, Backspace/Delete (с Ctrl — по словам), Ctrl+A/C/X/V,
+    /// Ctrl+Z и Ctrl+Shift+Z (или Ctrl+Y), Ctrl+U — стереть всё, набранный текст. Буфер обмена — wl-copy/wl-paste
+    pub fn key(&mut self, k: &KeyIn) -> Edited {
+        const BACKSPACE: u32 = 0xff08;
+        const DELETE: u32 = 0xffff;
+        const KP_DELETE: u32 = 0xff9f;
+        const LEFT: u32 = 0xff51;
+        const RIGHT: u32 = 0xff53;
+        const HOME: u32 = 0xff50;
+        const END: u32 = 0xff57;
+        let before = (self.text.clone(), self.cur, self.all);
+        let edit = |f: &mut Field| f.remember();
+        match k.sym {
+            BACKSPACE => {
+                edit(self);
+                self.backspace(k.ctrl);
+            }
+            DELETE | KP_DELETE => {
+                edit(self);
+                if k.ctrl { self.delete_word() } else { self.delete() }
+            }
+            LEFT if k.ctrl => self.word_left(),
+            RIGHT if k.ctrl => self.word_right(),
+            LEFT => self.left(),
+            RIGHT => self.right(),
+            HOME => self.home(),
+            END => self.end(),
+            _ if k.ctrl && !k.alt => match latin_of(k.sym, k.code) {
+                Some('A') => self.select_all(),
+                Some('C' | 'X') if self.secret => {}
+                Some('C') => {
+                    if let Some(t) = self.selected() {
+                        copy(t);
+                    }
+                }
+                Some('X') => {
+                    if let Some(t) = self.selected().map(str::to_string) {
+                        copy(&t);
+                        edit(self);
+                        self.clear();
+                    }
+                }
+                Some('V') => {
+                    if let Some(t) = paste() {
+                        edit(self);
+                        self.insert(&t);
+                    }
+                }
+                Some('U') => {
+                    edit(self);
+                    self.clear();
+                }
+                Some('Z') if k.shift => self.redo(),
+                Some('Y') => self.redo(),
+                Some('Z') => self.undo(),
+                _ => return Edited::No,
+            },
+            _ => match k.text {
+                Some(t) if !t.is_empty() && !t.chars().any(|c| c.is_control()) && !k.alt => {
+                    edit(self);
+                    self.insert(t);
+                }
+                _ => return Edited::No,
+            },
+        }
+        if (self.text.as_str(), self.cur, self.all) == (before.0.as_str(), before.1, before.2) {
+            // ничего не поменялось: шаг отмены, записанный впустую, не нужен
+            if self.undo.last().is_some_and(|u| u.0 == self.text && u.1 == self.cur) {
+                self.undo.pop();
+            }
+            Edited::Same
+        } else {
+            Edited::Changed
+        }
+    }
+
+    /// запомнить состояние перед правкой (Ctrl+Z вернёт его); новая правка забывает отменённое
+    fn remember(&mut self) {
+        if self.secret {
+            return;
+        }
+        if self.undo.last().map(|u| (u.0.as_str(), u.1)) != Some((self.text.as_str(), self.cur)) {
+            self.undo.push((self.text.clone(), self.cur));
+            if self.undo.len() > UNDO_MAX {
+                self.undo.remove(0);
+            }
+        }
+        self.redo.clear();
+    }
+    pub fn undo(&mut self) {
+        if let Some((t, c)) = self.undo.pop() {
+            self.redo.push((std::mem::replace(&mut self.text, t), self.cur));
+            self.cur = c;
+            self.all = false;
+        }
+    }
+    pub fn redo(&mut self) {
+        if let Some((t, c)) = self.redo.pop() {
+            self.undo.push((std::mem::replace(&mut self.text, t), self.cur));
+            self.cur = c;
+            self.all = false;
+        }
+    }
+    /// курсор к началу слова слева / к концу слова справа (Ctrl+стрелки)
+    pub fn word_left(&mut self) {
+        self.all = false;
+        let c: Vec<char> = self.text.chars().collect();
+        let mut i = self.cur.min(c.len());
+        while i > 0 && !c[i - 1].is_alphanumeric() {
+            i -= 1;
+        }
+        while i > 0 && c[i - 1].is_alphanumeric() {
+            i -= 1;
+        }
+        self.cur = i;
+    }
+    pub fn word_right(&mut self) {
+        self.all = false;
+        let c: Vec<char> = self.text.chars().collect();
+        let mut i = self.cur.min(c.len());
+        while i < c.len() && !c[i].is_alphanumeric() {
+            i += 1;
+        }
+        while i < c.len() && c[i].is_alphanumeric() {
+            i += 1;
+        }
+        self.cur = i;
+    }
+    /// Ctrl+Delete: слово справа от курсора
+    pub fn delete_word(&mut self) {
+        if self.take_all() {
+            return;
+        }
+        let from = self.cur;
+        self.word_right();
+        let (a, b) = (self.byte(from), self.byte(self.cur));
+        self.text.replace_range(a..b, "");
+        self.cur = from;
+    }
+
     pub fn set(&mut self, s: &str) {
         self.text = s.to_string();
         self.cur = self.text.chars().count();
         self.all = false;
+        self.undo.clear();
+        self.redo.clear();
     }
     /// выделить всё (пустое поле выделять нечего)
     pub fn select_all(&mut self) {
@@ -121,8 +317,13 @@ impl Field {
         self.all = false;
     }
 
-    /// стереть (пароль): байты затираются нулями, а не просто отпускаются
+    /// стереть (пароль): байты затираются нулями, а не просто отпускаются (и прошлые состояния для Ctrl+Z тоже)
     pub fn wipe(&mut self) {
+        for (t, _) in self.undo.iter_mut().chain(self.redo.iter_mut()) {
+            wipe(t);
+        }
+        self.undo.clear();
+        self.redo.clear();
         wipe(&mut self.text);
         self.cur = 0;
         self.all = false;
@@ -436,4 +637,91 @@ pub fn paste() -> Option<String> {
     let _ = ch.kill();
     let _ = ch.wait();
     r.map(|b| String::from_utf8_lossy(&b).replace(['\n', '\r'], " "))
+}
+
+#[cfg(test)]
+mod field_key_tests {
+    use super::{Edited, Field, KeyIn};
+
+    fn ctrl(c: char) -> KeyIn<'static> {
+        KeyIn { sym: c.to_ascii_lowercase() as u32, code: 0, text: None, ctrl: true, shift: false, alt: false }
+    }
+    fn typed(t: &'static str) -> KeyIn<'static> {
+        KeyIn { sym: 0, code: 0, text: Some(t), ctrl: false, shift: false, alt: false }
+    }
+    fn sym(s: u32, ctrl: bool) -> KeyIn<'static> {
+        KeyIn { sym: s, code: 0, text: None, ctrl, shift: false, alt: false }
+    }
+
+    #[test]
+    fn ctrl_a_then_typing_replaces_everything() {
+        let mut f = Field::default();
+        f.set("report.txt");
+        assert_eq!(f.key(&ctrl('A')), Edited::Changed);
+        assert_eq!(f.selected(), Some("report.txt"));
+        f.key(&typed("x"));
+        assert_eq!(f.text, "x");
+    }
+
+    #[test]
+    fn shortcuts_work_by_key_position_in_other_layouts() {
+        // Ctrl+A в русской раскладке: keysym «ф» (0x6c6), клавиша A (evdev 30)
+        let mut f = Field::default();
+        f.set("текст");
+        f.key(&KeyIn { sym: 0x6c6, code: 30, text: None, ctrl: true, shift: false, alt: false });
+        assert!(f.all);
+        assert_eq!(super::latin_of(0x6c6, 46), Some('C'));
+        assert_eq!(super::latin_of(0x71, 30), Some('Q'), "AZERTY: the letter wins over the position");
+    }
+
+    #[test]
+    fn undo_and_redo_walk_the_edits() {
+        let mut f = Field::default();
+        for t in ["a", "b", "c"] {
+            f.key(&typed(t));
+        }
+        f.key(&ctrl('Z'));
+        assert_eq!(f.text, "ab");
+        f.key(&ctrl('Z'));
+        assert_eq!(f.text, "a");
+        f.key(&KeyIn { shift: true, ..ctrl('Z') });
+        assert_eq!(f.text, "ab");
+        f.key(&typed("x"));
+        f.key(&ctrl('Y'));
+        assert_eq!(f.text, "abx", "a new edit forgets what was undone");
+    }
+
+    #[test]
+    fn words_jump_and_delete() {
+        let mut f = Field::default();
+        f.set("open the file");
+        f.key(&sym(0xff51, true));
+        assert_eq!(f.cur, 9);
+        f.key(&sym(0xff51, true));
+        assert_eq!(f.cur, 5);
+        f.key(&sym(0xffff, true));
+        assert_eq!(f.text, "open  file");
+        f.key(&sym(0xff53, true));
+        assert_eq!(f.cur, 10);
+    }
+
+    #[test]
+    fn a_secret_field_neither_copies_nor_remembers() {
+        let mut f = Field { secret: true, ..Default::default() };
+        f.key(&typed("hunter2"));
+        f.key(&ctrl('A'));
+        f.key(&ctrl('X'));
+        assert_eq!(f.text, "hunter2", "cut does nothing in a password");
+        f.key(&typed("z"));
+        f.key(&ctrl('Z'));
+        assert_eq!(f.text, "z", "no history to go back to");
+    }
+
+    #[test]
+    fn keys_that_are_not_the_fields_go_back_to_the_window() {
+        let mut f = Field::default();
+        assert_eq!(f.key(&sym(0xff0d, false)), Edited::No, "Enter");
+        assert_eq!(f.key(&sym(0xff1b, false)), Edited::No, "Esc");
+        assert_eq!(f.key(&ctrl('P')), Edited::No);
+    }
 }

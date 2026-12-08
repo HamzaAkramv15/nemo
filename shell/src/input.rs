@@ -402,35 +402,10 @@ impl App {
     }
 
     /// общая правка поля: true — клавиша поглощена
+    /// правка поля: одно поведение на весь Nemo (nemo-px Field::key, KB): Ctrl+A/C/X/V/Z/U, Ctrl+стрелки и
+    /// Ctrl+Backspace/Delete по словам; буквы сочетаний и в русской или арабской раскладке. true — клавиша поля
     pub fn edit_field(f: &mut Field, e: &KeyEvent, mods: &Modifiers) -> bool {
-        match e.keysym {
-            Keysym::BackSpace => f.backspace(mods.ctrl),
-            Keysym::Delete => f.delete(),
-            Keysym::Left => f.left(),
-            Keysym::Right => f.right(),
-            Keysym::Home => f.home(),
-            Keysym::End => f.end(),
-            _ => {
-                if mods.ctrl {
-                    // Ctrl+A/U/V — и в русской раскладке (по положению), и в AZERTY/Dvorak (по букве)
-                    match crate::keys::latin_letter(e) {
-                        Some('U') => f.clear(),
-                        Some('A') => f.select_all(),
-                        Some('V') => {
-                            if let Some(t) = nemo_px::ui::paste() {
-                                f.insert(&t);
-                            }
-                        }
-                        _ => return false,
-                    }
-                    return true;
-                }
-                match &e.utf8 {
-                    Some(s) if !s.is_empty() && !s.chars().any(|c| c.is_control()) => f.insert(s),
-                    _ => return false,
-                }
-            }
-        }
-        true
+        let k = nemo_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl: mods.ctrl, shift: mods.shift, alt: mods.alt };
+        f.key(&k) != nemo_px::ui::Edited::No
     }
 }
