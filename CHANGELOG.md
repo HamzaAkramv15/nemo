@@ -9,6 +9,11 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Display modes (Super+P):** a small menu like Windows' Win+P: only this screen, extend, second screen only, duplicate (experimental, through wl-mirror). Each choice goes through the usual apply with «keep? reverting in 15 s». The screens page has the same four buttons when a second screen is connected; with one screen the menu says so and offers only the page. Not yet tried with a real HDMI screen.
+- **Menus:** going back keeps your place, Esc steps back a level, a letter jumps to the next item starting with it, Home/End.
+- **The launcher learns:** settings pages, system actions and app actions you pick often and lately rise, like apps already did.
+- **Updates page:** says how the last restart-time update went.
+- **Script widgets** redraw when their script's output changes (only the bar did).
 - **A way back before every system update:** when snapper is set up (btrfs root, the user allowed in its config), `nemo-updates schedule` takes an «important» snapshot of the system first and the Updates page names it; `nemo-fedora-update` no longer needs sudo for its snapshot. Home is never in these snapshots.
 - **Deck, endless and with a moment:** browsing goes round and round (after the last card comes the first, both ways, the ribbon bracket wraps too); setting a wallpaper plays a short pixel celebration on the card (rings stepping out, a sweep of light) and the deck closes by itself; next time it opens on the wallpaper you set.
 - **Deck, full screen:** the whole screen is the wallpaper being tried, sharp; at the top a small preview of your desktop with your bar, widgets and dock in the colours it would give, and «set wallpaper» under it. GIFs and live wallpapers will get a pixel-mosaic backdrop and a big picture in the middle instead (for the motion).

@@ -15,6 +15,8 @@ pub enum MAct {
     Widget(u32, &'static str, String),
     WidgetDel(u32),
     Dock(&'static str, &'static str),
+    /// режим экранов (displays.rs, Super+P)
+    Display(&'static str),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -219,6 +221,7 @@ impl App {
                 self.widgets_changed();
             }
             MAct::Dock(id, op) => self.dock_op(id, op),
+            MAct::Display(k) => self.display_mode(k),
             MAct::WidgetDel(id) => {
                 self.st.set.widgets.retain(|w| w.id != id);
                 self.settings_changed();

@@ -99,6 +99,8 @@ impl crate::app::App {
             "clipboard" => self.toggle_modal(Modal::Launcher, true),
             "power" => self.toggle_modal(Modal::Power, false),
             "settings" => self.toggle_modal(Modal::Settings, false),
+            "displays" => self.open_display_modes(),
+            c if c.starts_with("display ") => self.display_mode(c["display ".len()..].trim()),
             "walls" => self.walls_open(false),
             "welcome" => self.welcome_open("hello"),
             c if c.starts_with("welcome ") => self.welcome_open(c["welcome ".len()..].trim()),

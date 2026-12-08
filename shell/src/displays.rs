@@ -64,6 +64,10 @@ pub struct Disp {
     /// прежний outputs.kdl (None — его не было) и когда откатить
     pub revert: Option<(Option<String>, Instant)>,
     pub reload_at: Option<Instant>,
+    /// wl-mirror повторяет экран (проверяется при открытии страницы, не в каждом кадре)
+    pub mirror: bool,
+    /// wl-mirror установлен (тоже при открытии: картинки shot не зависят от машины)
+    pub mirror_ok: bool,
     /// масштаб схемы и её начало (замирают, пока тащим)
     view: Cell<(f64, f64, f64)>,
 }
@@ -202,6 +206,16 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         ui.text_in(PX, R::new(b.x, y, b.w, 20), "niri не ответил (NIRI_SOCKET?)", t.text_faint);
         return;
     }
+    // режим экранов (как Super+P): только когда подключён второй экран
+    if let Some(now) = mode_now(&d.outs, d.mirror) {
+        let modes = [(DMode::Pc, "только этот", "screen"), (DMode::Extend, "расширить", "grid"), (DMode::Second, "только второй", "full"), (DMode::Duplicate, "повторить", "window")];
+        let bw = (b.w - 3 * 6) / 4;
+        for (i, (m, label, icon)) in modes.into_iter().enumerate() {
+            let can = with_mode(&d.outs, m).is_some() && (m != DMode::Duplicate || (d.mirror_ok && d.outs.iter().any(|o| internal(&o.name))));
+            ui.button(R::new(b.x + i as i32 * (bw + 6), y, bw, 26), label, icon, Tone::Ghost, now == m, can && d.revert.is_none(), Act::Disp(m.act()));
+        }
+        y += 34;
+    }
     // схема
     let mapr = R::new(b.x, y, b.w, 150);
     ui.cv.pxbox(mapr, &BoxStyle::new(t.code_bg, t.border));
@@ -310,6 +324,8 @@ impl App {
     }
 
     pub fn disp_open(&mut self) {
+        self.st.disp.mirror = mirroring();
+        self.st.disp.mirror_ok = has_mirror();
         if self.st.disp.revert.is_none() {
             self.st.disp.outs = load();
             self.st.disp.edited = false;
@@ -318,6 +334,12 @@ impl App {
     }
 
     pub fn disp_click(&mut self, a: &Act) {
+        if let Act::Disp(op) = a {
+            if let Some(k) = op.strip_prefix("mode-") {
+                self.display_mode(k);
+                return;
+            }
+        }
         let d = &mut self.st.disp;
         let n_on = d.outs.iter().filter(|x| x.on).count();
         match a {
@@ -501,7 +523,7 @@ impl App {
 pub fn mock() -> Vec<Out> {
     let m = |w, h, mhz, pref| Mode { w, h, mhz, pref };
     vec![
-        Out { name: "DP-1".into(), desc: "Monitor 27 QHD".into(), mm: (530, 300), modes: vec![m(2560, 1440, 165000, true), m(2560, 1440, 60000, false), m(1920, 1080, 144001, false)], mode: 0, on: true, live: true, x: 0, y: 0, scale: 1.0, transform: "normal".into(), vrr_ok: true, vrr: 2 },
+        Out { name: "eDP-1".into(), desc: "Built-in 16\" QHD".into(), mm: (345, 215), modes: vec![m(2560, 1440, 165000, true), m(2560, 1440, 60000, false), m(1920, 1080, 144001, false)], mode: 0, on: true, live: true, x: 0, y: 0, scale: 1.0, transform: "normal".into(), vrr_ok: true, vrr: 2 },
         Out { name: "HDMI-A-1".into(), desc: "Dell P2419H".into(), mm: (527, 296), modes: vec![m(1920, 1080, 60000, true)], mode: 0, on: true, live: true, x: 2560, y: 180, scale: 1.25, transform: "normal".into(), vrr_ok: false, vrr: 0 },
     ]
 }
@@ -522,5 +544,200 @@ mod tests {
         assert_eq!(bar_toggle(&all, &v(&["DP-1"]), "HDMI-A-1"), Some(vec![]));
         // в списке только чужой экран (ноутбук без монитора): считается «все»
         assert_eq!(bar_toggle(&all, &v(&["eDP-1"]), "DP-1"), Some(v(&["HDMI-A-1"])));
+    }
+}
+
+// ── режимы экранов, как Win+P (DM1a): только этот / расширить / только второй / повторить ──────────
+
+/// встроенная панель ноутбука (по имени разъёма)
+pub fn internal(name: &str) -> bool {
+    ["eDP", "LVDS", "DSI"].iter().any(|p| name.starts_with(p))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DMode {
+    /// только встроенный экран
+    Pc,
+    /// все экраны, выключенные встают справа
+    Extend,
+    /// только внешние (встроенный выключен)
+    Second,
+    /// повторить: как «расширить» плюс wl-mirror на внешнем показывает встроенный (DM1b, опыт)
+    Duplicate,
+}
+
+impl DMode {
+    pub fn key(self) -> &'static str {
+        match self {
+            DMode::Pc => "pc",
+            DMode::Extend => "extend",
+            DMode::Second => "second",
+            DMode::Duplicate => "duplicate",
+        }
+    }
+    /// действие кнопки на странице экранов
+    pub fn act(self) -> &'static str {
+        match self {
+            DMode::Pc => "mode-pc",
+            DMode::Extend => "mode-extend",
+            DMode::Second => "mode-second",
+            DMode::Duplicate => "mode-duplicate",
+        }
+    }
+    pub fn of(k: &str) -> Option<DMode> {
+        [DMode::Pc, DMode::Extend, DMode::Second, DMode::Duplicate].into_iter().find(|m| m.key() == k)
+    }
+}
+
+/// экраны в режиме `m`; None — с этими экранами так нельзя (нет внешнего или нет встроенного).
+/// Никогда не выключает все экраны.
+pub fn with_mode(outs: &[Out], m: DMode) -> Option<Vec<Out>> {
+    let has_int = outs.iter().any(|o| internal(&o.name));
+    let has_ext = outs.iter().any(|o| !internal(&o.name));
+    if outs.len() < 2 || !has_ext || (!has_int && m != DMode::Extend) {
+        return None;
+    }
+    let mut v = outs.to_vec();
+    match m {
+        DMode::Pc => v.iter_mut().for_each(|o| o.on = internal(&o.name)),
+        DMode::Second => v.iter_mut().for_each(|o| o.on = !internal(&o.name)),
+        DMode::Extend | DMode::Duplicate => {
+            let mut right = v.iter().filter(|o| o.on).map(|o| o.x + o.size().0).max().unwrap_or(0);
+            for o in v.iter_mut().filter(|o| !o.on) {
+                o.on = true;
+                o.x = right;
+                o.y = 0;
+                right += o.size().0;
+            }
+        }
+    }
+    Some(v)
+}
+
+/// какой режим сейчас (для галочки); повтор виден только по запущенному wl-mirror
+pub fn mode_now(outs: &[Out], mirror: bool) -> Option<DMode> {
+    let int_on = outs.iter().any(|o| internal(&o.name) && o.on);
+    let ext_on = outs.iter().any(|o| !internal(&o.name) && o.on);
+    if outs.len() < 2 || !outs.iter().any(|o| !internal(&o.name)) {
+        return None;
+    }
+    Some(match (int_on, ext_on) {
+        (true, false) => DMode::Pc,
+        (false, true) => DMode::Second,
+        _ if mirror => DMode::Duplicate,
+        _ => DMode::Extend,
+    })
+}
+
+fn has_mirror() -> bool {
+    std::env::var_os("PATH").map(|p| std::env::split_paths(&p).any(|d| d.join("wl-mirror").is_file())).unwrap_or(false)
+}
+
+const MIRROR_TAG: &str = "--fullscreen-output";
+
+fn mirroring() -> bool {
+    std::process::Command::new("pgrep").args(["-f", &format!("wl-mirror.*{MIRROR_TAG}")]).stdout(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
+}
+
+fn mirror_stop() {
+    let _ = std::process::Command::new("pkill").args(["-f", &format!("wl-mirror.*{MIRROR_TAG}")]).status();
+}
+
+impl App {
+    /// Super+P: режимы экранов в маленьком меню по центру экрана (клавиатура: стрелки, Enter, Esc)
+    pub fn open_display_modes(&mut self) {
+        use crate::menu::{MAct, MItem, MenuState};
+        let outs = load();
+        let now = mode_now(&outs, mirroring());
+        let ext = now.is_some();
+        let mut items = vec![];
+        for (m, label, icon) in [(DMode::Pc, "только этот экран", "screen"), (DMode::Extend, "расширить", "grid"), (DMode::Second, "только второй экран", "full")] {
+            let mut it = MItem::new(label, icon, MAct::Display(m.key())).check(now == Some(m));
+            it.enabled = with_mode(&outs, m).is_some();
+            items.push(it);
+        }
+        let mut dup = MItem::new(if has_mirror() { "повторить (опыт)" } else { "повторить — нужен wl-mirror" }, "window", MAct::Display("duplicate")).check(now == Some(DMode::Duplicate));
+        dup.enabled = has_mirror() && with_mode(&outs, DMode::Duplicate).is_some() && outs.iter().any(|o| internal(&o.name));
+        items.push(dup);
+        items.push(MItem::sep());
+        items.push(MItem::new("настройки экранов", "screen", MAct::Display("settings")));
+        let title = if ext { crate::i18n::tr("режим экранов").to_string() } else { crate::i18n::tr("второй экран не подключён").to_string() };
+        let out = self.focus_out();
+        let (ow, oh) = self.output_size(&out);
+        let mut m = MenuState::new(&out, 0, 0, &title, items);
+        let (w, h) = crate::menu::size(&m, &mut self.res.fonts);
+        m.x = (ow - w) / 2;
+        m.y = (oh - h) / 3;
+        m.cur = Some(if ext { 1 } else { 5 });
+        self.open_menu(m);
+    }
+
+    /// выбор из меню режимов: экраны через обычное «применить» (с откатом), страница экранов открыта — там «оставить?»
+    pub fn display_mode(&mut self, k: &str) {
+        if k == "settings" {
+            self.open_settings_tab("screens");
+            return;
+        }
+        let Some(m) = DMode::of(k) else { return };
+        let outs = load();
+        let Some(v) = with_mode(&outs, m) else { return };
+        mirror_stop();
+        if self.st.disp.revert.is_some() {
+            // прошлое «оставить?» ещё ждёт: новое применение считается от уже показанного
+            self.st.disp.revert = None;
+        }
+        self.st.disp.outs = v;
+        self.disp_apply();
+        if m == DMode::Duplicate {
+            // встроенный (источник) показывается во весь экран на каждом внешнем
+            if let Some(src) = outs.iter().find(|o| internal(&o.name)).map(|o| o.name.clone()) {
+                for o in outs.iter().filter(|o| !internal(&o.name)) {
+                    let _ = std::process::Command::new("setsid").args(["-f", "wl-mirror", "--fullscreen", MIRROR_TAG, &o.name, &src]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+                }
+            }
+        }
+        self.st.disp.mirror = m == DMode::Duplicate;
+        self.open_settings_tab("screens");
+    }
+}
+
+#[cfg(test)]
+mod mode_tests {
+    use super::*;
+
+    fn out(name: &str, on: bool, x: i32) -> Out {
+        Out { name: name.into(), modes: vec![Mode { w: 1920, h: 1080, mhz: 60000, pref: true }], on, live: on, x, scale: 1.0, transform: "normal".into(), ..Default::default() }
+    }
+
+    #[test]
+    fn the_four_modes_from_two_screens() {
+        let two = vec![out("eDP-1", true, 0), out("HDMI-A-1", false, 0)];
+        let on = |v: Vec<Out>| v.iter().filter(|o| o.on).map(|o| o.name.clone()).collect::<Vec<_>>();
+        assert_eq!(on(with_mode(&two, DMode::Pc).unwrap()), ["eDP-1"]);
+        assert_eq!(on(with_mode(&two, DMode::Second).unwrap()), ["HDMI-A-1"]);
+        let ext = with_mode(&two, DMode::Extend).unwrap();
+        assert_eq!(on(ext.clone()), ["eDP-1", "HDMI-A-1"]);
+        assert_eq!(ext[1].x, 1920, "the screen that was off goes to the right");
+        assert_eq!(mode_now(&two, false), Some(DMode::Pc));
+        assert_eq!(mode_now(&vec![out("eDP-1", true, 0)], false), None, "one screen: no mode row");
+        assert_eq!(mode_now(&vec![out("DP-1", true, 0)], false), None, "one desktop screen is not «second screen only»");
+    }
+
+    #[test]
+    fn never_zero_screens_and_nothing_to_choose_alone() {
+        for one in [vec![out("eDP-1", true, 0)], vec![out("DP-1", true, 0)]] {
+            for m in [DMode::Pc, DMode::Extend, DMode::Second, DMode::Duplicate] {
+                assert!(with_mode(&one, m).is_none(), "{m:?} with one screen ({})", one[0].name);
+            }
+        }
+        let desktop = vec![out("DP-1", true, 0), out("DP-2", false, 0)];
+        assert!(with_mode(&desktop, DMode::Pc).is_none() && with_mode(&desktop, DMode::Second).is_none(), "no laptop panel: only extend");
+        for set in [vec![out("eDP-1", false, 0), out("DP-1", false, 0)], vec![out("eDP-1", true, 0), out("DP-1", true, 1920)]] {
+            for m in [DMode::Pc, DMode::Extend, DMode::Second, DMode::Duplicate] {
+                if let Some(v) = with_mode(&set, m) {
+                    assert!(v.iter().any(|o| o.on), "{m:?} switched every screen off");
+                }
+            }
+        }
     }
 }

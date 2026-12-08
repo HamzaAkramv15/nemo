@@ -718,8 +718,22 @@ def case_lock(e):
     e.shot("lock-after-restart")
 
 
+def case_displays(e):
+    print("display modes: Super+P opens the mode menu; with one screen every mode is off and it says why; the last row opens the page")
+    e.send("t:close", 0.3)
+    e.send("displays", 0.6)
+    z = e.zones("menu")
+    e.shot("displays-menu")
+    e.check(z.strip() != "", f"the menu is shown ({len(z.splitlines())} zones)")
+    rows = [l for l in z.splitlines() if " Menu(" in l]
+    e.check(len(rows) == 1, f"one screen: only «screen settings» can be picked ({len(rows)} active rows)")
+    e.click("menu", rows[-1].split()[-1] if rows else "MenuPick(5)")
+    e.check(wait_zones(e, lambda t: "STab" in t, tries=25), "picking it opens settings → screens")
+    e.send("t:close", 0.3)
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which
