@@ -1768,6 +1768,7 @@ const PL: &[(&str, &str)] = &[
     ("effects", "efekty"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "sesja: przywracanie aplikacji po zalogowaniu, części Nemo w konfiguracji niri, szybkie akcje"),
     ("pills", "pigułki"),
+    ("again to {}", "ponownie: {}"),
     ("{} updates are ready", "aktualizacje gotowe: {}"),
     ("security fixes: {}", "poprawki bezpieczeństwa: {}"),
     ("checked {}", "sprawdzono {}"),
@@ -1792,4 +1793,7 @@ const PL: &[(&str, &str)] = &[
     ("not at the next restart", "nie przy restarcie"),
     ("downloaded and checked; it installs at a restart you choose — nothing changes under your open windows", "pobrane i sprawdzone; instaluje się przy ponownym uruchomieniu, które wybierzesz — nic nie zmienia się pod otwartymi oknami"),
     ("the system updates install at the next restart: windows close only then, and only when you say so", "aktualizacje systemu zainstalują się przy następnym uruchomieniu: okna zamkną się dopiero wtedy i tylko na twoje polecenie"),
+    ("press again", "naciśnij ponownie"),
+    ("within four seconds; otherwise nothing happens", "w ciągu czterech sekund; inaczej nic się nie stanie"),
+    ("restart", "uruchom ponownie"),
 ];

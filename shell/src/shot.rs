@@ -86,6 +86,7 @@ const TARGETS: &[&str] = &[
     "clipboard",
     "clipboard:search",
     "power",
+    "power-armed",
     "popup:cal",
     "popup:cal-groups",
     "cheat",
@@ -797,7 +798,9 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.reply.field.set("yes, at 8");
             crate::reply::SIZE
         }
-        "power" => {
+        "power" | "power-armed" => {
+            // DH13: «выключить» нажато один раз — кнопка просит нажать ещё раз
+            st.power_arm = (kind == "power-armed").then(|| ("poweroff".to_string(), Instant::now()));
             st.modal = Some(Modal::Power);
             crate::power::SIZE
         }
@@ -1169,7 +1172,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "settings" | "welcome" => crate::settings::draw(&mut ui, st, w, h),
             "launcher" | "clipboard" => crate::launcher::draw(&mut ui, st, w, h),
             "reply" => crate::reply::draw(&mut ui, st, w, h),
-            "power" => crate::power::draw(&mut ui, st, w, h),
+            "power" | "power-armed" => crate::power::draw(&mut ui, st, w, h),
             "walls" | "walls-accent" => crate::walls::draw(&mut ui, st, w, h),
             "cheat" => crate::cheat::draw(&mut ui, st, w, h),
             "gallery-window" => crate::gallery::window(&mut ui, st, w, h),

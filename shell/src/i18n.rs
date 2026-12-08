@@ -1488,4 +1488,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("не ставить при перезапуске", "not at the next restart"),
     ("скачано и проверено; ставится при перезапуске, который выберешь ты — ничего не меняется под открытыми окнами", "downloaded and checked; it installs at a restart you choose — nothing changes under your open windows"),
     ("обновления системы поставятся при следующем перезапуске: окна закроются только тогда, и только по твоей команде", "the system updates install at the next restart: windows close only then, and only when you say so"),
+    ("нажми ещё раз", "press again"),
+    ("в течение четырёх секунд; иначе ничего не случится", "within four seconds; otherwise nothing happens"),
+    ("перезагрузить", "restart"),
 ];

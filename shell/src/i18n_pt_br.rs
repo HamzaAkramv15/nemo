@@ -1621,4 +1621,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("not at the next restart", "não ao reiniciar"),
     ("downloaded and checked; it installs at a restart you choose — nothing changes under your open windows", "baixado e verificado; instala num reinício que você escolher — nada muda sob as janelas abertas"),
     ("the system updates install at the next restart: windows close only then, and only when you say so", "as atualizações do sistema instalam no próximo reinício: as janelas só fecham então, e só quando você mandar"),
+    ("press again", "pressione de novo"),
+    ("within four seconds; otherwise nothing happens", "em até quatro segundos; senão nada acontece"),
+    ("restart", "reiniciar"),
 ];

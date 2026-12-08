@@ -316,6 +316,8 @@ pub struct State {
     pub curtain: Option<crate::curtain::Curtain>,
     /// плитка, которую только что нажали: ключ, каким она должна стать, когда (Y4: ждём, получилось, не вышло)
     pub tile_pending: Option<(&'static str, bool, std::time::Instant)>,
+    /// выход, перезагрузка, выключение — вторым нажатием (DH13): что взведено первым и когда
+    pub power_arm: Option<(String, std::time::Instant)>,
     /// индикатор приватности (privacy.rs): кто пишет микрофон, кто держит камеру, у каких потоков
     /// PipeWire уже спрошено, кто смотрит
     pub mic: Vec<String>,
@@ -614,6 +616,7 @@ impl State {
             full_said: false,
             curtain: None,
             tile_pending: None,
+            power_arm: None,
             mic: vec![],
             recording: false,
             notif_open: None,

@@ -711,6 +711,11 @@ impl App {
                 }
             }
             Kind::Sys(a) => {
+                // взведено, а не сделано (выключение и т.п.): лаунчер остаётся открытым для второго Enter
+                if crate::power::confirm_needed(a) && !crate::power::armed(&self.st, a) {
+                    self.sys_action(a);
+                    return;
+                }
                 self.close_modal();
                 self.sys_action(a);
                 return;
@@ -756,7 +761,21 @@ impl App {
         self.close_modal();
     }
 
-    pub fn sys_action(&mut self, a: &str) {
+    /// true — сделано; false — взведено и ждёт второго нажатия (выход, перезагрузка, выключение: случайный Enter
+    /// в лаунчере или буква в меню питания не должны выключать компьютер)
+    pub fn sys_action(&mut self, a: &str) -> bool {
+        if matches!(a, "logout" | "reboot" | "poweroff") && !crate::power::armed(&self.st, a) {
+            self.st.power_arm = Some((a.to_string(), std::time::Instant::now()));
+            let what = match a {
+                "logout" => "выйти из сеанса",
+                "reboot" => "перезагрузить",
+                _ => "выключить",
+            };
+            self.toast_note(&crate::tf!("ещё раз — {}", "again to {}", "de novo para {}", crate::i18n::tr(what)), "в течение четырёх секунд; иначе ничего не случится");
+            self.dirty(&SKind::Modal);
+            return false;
+        }
+        self.st.power_arm = None;
         match a {
             "lock" => self.lock_now(),
             "sleep" => {
@@ -773,6 +792,7 @@ impl App {
             "keys" => self.toggle_modal(Modal::Cheat, false),
             _ => {}
         }
+        true
     }
 
     pub fn launcher_pin(&mut self, i: usize) {

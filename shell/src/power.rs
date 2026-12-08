@@ -26,7 +26,13 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let r = R::new(16, 44 + i as i32 * 38, fr.w - 32, 32);
         let danger = i == ACTIONS.len() - 1;
         let cur = st.power_cur == i;
-        ui.button(r, text, icon, if danger { Tone::Danger } else { Tone::Plain }, false, true, Act::PowerDo(i));
+        let arm = armed(st, ACTIONS[i].3);
+        if arm {
+            // до конца ожидания перерисовываться, чтобы надпись вернулась сама
+            ui.anim = true;
+        }
+        let label = if arm { "нажми ещё раз" } else { text };
+        ui.button(r, label, icon, if danger || arm { Tone::Danger } else { Tone::Plain }, arm, true, Act::PowerDo(i));
         if cur {
             ui.cv.outline(r, t.ember, 1);
         }
@@ -34,12 +40,30 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     }
 }
 
+/// действия, которые делаются только вторым нажатием (DH13)
+pub fn confirm_needed(a: &str) -> bool {
+    matches!(a, "logout" | "reboot" | "poweroff")
+}
+
+/// сколько ждать второго нажатия
+pub const ARM: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// первое нажатие этого действия было только что
+pub fn armed(st: &State, a: &str) -> bool {
+    st.power_arm.as_ref().is_some_and(|(k, t)| k == a && t.elapsed() < ARM)
+}
+
 impl App {
     pub fn power_do(&mut self, i: usize) {
-        self.close_modal();
-        if let Some(a) = ACTIONS.get(i) {
+        let Some(a) = ACTIONS.get(i) else { return };
+        // первое нажатие опасного действия только взводит его: меню остаётся, кнопка просит нажать ещё раз
+        if confirm_needed(a.3) && !armed(&self.st, a.3) {
+            self.st.power_cur = i;
             self.sys_action(a.3);
+            return;
         }
+        self.close_modal();
+        self.sys_action(a.3);
     }
 
     pub fn power_key(&mut self, e: &KeyEvent) {
@@ -62,5 +86,22 @@ impl App {
             }
         }
         self.dirty(&SKind::Modal);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// DH13: выход, перезагрузка и выключение — только вторым нажатием, в течение ARM; сон и блокировка — сразу
+    #[test]
+    fn only_the_harmful_actions_wait_for_a_second_press() {
+        for a in ["logout", "reboot", "poweroff"] {
+            assert!(confirm_needed(a));
+        }
+        for a in ["lock", "sleep", "settings"] {
+            assert!(!confirm_needed(a));
+        }
+        assert!(ARM.as_secs() >= 3, "long enough to read the label");
     }
 }

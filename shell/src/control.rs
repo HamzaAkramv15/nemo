@@ -219,6 +219,8 @@ pub fn draw(ui: &mut Ui, st: &State, b: R) {
         // ждём (рамка мигает) или не вышло (рамка цвета предупреждения) — только у только что нажатой плитки
         let pend = st.tile_pending.filter(|p| p.0 == *k).and_then(|(_, want, at0)| pending_state(on, want, at0.elapsed()));
         let edge = match pend {
+            // ждём: рамка мигает; при «меньше движения» (и без анимаций) — ровная, цвета свечения
+            Some(false) if !st.set.anim() => t.ember,
             Some(false) => {
                 ui.anim = true;
                 if ui.blink { t.ember } else { t.border }

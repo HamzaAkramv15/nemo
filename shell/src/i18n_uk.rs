@@ -1768,6 +1768,7 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Nemo в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("again to {}", "ще раз — {}"),
     ("{} updates are ready", "готово оновлень: {}"),
     ("security fixes: {}", "виправлень захисту: {}"),
     ("checked {}", "перевірено {}"),
@@ -1792,4 +1793,7 @@ const UK: &[(&str, &str)] = &[
     ("not at the next restart", "не під час перезапуску"),
     ("downloaded and checked; it installs at a restart you choose — nothing changes under your open windows", "завантажено й перевірено; встановиться під час перезапуску, який обереш ти — під відкритими вікнами нічого не змінюється"),
     ("the system updates install at the next restart: windows close only then, and only when you say so", "оновлення системи встановляться під час наступного перезапуску: вікна закриються лише тоді, і лише за твоєю командою"),
+    ("press again", "натисни ще раз"),
+    ("within four seconds; otherwise nothing happens", "протягом чотирьох секунд; інакше нічого не станеться"),
+    ("restart", "перезавантажити"),
 ];
