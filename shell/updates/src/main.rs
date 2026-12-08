@@ -72,7 +72,7 @@ fn main() {
                     items.extend(nemo_updates::local::firmware());
                     let summary = summarize(&items);
                     let (prepared, scheduled) = nemo_updates::pk::offline_state();
-                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled, snapshot: st.snapshot };
+                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled, snapshot: st.snapshot, last: nemo_updates::pk::last_result().map(|(ok, p, t)| (ok, p.len(), t)) };
                 }
                 // the last good list stays; the page says the check failed and why
                 Err(e) => st.error = Some(e.to_string()),

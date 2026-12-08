@@ -145,6 +145,9 @@ pub struct UpdState {
     /// the snapper snapshot taken right before the system update was scheduled (the way back)
     #[serde(default)]
     pub snapshot: Option<u32>,
+    /// what the last restart-time update did: worked, how many packages, the error text (PackageKit's offline results)
+    #[serde(default)]
+    pub last: Option<(bool, usize, String)>,
 }
 
 /// the one sentence at the top (English; the shell translates it as usual)

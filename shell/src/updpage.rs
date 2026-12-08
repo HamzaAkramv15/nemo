@@ -313,6 +313,17 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
             y = list(ui, st, g, R::new(b.x + 30, y, b.w - 30, (b.bottom() - 70 - y).clamp(40, 200)));
         }
     }
+    // ── как прошло последнее обновление при перезапуске (UPD шаг 5) ──
+    if let Some((ok, n, err)) = u.state.as_ref().and_then(|s| s.last.clone()) {
+        let line = if ok {
+            crate::tf!("последнее обновление при перезапуске прошло: пакетов {}", "the last restart-time update worked: {} packages", "a última atualização ao reiniciar funcionou: {} pacotes", n)
+        } else {
+            crate::tf!("последнее обновление при перезапуске не прошло: {}", "the last restart-time update failed: {}", "a última atualização ao reiniciar falhou: {}", err)
+        };
+        let line = ui.f.elide(PX, &line, b.w);
+        ui.cv.text_in(ui.f, PX, R::new(b.x, y, b.w, 18), &line, if ok { t.ok } else { t.warn });
+        y += 24;
+    }
     // ── дополнительно: канал, подписи, сама ли проверяет, откат ───────────
     y += 6;
     let ar = R::new(b.x, y, b.w, 26);

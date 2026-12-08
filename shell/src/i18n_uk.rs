@@ -1768,6 +1768,8 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Nemo в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("the last restart-time update worked: {} packages", "останнє оновлення під час перезапуску вдалося: пакетів {}"),
+    ("the last restart-time update failed: {}", "останнє оновлення під час перезапуску не вдалося: {}"),
     ("system snapshot {} taken before the update: you can go back to it", "знімок системи №{} зроблено перед оновленням: до нього можна повернутися"),
     ("again to {}", "ще раз — {}"),
     ("{} updates are ready", "готово оновлень: {}"),
