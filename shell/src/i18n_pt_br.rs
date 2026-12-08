@@ -1626,4 +1626,9 @@ const PT_BR: &[(&str, &str)] = &[
     ("restart", "reiniciar"),
     ("no colour", "sem cor"),
     ("on the desktop", "na área de trabalho"),
+    ("by name", "por nome"),
+    ("newest first", "mais novos primeiro"),
+    ("colours follow the wallpaper", "cores seguem o papel de parede"),
+    ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → navegar · Enter define · F favorito · Espaço espiar · Esc fechar"),
+    ("Space — back to the deck", "Espaço — voltar ao baralho"),
 ];

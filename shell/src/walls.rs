@@ -7,7 +7,7 @@
 use crate::app::{App, Modal, Msg, SKind, State};
 use crate::config;
 use crate::font::PX;
-use crate::gfx::{BoxStyle, Img, R};
+use crate::gfx::{Img, R};
 use crate::ui::{Act, Cur, Tone, Ui};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 use std::collections::HashMap;
@@ -16,12 +16,15 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex};
 
-pub const SIZE: (i32, i32) = (820, 660);
-const COLS: usize = 3;
-const ROWS: usize = 3;
+/// размер для `shot walls` (на деле колода — во весь экран)
+pub const SIZE: (i32, i32) = (1280, 720);
+const COLS: usize = 1;
+/// карт по бокам от передней; рука — 2·HAND+1
+const HAND: usize = 4;
+const ROWS: usize = 2 * HAND + 1;
 /// клетка 16:9 и зазор между клетками
-const TW: i32 = 248;
-const TH: i32 = 140;
+const TW: i32 = 426;
+const TH: i32 = 242;
 const GAP: i32 = 14;
 /// под картинкой карточки: полоса палитры и имя файла
 const LABEL: i32 = 28;
@@ -31,7 +34,7 @@ const GY: i32 = 72;
 /// больше картинок из одной папки не показываем
 const MAX: usize = 500;
 /// строк про запас сверху и снизу видимых
-const SPARE: usize = 2;
+const SPARE: usize = 4;
 
 /// очередь нити миниатюр: первая видимая строка, что уже сделано, пора ли выйти
 struct Q {
@@ -73,10 +76,12 @@ pub struct Walls {
     pub thumbs: HashMap<usize, Option<Rc<Img>>>,
     /// акцент, который дала бы картинка (DH1): считается по миниатюре, пока выбор открыт; None — серая, акцент не сменится
     pub accents: HashMap<usize, Option<u32>>,
-    /// карточка под указателем и с каких пор (рисование пишет, тик через полсекунды показывает её на столе)
-    pub hover: std::cell::Cell<Option<(usize, std::time::Instant)>>,
     /// какая карточка сейчас показана на столе
     pub previewing: Option<usize>,
+    /// пробел: колода отходит в сторону, видны только обои (ещё пробел или Esc — назад)
+    pub peek: bool,
+    /// выбранная карта растёт в обои: какая и с каких пор (потом — walls_pick)
+    pub choosing: Option<(usize, std::time::Instant)>,
     /// клетка под клавиатурой
     pub cur: usize,
     /// первая видимая строка
@@ -117,11 +122,16 @@ fn file_name(p: &Path) -> String {
 
 /// картинки папки, которые шелл декодирует сам (без скрытых), по имени «естественно»; сколько
 /// отброшено сверх MAX
-fn list(dir: &Path) -> (Vec<PathBuf>, usize) {
+fn list(dir: &Path, sort: &str) -> (Vec<PathBuf>, usize) {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
         .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| !file_name(p).starts_with('.') && crate::wall::decodable(p) && p.is_file()).collect())
         .unwrap_or_default();
     v.sort_by(|a, b| nemo_px::paths::natural(&file_name(a), &file_name(b)));
+    if sort == "new" {
+        // новые первыми: время изменения файла
+        let t = |p: &PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        v.sort_by(|a, b| t(b).cmp(&t(a)));
+    }
     let more = v.len().saturating_sub(MAX);
     v.truncate(MAX);
     (v, more)
@@ -192,145 +202,200 @@ fn tile_rect(i: usize, top: usize) -> Option<R> {
     Some(R::new(GX + c * (TW + GAP), GY + r * (TH + LABEL + GAP), TW, TH))
 }
 
+/// сколько растёт выбранная карта в обои
+pub const GROW: std::time::Duration = std::time::Duration::from_millis(380);
+
+/// тема, которую дала бы картинка (её акцент), или нынешняя, если акцента нет
+fn card_theme(st: &State, acc: Option<u32>) -> nemo_px::theme::Theme {
+    match acc {
+        Some(a) => nemo_px::theme::Theme::new(a, st.set.tint, st.set.glass, st.set.lift, st.set.inner, st.set.light),
+        None => st.t.clone(),
+    }
+}
+
+/// карта руки на смещении d от передней: прямоугольник карты (картинка — внутри с полями) и масштаб
+fn card_rect(d: i32, w: i32, h: i32) -> (R, f32) {
+    // рука по высоте экрана: на 1080 строк — как задумано, на 720 — меньше, на 4K — не больше 1.3
+    let g = (h as f32 / 1080.0).clamp(0.75, 1.3);
+    let s = (1.0 - 0.13 * d.unsigned_abs() as f32) * g;
+    // картинка масштабируется, место под текст — нет (буквы пиксельного шрифта одного размера)
+    let (cw, ch) = (((TW + 10) as f32 * s) as i32, ((TH - 6) as f32 * s) as i32 + 76);
+    // центр: шаг к краям короче (карты заходят одна на другую, как веер в руке)
+    let mut x = (w / 2) as f32;
+    for k in 1..=d.unsigned_abs() {
+        let sk = 1.0 - 0.13 * k as f32;
+        x += d.signum() as f32 * (TW + 10) as f32 * g * (0.5 + 0.5 * sk) * 0.62 * if k == 1 { 1.0 } else { 0.92 };
+    }
+    // дуга: середина выше, края ниже
+    let lift = if d == 0 { (28.0 * g) as i32 } else { 0 };
+    let drop = (d * d) as f32 * 6.0 * g;
+    let bottom = h - (34.0 * g) as i32 - lift + drop as i32;
+    (R::new(x as i32 - cw / 2, bottom - ch, cw, ch), s)
+}
+
+/// маленькое пиксельное сердце (избранное): 7×6 клеток
+fn heart(ui: &mut Ui, x: i32, y: i32, k: i32, c: crate::gfx::C) {
+    const H: [&str; 6] = [" ## ## ", "#######", "#######", " ##### ", "  ###  ", "   #   "];
+    for (j, row) in H.iter().enumerate() {
+        for (i, ch) in row.chars().enumerate() {
+            if ch == '#' {
+                ui.cv.fill(R::new(x + i as i32 * k, y + j as i32 * k, k, k), c);
+            }
+        }
+    }
+}
+
+/// колода (DH1, по мотивам swatch deck из оболочки dhrruvsharma, нарисовано по-своему): во весь экран; сверху — шапка и лента
+/// цветов всей папки, внизу — рука карт веером; передняя карта — на самом столе (примерка), каждая карта — в цветах,
+/// которые её картинка дала бы рабочему столу
 pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let wl = &st.walls;
-    let loading = wl.tiles.is_empty();
-    let fr = R::new(0, 0, w - 6, h - 6);
-    ui.frame(fr, false);
-    ui.header(R::new(1, 1, fr.w - 2, 30), "image", "обои", "");
-    ui.ghost(R::new(fr.right() - 28, 5, 24, 22), "close", Act::WallsBack);
-    // кому: столу, экрану входа или обоим — выбор ниже ляжет туда
-    let chips = [("стол", "target_desktop", Target::Desktop), ("логин", "target_login", Target::Login), ("оба", "target_both", Target::Both)];
-    // ширина — по надписи: переводы разной длины (escritorio, connexion, les deux)
-    let ws: Vec<i32> = chips.iter().map(|c| { let l = (ui.tr)(c.0).to_string(); ui.w(PX, &l) + 22 }).collect();
-    let mut tx = fr.right() - 28 - ws.iter().sum::<i32>() - 4 * 3 - 6;
-    let lab = (ui.tr)("применять к:").to_string();
-    let lw = ui.w(PX, &lab);
-    ui.text_in(PX, R::new(tx - lw - 8, 6, lw + 4, 20), &lab, t.text_faint);
-    for ((label, act, me), w) in chips.into_iter().zip(ws) {
-        ui.button(R::new(tx, 5, w, 22), label, "", Tone::Plain, wl.target == me, true, Act::SWall(act));
-        tx += w + 4;
-    }
-    // папка — как есть (путь не переводится), кнопки справа
-    let (b1, b2) = (126, 156);
-    let bx = fr.right() - GX - b1 - b2 - 8;
-    ui.cv.icon("folder", GX, 44, 2, t.text_faint);
-    ui.cv.text_in(ui.f, PX, R::new(GX + 22, 38, bx - GX - 30, 26), &nemo_px::paths::pretty(&wl.dir), t.text_dim);
-    // выбор папки и файла — окно nemo-files: без него кнопок нет (папка обоев — в настройках)
-    if st.walls.pick {
-        ui.button(R::new(bx, 39, b1, 24), "папка…", "folder", Tone::Plain, false, true, Act::WallsDir);
-        ui.button(R::new(bx + b1 + 8, 39, b2, 24), "другой файл…", "image", Tone::Plain, false, true, Act::WallsFile);
-    }
-    // сетка: под клетками — зона для колеса
-    let grid = R::new(GX, GY, COLS as i32 * (TW + GAP) - GAP, ROWS as i32 * (TH + LABEL + GAP) - GAP);
-    ui.zone(grid, Act::WallsScroll, Cur::Default);
+    let n = wl.tiles.len();
     let own = crate::wall::own(&st.set);
-    let skwd = st.skwd_drives();
-    let mut hovered = None;
-    for i in window(wl.top, wl.tiles.len(), 0) {
-        let Some(r) = tile_rect(i, wl.top) else { continue };
-        let on = if wl.target == Target::Login {
-            if i == 0 { st.set.greet_wall == "pixel" } else { st.set.greet_wall == "image" && crate::login::own_file(&st.set).as_deref() == Some(wl.tiles[i].as_path()) }
-        } else {
-            !skwd && if i == 0 { own.is_none() } else { own.as_deref() == Some(wl.tiles[i].as_path()) }
-        };
-        let card = R::new(r.x, r.y, r.w, r.h + LABEL);
-        let hov = ui.hover(card);
-        if hov {
-            hovered = Some(i);
-            // примерка по наведению: запомнить, с каких пор (тик покажет её на столе через полсекунды)
-            if wl.hover.get().map(|h| h.0) != Some(i) {
-                wl.hover.set(Some((i, std::time::Instant::now())));
-            }
+    let is_on = |i: usize| if i == 0 { own.is_none() } else { own.as_deref() == Some(wl.tiles[i].as_path()) };
+    let fav = |i: usize| i > 0 && st.set.wall_favs.iter().any(|f| Path::new(f) == wl.tiles[i].as_path());
+    // ── выбранная карта растёт в обои ──
+    if let Some((i, at)) = wl.choosing {
+        let k = (at.elapsed().as_secs_f32() / GROW.as_secs_f32()).clamp(0.0, 1.0);
+        let k = 1.0 - (1.0 - k) * (1.0 - k);
+        let (from, _) = card_rect(0, w, h);
+        let lerp = |a: i32, b: i32| a + ((b - a) as f32 * k) as i32;
+        let r = R::new(lerp(from.x, 0), lerp(from.y, 0), lerp(from.w, w), lerp(from.h, h));
+        if let Some(Some(img)) = wl.thumbs.get(&i) {
+            ui.cv.image_scaled(img, r, 1.0);
         }
-        ui.cv.pxbox(r, &BoxStyle::new(t.code_bg, if on { t.red } else if hov { t.text_dim } else { t.border }).shadow(if hov { 2 } else { 0 }));
-        let inner = r.inset(3);
-        match wl.thumbs.get(&i) {
-            Some(Some(img)) => ui.cv.image(img, inner.x, inner.y, 1.0),
-            // не вышло (битая или огромная): значок, щёлкнуть всё равно можно
-            Some(None) => ui.cv.icon_in("image", inner, 2, t.text_faint),
-            None => ui.cv.icon_in("image", inner, 2, t.border),
-        }
-        if i == 0 {
-            // пиксельные: подпись на полосе внизу
-            let band = R::new(inner.x, inner.bottom() - 18, inner.w, 18);
-            ui.cv.fill(band, t.bg.alpha(0.78));
-            ui.text_in(PX, R::new(band.x + 6, band.y, band.w - 8, band.h), "из палитры", t.text);
-        }
-        if on {
-            ui.cv.fill(R::new(inner.right() - 17, inner.y + 2, 15, 15), t.red);
-            ui.cv.icon("check", inner.right() - 13, inner.y + 6, 1, t.on_accent);
-        }
-        if wl.cur == i {
-            ui.cv.outline(R::new(r.x - 3, r.y - 3, r.w + 6, r.h + 6), t.ember, 1);
-        }
-        // под картинкой: тона, которые она даст рабочему столу (тот же Theme::new, что строит тему), и имя файла
-        let ly = r.bottom() + 5;
-        if i > 0 {
-            if let Some(Some(acc)) = wl.accents.get(&i) {
-                let th = nemo_px::theme::Theme::new(*acc, st.set.tint, st.set.glass, st.set.lift, st.set.inner, st.set.light);
-                let cw = 14;
-                for (k, c) in [th.bg, th.surface, th.red, th.ember, th.text].into_iter().enumerate() {
-                    ui.cv.fill(R::new(r.x + k as i32 * (cw + 2), ly, cw, 8), c);
-                    ui.cv.outline(R::new(r.x + k as i32 * (cw + 2), ly, cw, 8), t.border, 1);
-                }
-            } else if wl.accents.contains_key(&i) {
-                ui.cv.text_in(ui.f, PX, R::new(r.x, ly - 5, 90, 18), crate::i18n::tr("без цвета"), t.text_faint);
-            }
-        }
-        let name = if i == 0 { crate::i18n::tr("пиксельные из палитры").to_string() } else { wl.tiles.get(i).map(|p| file_name(p)).unwrap_or_default() };
-        let nx = if i > 0 { r.x + 86 } else { r.x };
-        let name = ui.f.elide(PX, &name, r.right() - nx);
-        ui.cv.text_in(ui.f, PX, R::new(nx, ly - 5, r.right() - nx, 18), &name, if on { t.text } else { t.text_dim });
-        if wl.previewing == Some(i) && !on {
-            ui.cv.text_in(ui.f, PX, R::new(r.x + 8, r.y + 6, r.w - 16, 18), crate::i18n::tr("на столе"), t.text_hi);
-        }
-        ui.zone(card, Act::WallPick(i), Cur::Pointer);
-    }
-    if hovered.is_none() {
-        wl.hover.set(None);
-    }
-    if loading {
-        ui.text_center(PX, R::new(grid.x, GY + TH + GAP, grid.w, 24), "читаю папку…", t.text_faint);
-    } else if wl.tiles.len() == 1 {
-        nemo_px::states::empty_state(ui, R::new(grid.x, GY + TH + GAP - 20, grid.w, 150), "image", "в папке нет картинок (png, jpg, webp)", "выбери другую папку", None);
-    }
-    // полоса прокрутки, если строк больше, чем видно
-    let rows = wl.tiles.len().div_ceil(COLS);
-    if rows > ROWS {
-        let tr = R::new(grid.right() + 9, GY, 4, grid.h);
-        ui.cv.fill(tr, t.border.fade(0.5));
-        let th = (tr.h * ROWS as i32 / rows as i32).max(12);
-        let ty = tr.y + (tr.h - th) * wl.top as i32 / (rows - ROWS) as i32;
-        ui.cv.fill(R::new(tr.x, ty, 4, th), t.red);
-    }
-    // низ: имя картинки под курсором (или под клавиатурой), подсказка
-    let fy = fr.bottom() - 34;
-    ui.cv.fill(R::new(1, fy - 8, fr.w - 2, 1), t.border);
-    let name = match hovered.unwrap_or(wl.cur) {
-        _ if loading => String::new(),
-        0 => crate::i18n::tr("пиксельные из палитры").to_string(),
-        i => wl.tiles.get(i).map(|p| file_name(p)).unwrap_or_default(),
-    };
-    ui.cv.text_in(ui.f, PX, R::new(GX, fy, fr.w / 2, 24), &name, t.text);
-    // фото лягут клетками (ползунок «пиксельные клетки»; его легко сдвинуть колесом): сказать здесь,
-    // где картинку выбирают, и вернуть «как есть» одним нажатием
-    let c = crate::wall::cell(st.set.wall_pixel);
-    if !skwd && c > 1 && wl.more == 0 {
-        let label = crate::tf!("фото — клетками {} px · как есть", "photos in {} px cells · as is", "fotos em células de {} px · como está", c);
-        let bw = ui.f.width(PX, &label) + 44;
-        ui.button(R::new(fr.right() - GX - bw, fy - 2, bw, 26), &label, "image", Tone::Ghost, false, true, Act::SWall("cells_off"));
+        ui.anim = true;
         return;
     }
-    let hint = if skwd {
-        crate::i18n::tr("обои ведёт skwd-wall: выбор здесь выключит его").to_string()
-    } else if wl.more > 0 {
-        crate::tf!("показаны первые {}, ещё {}", "the first {} shown, {} more", "primeiros {} exibidos, mais {}", MAX, wl.more)
-    } else {
-        crate::i18n::tr("стрелки, Enter — поставить, Esc — назад").to_string()
-    };
-    ui.cv.text_right(ui.f, PX, R::new(fr.w / 2, fy, fr.w / 2 - GX, 24), &hint, if skwd { t.warn } else { t.text_faint });
+    // ── шапка ──
+    let hb = R::new(0, 0, w, 52);
+    // подложка шапки — и под лентой с подсказкой: на светлых обоях подсказка иначе не читается
+    ui.cv.fill(R::new(0, 0, w, if st.walls.peek { 82 } else { 98 }), t.bg.alpha(0.88));
+    ui.cv.fill(R::new(0, hb.bottom(), w, 1), t.border);
+    ui.cv.icon("image", 20, 18, 2, t.red);
+    let title = (ui.tr)("обои").to_string();
+    let tw = ui.f.width(crate::font::px(16), &title);
+    ui.cv.text_in(ui.f, crate::font::px(16), R::new(46, 8, tw + 4, 34), &title, t.text_hi);
+    let count = if n == 0 { String::new() } else if wl.more > 0 { format!("{} / {} +{}", wl.cur + 1, n, wl.more) } else { format!("{} / {}", wl.cur + 1, n) };
+    let cw = ui.f.width(PX, &count);
+    ui.cv.text_in(ui.f, PX, R::new(46 + tw + 14, 15, cw + 4, 22), &count, t.text_dim);
+    // кому: столу, экрану входа или обоим
+    let chips = [("стол", "target_desktop", Target::Desktop), ("логин", "target_login", Target::Login), ("оба", "target_both", Target::Both)];
+    let mut x = (46 + tw + 14 + cw + 24).max(250);
+    for (label, act, me) in chips {
+        let bw = ui.w(PX, label) + 24;
+        ui.button(R::new(x, 13, bw, 26), label, "", Tone::Plain, wl.target == me, true, Act::SWall(act));
+        x += bw + 4;
+    }
+    x += 12;
+    let sort = if st.set.wall_sort == "new" { "новые первыми" } else { "по имени" };
+    let sw = ui.w(PX, sort) + 44;
+    ui.button(R::new(x, 13, sw, 26), sort, "menu", Tone::Ghost, false, true, Act::SWall("sort"));
+    x += sw + 8;
+    let aw = ui.w(PX, "цвета по обоям") + 44;
+    ui.button(R::new(x, 13, aw, 26), "цвета по обоям", "drop", Tone::Ghost, st.set.wall_accent, true, Act::SWall("accent"));
+    // справа: папка, файл, закрыть
+    ui.ghost(R::new(w - 34, 14, 24, 22), "close", Act::WallsBack);
+    if wl.pick {
+        ui.button(R::new(w - 44 - 140, 13, 136, 26), "другой файл…", "image", Tone::Plain, false, true, Act::WallsFile);
+        ui.button(R::new(w - 44 - 140 - 112, 13, 106, 26), "папка…", "folder", Tone::Plain, false, true, Act::WallsDir);
+    }
+    if wl.peek {
+        ui.text_in(PX, R::new(20, hb.bottom() + 8, w - 40, 20), "пробел — снова колода", t.text);
+        return;
+    }
+    // ── лента цветов: вся папка одной полосой, скобка — рука, метки — избранное ──
+    let rb = R::new(20, hb.bottom() + 10, w - 40, 10);
+    if n > 0 {
+        ui.cv.fill(rb, t.bg.alpha(0.7));
+        for i in 0..n {
+            let (x0, x1) = (rb.x + (rb.w as i64 * i as i64 / n as i64) as i32, rb.x + (rb.w as i64 * (i + 1) as i64 / n as i64) as i32);
+            let c = match wl.accents.get(&i) {
+                Some(Some(a)) => crate::gfx::C(0xff00_0000 | a),
+                _ => t.border,
+            };
+            ui.cv.fill(R::new(x0, rb.y, (x1 - x0).max(1), rb.h), c);
+            if fav(i) {
+                ui.cv.fill(R::new(x0, rb.y - 4, (x1 - x0).max(2), 2), t.text_hi);
+            }
+            ui.zone(R::new(x0, rb.y - 4, (x1 - x0).max(1), rb.h + 8), Act::WallFront(i), Cur::Pointer);
+        }
+        let (a, b) = (wl.cur.saturating_sub(HAND), (wl.cur + HAND + 1).min(n));
+        let (x0, x1) = (rb.x + (rb.w as i64 * a as i64 / n as i64) as i32, rb.x + (rb.w as i64 * b as i64 / n as i64) as i32);
+        ui.cv.outline(R::new(x0 - 2, rb.y - 2, (x1 - x0) + 4, rb.h + 4), t.text_hi, 1);
+    }
+    let hint = "← → листать · Enter — поставить · F — избранное · пробел — взглянуть · Esc — закрыть";
+    ui.text_in(PX, R::new(20, rb.bottom() + 6, w - 40, 20), hint, t.text_faint);
+    if n == 0 {
+        nemo_px::states::empty_state(ui, R::new(w / 2 - 220, h / 2 - 60, 440, 150), "image", "читаю папку…", "", None);
+        return;
+    }
+    if n == 1 {
+        nemo_px::states::empty_state(ui, R::new(w / 2 - 220, h / 2 - 60, 440, 150), "image", "в папке нет картинок (png, jpg, webp)", "выбери другую папку", None);
+    }
+    // ── рука: от краёв к середине, передняя — последней (сверху) ──
+    // под рукой — лёгкая тень, чтобы карты читались на любых обоях
+    let vh = (300.0 * (h as f32 / 1080.0).clamp(0.55, 1.3)) as i32;
+    for k in 0..6 {
+        ui.cv.fill(R::new(0, h - vh + k * vh / 6, w, vh / 6 + 1), t.bg.alpha(0.06 * (k + 1) as f32));
+    }
+    let mut order: Vec<i32> = (1..=HAND as i32).rev().flat_map(|d| [-d, d]).collect();
+    order.push(0);
+    for d in order {
+        let i = wl.cur as i64 + d as i64;
+        if i < 0 || i >= n as i64 {
+            continue;
+        }
+        let i = i as usize;
+        let (r, s) = card_rect(d, w, h);
+        let acc = wl.accents.get(&i).copied().flatten();
+        let th = card_theme(st, acc);
+        let front = d == 0;
+        // тело карты — «поверхность» той темы; передняя — в рамке её акцента
+        ui.cv.fill(r, th.surface);
+        ui.cv.outline(r, if front { th.red } else { th.border }, if front { 2 } else { 1 });
+        let pad = (8.0 * s) as i32;
+        let pic = R::new(r.x + pad, r.y + pad, r.w - 2 * pad, ((TH - 6) as f32 * s) as i32);
+        match wl.thumbs.get(&i) {
+            Some(Some(img)) => ui.cv.image_scaled(img, pic, 1.0),
+            Some(None) => ui.cv.icon_in("image", pic, 2, th.text_faint),
+            None => ui.cv.fill(pic, th.bg),
+        }
+        if is_on(i) {
+            ui.cv.fill(R::new(pic.right() - 18, pic.y + 2, 16, 16), th.red);
+            ui.cv.icon("check", pic.right() - 14, pic.y + 6, 1, th.on_accent);
+        }
+        if fav(i) {
+            heart(ui, pic.x + 6, pic.y + 6, 2, th.red);
+        }
+        // имя и полоса тонов; у передней — ещё и коды цветов
+        let ly = pic.bottom() + (6.0 * s) as i32;
+        let name = if i == 0 { crate::i18n::tr("пиксельные из палитры").to_string() } else { file_name(&wl.tiles[i]) };
+        // имя — только у передней: боковые карты наполовину закрыты соседями, подписи там налезали бы одна на другую
+        if front {
+            let name = ui.f.elide(PX, &name, pic.w);
+            ui.cv.text_in(ui.f, PX, R::new(pic.x, ly, pic.w, 18), &name, th.text_hi);
+        }
+        let tones = [th.bg, th.surface, th.red, th.ember, th.text];
+        let cw = pic.w / 5;
+        for (k, c) in tones.iter().enumerate() {
+            let cr = R::new(pic.x + k as i32 * cw, ly + 22, cw - 2, 12);
+            ui.cv.fill(cr, *c);
+            ui.cv.outline(cr, th.border, 1);
+            // коды цветов — у передней карты и только если влезают целиком
+            let hex = format!("{:06x}", c.0 & 0xffffff);
+            if front && ui.f.width(PX, &hex) <= cw {
+                ui.cv.text_in(ui.f, PX, R::new(cr.x, cr.bottom() + 2, cw, 16), &hex, th.text_dim);
+            }
+        }
+        if !front {
+            ui.zone(r, Act::WallFront(i), Cur::Pointer);
+        } else {
+            ui.zone(r, Act::WallPick(i), Cur::Pointer);
+        }
+    }
+    let _ = (Tone::Danger, GX, GY, GAP, LABEL, MAX);
 }
 
 impl App {
@@ -345,7 +410,7 @@ impl App {
 
     /// открыть (уже открытый — заново, на новой папке): папку читает нить, клетки придут в
     /// walls_listed. Wayland-нить диск не ждёт: в ~/Pictures бывают тысячи фото, папка — сетевой
-    fn walls_start(&mut self, back: bool) {
+    pub(crate) fn walls_start(&mut self, back: bool) {
         if self.st.modal != Some(Modal::Walls) {
             self.toggle_modal(Modal::Walls, false);
             if self.st.modal != Some(Modal::Walls) {
@@ -354,10 +419,10 @@ impl App {
         }
         let gen = self.st.walls.gen + 1;
         self.st.walls = Walls { gen, back, target: self.st.walls.target, pick: crate::proc::have("nemo-files"), ..Default::default() };
-        let (wd, cur, tx) = (self.st.set.wall_dir.clone(), crate::wall::own(&self.st.set), self.tx.clone());
+        let (wd, cur, tx, sort) = (self.st.set.wall_dir.clone(), crate::wall::own(&self.st.set), self.tx.clone(), self.st.set.wall_sort.clone());
         let _ = std::thread::Builder::new().name("walls-list".into()).spawn(move || {
             let d = dir(&wd, cur.as_deref());
-            let (files, more) = list(&d);
+            let (files, more) = list(&d, &sort);
             let _ = tx.send(Msg::WallsListed(gen, d, files, more));
             // кеш миниатюр общий с nemo-files: убрать старое (раз в сутки), уже после списка
             crate::icons::thumbs_tidy();
@@ -426,13 +491,8 @@ impl App {
 
     /// прокрутить так, чтобы клетка i была видна
     fn walls_show(&mut self, i: usize) {
-        let wl = &mut self.st.walls;
-        let row = i / COLS;
-        if row < wl.top {
-            wl.top = row;
-        } else if row >= wl.top + ROWS {
-            wl.top = row + 1 - ROWS;
-        }
+        // миниатюры — у руки: передняя и по HAND с каждой стороны (и запасные)
+        self.st.walls.top = i.saturating_sub(HAND);
         self.walls_sync();
     }
 
@@ -457,13 +517,54 @@ impl App {
     }
 
     pub fn walls_scroll(&mut self, d: i32) {
-        let wl = &mut self.st.walls;
-        let max = wl.tiles.len().div_ceil(COLS).saturating_sub(ROWS);
-        let top = (wl.top as i32 + d).clamp(0, max as i32) as usize;
-        if top != wl.top {
-            wl.top = top;
-            self.walls_sync();
+        let n = self.st.walls.tiles.len();
+        if n == 0 {
+            return;
         }
+        let to = (self.st.walls.cur as i64 + d as i64).clamp(0, n as i64 - 1) as usize;
+        self.walls_front(to);
+    }
+
+    /// карта i — вперёд: показать её на столе и подтянуть миниатюры
+    pub fn walls_front(&mut self, i: usize) {
+        if i >= self.st.walls.tiles.len() {
+            return;
+        }
+        self.st.walls.cur = i;
+        self.st.walls.peek = false;
+        self.walls_show(i);
+        self.walls_preview(i);
+        self.dirty(&SKind::Modal);
+    }
+
+    /// выбрать: передняя карта растёт в обои (если анимации есть), потом обои ставятся
+    pub fn walls_choose(&mut self, i: usize) {
+        if i != self.st.walls.cur {
+            return self.walls_front(i);
+        }
+        if !self.st.set.anim() || self.st.walls.target == Target::Login {
+            return self.walls_pick(i);
+        }
+        self.st.walls.choosing = Some((i, std::time::Instant::now()));
+        self.dirty(&SKind::Modal);
+    }
+
+    /// F: избранное — сердце на карте, метка на ленте
+    pub fn walls_fav(&mut self) {
+        let wl = &self.st.walls;
+        let i = wl.cur;
+        if i == 0 || i >= wl.tiles.len() {
+            return;
+        }
+        let p = wl.tiles[i].to_string_lossy().to_string();
+        let favs = &mut self.st.set.wall_favs;
+        if let Some(k) = favs.iter().position(|f| *f == p) {
+            favs.remove(k);
+        } else {
+            favs.push(p);
+        }
+        self.settings_changed();
+        self.dirty(&SKind::Modal);
     }
 
     /// поставить обои отсюда (пусто — пиксельные): выбор здесь главнее skwd-wall
@@ -513,9 +614,10 @@ impl App {
         if self.st.modal != Some(Modal::Walls) {
             return;
         }
-        if let Some((i, since)) = self.st.walls.hover.get() {
-            if since.elapsed() >= std::time::Duration::from_millis(500) {
-                self.walls_preview(i);
+        if let Some((i, at)) = self.st.walls.choosing {
+            if at.elapsed() >= GROW {
+                self.st.walls.choosing = None;
+                self.walls_pick(i);
             }
         }
     }
@@ -598,29 +700,73 @@ impl App {
     pub fn walls_key(&mut self, e: &KeyEvent) {
         let n = self.st.walls.tiles.len();
         let cur = self.st.walls.cur;
+        if self.st.walls.choosing.is_some() {
+            return;
+        }
         let to = match e.keysym {
+            Keysym::Escape if self.st.walls.peek => {
+                self.st.walls.peek = false;
+                self.dirty(&SKind::Modal);
+                return;
+            }
             Keysym::Escape => return self.walls_back(),
-            Keysym::Return | Keysym::KP_Enter | Keysym::space => return self.walls_pick(cur),
-            Keysym::Right | Keysym::Tab => cur + 1,
-            Keysym::Left | Keysym::ISO_Left_Tab => cur.saturating_sub(1),
-            Keysym::Down => cur + COLS,
-            Keysym::Up => cur.saturating_sub(COLS),
-            Keysym::Page_Down => cur + COLS * ROWS,
-            Keysym::Page_Up => cur.saturating_sub(COLS * ROWS),
+            Keysym::Return | Keysym::KP_Enter => return self.walls_choose(cur),
+            Keysym::space => {
+                self.st.walls.peek = !self.st.walls.peek;
+                self.dirty(&SKind::Modal);
+                return;
+            }
+            Keysym::Right | Keysym::Down | Keysym::Tab => cur + 1,
+            Keysym::Left | Keysym::Up | Keysym::ISO_Left_Tab => cur.saturating_sub(1),
+            Keysym::Page_Down => cur + ROWS,
+            Keysym::Page_Up => cur.saturating_sub(ROWS),
             Keysym::Home => 0,
-            Keysym::End => n,
-            _ => return,
+            Keysym::End => n.saturating_sub(1),
+            _ => match crate::keys::latin_letter(e) {
+                Some('F') => return self.walls_fav(),
+                Some('S') => return self.walls_sort(),
+                Some('R') if n > 1 => (nemo_px::time::unix_now() as usize).wrapping_mul(2654435761) % n,
+                _ => return,
+            },
         };
-        self.st.walls.cur = to.min(n.saturating_sub(1));
-        let c = self.st.walls.cur;
-        self.walls_show(c);
-        // клавиатура: карточка под выбором сразу видна на столе
-        self.walls_preview(c);
+        self.walls_front(to.min(n.saturating_sub(1)));
+    }
+
+    /// S или кнопка: по имени ↔ новые первыми (колода перечитывается в новом порядке)
+    pub fn walls_sort(&mut self) {
+        self.st.set.wall_sort = if self.st.set.wall_sort == "new" { String::new() } else { "new".into() };
+        self.settings_changed();
+        let back = self.st.walls.back;
+        self.walls_start(back);
     }
 }
 
 /// для `shot walls`: папка-образец с картинками в тонах палитры, без нити и диска
 pub fn mock(st: &mut State) {
+    // показ на своих обоях (offscreen, не снимок экрана): NEMO_SHOT_WALLDIR — папка с картинками
+    if let Some(d) = std::env::var_os("NEMO_SHOT_WALLDIR") {
+        let d = PathBuf::from(d);
+        let (files, _) = list(&d, "");
+        let tiles: Arc<[PathBuf]> = std::iter::once(PathBuf::from("/shot/wallpaper.png")).chain(files).collect();
+        let cur = 4.min(tiles.len().saturating_sub(1));
+        let mut thumbs = HashMap::new();
+        let mut accents = HashMap::new();
+        for i in 1..tiles.len().min(cur + HAND + 1) {
+            let img = make(&tiles[i]);
+            if let Some(im) = &img {
+                accents.insert(i, crate::wall::accent_of_thumb(im, &st.set.wall_scheme));
+            }
+            thumbs.insert(i, img.map(Rc::new));
+        }
+        // за колодой — передняя карта во весь экран, как её показывает слой обоев (примерка)
+        if let Ok(full) = image::open(&tiles[cur]) {
+            let f = full.thumbnail(1920, 1920).to_rgba8();
+            let px = f.pixels().map(|p| 0xff00_0000 | (p.0[0] as u32) << 16 | (p.0[1] as u32) << 8 | p.0[2] as u32).collect();
+            st.wall = Some(Rc::new(Img { w: f.width() as i32, h: f.height() as i32, px }));
+        }
+        st.walls = Walls { gen: 1, dir: d, tiles, thumbs, accents, cur, top: cur.saturating_sub(HAND), back: true, pick: true, ..Default::default() };
+        return;
+    }
     // walls-accent: солнца разных цветов и акцент из обоев — на карточках видны разные полосы палитры (DH1)
     let colorful = st.set.wall_accent;
     let t = st.t;
@@ -687,7 +833,7 @@ mod tests {
         std::fs::write(d.join(".hidden.png"), b"x").unwrap();
         std::fs::write(d.join("notes.txt"), b"x").unwrap();
         std::fs::write(d.join("broken.png"), b"not a png").unwrap();
-        let (v, more) = list(&d);
+        let (v, more) = list(&d, "");
         let names: Vec<String> = v.iter().map(|p| file_name(p)).collect();
         assert_eq!(names, ["A1.png", "b2.jpg", "b10.png", "broken.png"]);
         assert_eq!(more, 0);

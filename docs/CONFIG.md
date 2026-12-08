@@ -151,7 +151,9 @@ bar and widget scripts left out, the file untouched.
 | `anims` | `{}` | each group of panels its own animation (settings → animations): keys `windows`, `popups`, `menus`, `notifs`, `widgets`, `dock`, each `{"open": "", "close": "", "speed": 1.0, "motion": true}`; `open`/`close` = a `reveal` pattern or `none`, empty = as everywhere |
 | `scanlines` | `false` | every second line of the shell's panels a little darker, like an old monitor |
 | `wallpaper` | `""` | path to your own image (PNG, JPEG, WebP); empty: the generated pixel wallpaper |
-| `wallDir` | `""` | the folder the wallpaper picker shows as a grid (settings → wallpaper → pick, `nemo open walls`; set by settings → wallpaper → folder, by a folder typed into the path field or by the picker's «folder…» button); empty: `~/Pictures/Wallpapers` (or `wallpapers`), else the folder of the current wallpaper, else `~/Pictures`. Thumbnails share nemo-files' cache `~/.cache/nemo/thumbs` |
+| `wallDir` | `""` | the folder the wallpaper deck shows as cards (settings → wallpaper → pick, `nemo open walls`; set by settings → wallpaper → folder, by a folder typed into the path field or by the picker's «folder…» button); empty: `~/Pictures/Wallpapers` (or `wallpapers`), else the folder of the current wallpaper, else `~/Pictures`. Thumbnails share nemo-files' cache `~/.cache/nemo/thumbs` |
+| `wallFavs` | `[]` | wallpapers marked as favourites in the deck (F, or the heart): a heart on the card and a mark on the colour ribbon |
+| `wallSort` | `""` | the order of the wallpaper deck: `""` by name, `"new"` newest first (S in the deck, or its button) |
 | `wallFit` | `"fill"` | `fill`: cover the screen, crop the rest; `fit`: the whole image, margins in the background colour |
 | `wallPixel` | `1` | pixel cells of your image: 1 as is, 2…8 → cells of 2, 3, 4, 6, 8, 12, 16 px |
 | `wallTone` | `""` | colouring of your image: `""` as is, `tint` the accent's shades, `palette` palette tones with Bayer dithering |

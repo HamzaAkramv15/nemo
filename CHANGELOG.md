@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **The wallpaper deck:** the picker is now a full-screen deck of cards fanned along the bottom; the whole desktop shows the card in front, each card wears the colours its picture would give the desktop (with hex codes on the front one), a colour ribbon of the whole folder jumps anywhere, F marks favourites, S sorts by name or newest, R picks at random, Space peeks, Enter (or a click on the front card) grows it into the wallpaper. Idea from dhrruvsharma's shell, drawn in Nemo's pixel style.
 - **Wallpaper fixes:** the change of wallpaper froze on its first frame (the wallpaper layer let go of its buffer and stopped drawing); it now dissolves to the end — a nested test checks it frame by frame. The picker tries a card on the real desktop (keys, or the pointer resting half a second on it); closing puts your own back.
 - **Wallpapers change with a pixel dissolve:** the old picture melts away in cells (a Bayer pattern, 0.7 s) instead of jumping; nothing moves with «less motion», lite mode or the power saver. An idea from dhrruvsharma's shell, rebuilt in Nemo's pixel style.
 - **Updates are checked by themselves, quietly:** with «check by itself» on, system packages and apps are checked on the same schedule as Nemo (at least six hours apart; nothing is installed), and one card a day at most says how many updates are ready — only when the list grew or holds a security fix, never while the page is open.

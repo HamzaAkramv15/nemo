@@ -123,6 +123,7 @@ const TARGETS: &[&str] = &[
     "walls",
     "wall-transition",
     "walls-accent",
+    "walls-1080",
     "menu:widget",
     "widget:clock",
     "widget:graph",
@@ -834,13 +835,17 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.set.wall_kanji = false;
             (w, h)
         }
-        "walls" | "walls-accent" => {
+        "walls" | "walls-accent" | "walls-1080" => {
             st.modal = Some(Modal::Walls);
-            if kind == "walls-accent" {
+            if kind == "walls-accent" || kind == "walls-1080" {
                 st.set.wall_accent = true;
             }
             crate::walls::mock(st);
-            crate::walls::SIZE
+            if kind == "walls-1080" {
+                (1920, 1080)
+            } else {
+                crate::walls::SIZE
+            }
         }
         "popup" => {
             // история по программам: у Mail три уведомления (группа раскрыта), у Chat два (свёрнута), у Steam одно
@@ -1191,7 +1196,13 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "launcher" | "clipboard" => crate::launcher::draw(&mut ui, st, w, h),
             "reply" => crate::reply::draw(&mut ui, st, w, h),
             "power" | "power-armed" => crate::power::draw(&mut ui, st, w, h),
-            "walls" | "walls-accent" => crate::walls::draw(&mut ui, st, w, h),
+            "walls" | "walls-accent" | "walls-1080" => {
+                // показ на своих обоях: сначала слой обоев (передняя карта), потом колода поверх
+                if std::env::var_os("NEMO_SHOT_WALLDIR").is_some() {
+                    crate::wall::draw(&mut ui, st, w, h);
+                }
+                crate::walls::draw(&mut ui, st, w, h)
+            }
             "wall-transition" => crate::wall::draw(&mut ui, st, w, h),
             "cheat" => crate::cheat::draw(&mut ui, st, w, h),
             "gallery-window" => crate::gallery::window(&mut ui, st, w, h),

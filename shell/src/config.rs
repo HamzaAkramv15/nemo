@@ -208,6 +208,12 @@ pub struct Settings {
     pub wallpaper: String,
     /// папка выбора обоев (walls.rs); пусто — ~/Pictures/Wallpapers, папка текущих обоев или ~/Pictures
     pub wall_dir: String,
+    /// избранные обои (пути): сердечко на карточке колоды и метка на ленте цветов
+    #[serde(default)]
+    pub wall_favs: Vec<String>,
+    /// порядок колоды обоев: name — по имени, new — новые первыми
+    #[serde(default)]
+    pub wall_sort: String,
     /// пикселизация своих обоев: 1 — как есть, дальше клетки крупнее (wall::cell)
     pub wall_pixel: i32,
     pub wall_kanji: bool,
@@ -776,6 +782,8 @@ impl Default for Settings {
             icon_tint: false,
             wallpaper: crate::wall::DEFAULT_WALL.into(),
             wall_dir: String::new(),
+            wall_favs: vec![],
+            wall_sort: String::new(),
             wall_pixel: 1,
             wall_kanji: true,
             wall_fit: "fill".into(),

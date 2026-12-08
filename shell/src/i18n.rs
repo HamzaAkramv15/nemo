@@ -1493,4 +1493,9 @@ const PAIRS: &[(&str, &str)] = &[
     ("перезагрузить", "restart"),
     ("без цвета", "no colour"),
     ("на столе", "on the desktop"),
+    ("по имени", "by name"),
+    ("новые первыми", "newest first"),
+    ("цвета по обоям", "colours follow the wallpaper"),
+    ("← → листать · Enter — поставить · F — избранное · пробел — взглянуть · Esc — закрыть", "← → browse · Enter sets it · F favourite · Space peek · Esc close"),
+    ("пробел — снова колода", "Space — back to the deck"),
 ];

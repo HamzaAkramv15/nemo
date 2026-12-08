@@ -1798,4 +1798,9 @@ const PL: &[(&str, &str)] = &[
     ("restart", "uruchom ponownie"),
     ("no colour", "bez koloru"),
     ("on the desktop", "na pulpicie"),
+    ("by name", "według nazwy"),
+    ("newest first", "najnowsze najpierw"),
+    ("colours follow the wallpaper", "kolory według tapety"),
+    ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → przeglądaj · Enter ustawia · F ulubione · Spacja podgląd · Esc zamknij"),
+    ("Space — back to the deck", "Spacja — wróć do talii"),
 ];

@@ -89,7 +89,8 @@ impl App {
                 }
             }
             // ── выбор обоев ─────────────────────────────────────────────────
-            Act::WallPick(i) => self.walls_pick(i),
+            Act::WallPick(i) => self.walls_choose(i),
+            Act::WallFront(i) => self.walls_front(i),
             Act::WallsBack => self.walls_back(),
             Act::WallsDir => self.walls_ask(true),
             Act::WallsFile => self.walls_ask(false),
@@ -390,7 +391,7 @@ impl App {
         let up = d < 0;
         match a {
             Act::Popup("sound" | "media") | Act::VolSlider | Act::VolMute => audio::step_volume(if up { 1 } else { -1 }),
-            Act::WallPick(_) | Act::WallsScroll => self.walls_scroll(if up { -1 } else { 1 }),
+            Act::WallPick(_) | Act::WallFront(_) => self.walls_scroll(if up { -1 } else { 1 }),
             Act::CheatScroll => self.cheat_scroll(if up { -2 } else { 2 }),
             Act::GalleryScroll => self.gallery_scroll(if up { -60 } else { 60 }),
             // ползунки панели управления: шаг 5 %

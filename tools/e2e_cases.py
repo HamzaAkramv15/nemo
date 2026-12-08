@@ -447,6 +447,15 @@ def case_reset(e):
     e.check(c.get("widgetBorder") == 1, "the border row stays as it was")
 
 
+def pick(e, i):
+    """the deck: a side card comes to the front (and is tried on the desktop), a click on the front card sets it"""
+    if f"WallPick({i})" not in e.zones("modal"):
+        e.click("modal", f"WallFront({i})")
+        e.settle(0.4)
+    e.click("modal", f"WallPick({i})")
+    e.settle(0.6)
+
+
 def case_wallpapers(e):
     print("wallpapers: different pictures for the desktop and the login screen")
     from PIL import Image
@@ -457,9 +466,9 @@ def case_wallpapers(e):
     open_walls(e)
     e.settle(1.0)
     z = e.zones("modal")
-    e.check("WallPick(1)" in z and "WallPick(2)" in z, "the picker lists both pictures: " + " ".join(l.split(None, 5)[-1] for l in z.splitlines() if "Wall" in l))
+    e.check(all(("WallPick(%d)" % k) in z or ("WallFront(%d)" % k) in z for k in (1, 2)), "the deck holds both pictures: " + " ".join(l.split(None, 5)[-1] for l in z.splitlines() if "Wall" in l))
     e.click("modal", 'SWall("target_login")')
-    e.click("modal", "WallPick(2)")  # b-blue -> the login screen only
+    pick(e, 2)  # b-blue -> the login screen only
     e.settle(1.0)
     c = e.cfg()
     e.check(c.get("greetWall") == "image" and str(c.get("greetWallFile", "")).endswith("b-blue.png"), f"target login: greetWall={c.get('greetWall')} file={c.get('greetWallFile')}")
@@ -467,7 +476,7 @@ def case_wallpapers(e):
     open_walls(e)
     e.settle(1.0)
     e.click("modal", 'SWall("target_desktop")')
-    e.click("modal", "WallPick(1)")  # a-red -> the desktop only
+    pick(e, 1)  # a-red -> the desktop only
     e.settle(1.0)
     c = e.cfg()
     e.check(str(c.get("wallpaper", "")).endswith("a-red.png"), f"target desktop: wallpaper={c.get('wallpaper')}")
@@ -475,7 +484,7 @@ def case_wallpapers(e):
     open_walls(e)
     e.settle(1.0)
     e.click("modal", 'SWall("target_both")')
-    e.click("modal", "WallPick(2)")
+    pick(e, 2)
     e.settle(1.0)
     c = e.cfg()
     e.check(str(c.get("wallpaper", "")).endswith("b-blue.png") and str(c.get("greetWallFile", "")).endswith("b-blue.png"), "target both: both are blue")
@@ -493,15 +502,19 @@ def case_walltrans(e):
     open_walls(e)
     e.settle(1.0)
     e.click("modal", 'SWall("target_desktop")')
-    e.click("modal", "WallPick(1)")
+    pick(e, 1)
     e.settle(2.0)
     open_walls(e)
     e.settle(1.0)
-    e.send("t:click modal WallPick(2)", 0.0)
+    # the deck tries the next card on the desktop: the dissolve plays right away
+    e.send("t:click modal WallFront(2)", 0.0)
     shots = []
     for i in range(4):
         time.sleep(0.12)
         shots.append(e.shot(f"walltrans-{i}"))
+    e.settle(1.0)
+    # set the card that was tried on: the deck grows it and closes; only the new picture is left
+    pick(e, 2)
     e.settle(1.5)
     shots.append(e.shot("walltrans-end"))
     def mix(p):

@@ -85,7 +85,8 @@ pub enum Act {
     SWall(&'static str),
     /// выбор обоев (walls.rs): клетка, колесо над сеткой, другая папка, другой файл, назад
     WallPick(usize),
-    WallsScroll,
+    /// колода обоев: карта вперёд (примерка на столе)
+    WallFront(usize),
     CheatScroll,
     GalleryScroll,
     WallsDir,

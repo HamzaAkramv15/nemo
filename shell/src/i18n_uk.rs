@@ -1798,4 +1798,9 @@ const UK: &[(&str, &str)] = &[
     ("restart", "перезавантажити"),
     ("no colour", "без кольору"),
     ("on the desktop", "на столі"),
+    ("by name", "за назвою"),
+    ("newest first", "нові першими"),
+    ("colours follow the wallpaper", "кольори за шпалерами"),
+    ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → гортати · Enter — поставити · F — вибране · пробіл — глянути · Esc — закрити"),
+    ("Space — back to the deck", "пробіл — знову колода"),
 ];

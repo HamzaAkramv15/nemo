@@ -1798,4 +1798,9 @@ const DE: &[(&str, &str)] = &[
     ("restart", "neu starten"),
     ("no colour", "keine Farbe"),
     ("on the desktop", "auf dem Desktop"),
+    ("by name", "nach Name"),
+    ("newest first", "neueste zuerst"),
+    ("colours follow the wallpaper", "Farben folgen dem Hintergrund"),
+    ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → blättern · Enter setzt · F Favorit · Leertaste ansehen · Esc schließen"),
+    ("Space — back to the deck", "Leertaste — zurück zum Stapel"),
 ];

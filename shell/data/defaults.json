@@ -35,6 +35,8 @@
   "scanlines": false,
   "wallpaper": "~/.local/share/nemo/wallpapers/nemo-reef.png",
   "wallDir": "",
+  "wallFavs": [],
+  "wallSort": "",
   "wallFit": "fill",
   "wallPixel": 1,
   "wallTone": "",

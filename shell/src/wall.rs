@@ -722,6 +722,11 @@ impl App {
                 self.dirty(&SKind::Modal);
                 return true;
             }
+            // колода обоев: по имени ↔ новые первыми
+            "sort" => {
+                self.walls_sort();
+                return true;
+            }
             "dir_auto" => {
                 s.wall_dir.clear();
                 self.dirty(&SKind::Modal);

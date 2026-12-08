@@ -88,7 +88,12 @@ impl App {
                 }
             }
         }
-        self.mk(SKind::Dim, &out, Layer::Overlay, "nemo-dim", Anchor::all(), (0, 0), (0, 0, 0, 0), -1, KeyboardInteractivity::None);
+        // колода обоев — во весь экран и без затемнения: за ней на самом столе примеряется передняя карта
+        let deck = m == Modal::Walls;
+        if !deck {
+            self.mk(SKind::Dim, &out, Layer::Overlay, "nemo-dim", Anchor::all(), (0, 0), (0, 0, 0, 0), -1, KeyboardInteractivity::None);
+        }
+        let (anchor, size) = if deck { (Anchor::all(), (0, 0)) } else { (Anchor::empty(), (w, h + 12)) };
         self.mk(SKind::Modal, &out, Layer::Overlay, match m {
             Modal::Launcher => "nemo-launcher",
             Modal::Power => "nemo-power",
@@ -97,7 +102,7 @@ impl App {
             Modal::Walls => "nemo-walls",
             Modal::Cheat => "nemo-cheat",
             Modal::Gallery => "nemo-gallery",
-        }, Anchor::empty(), (w, h + 12), (0, 0, 0, 0), -1, KeyboardInteractivity::Exclusive);
+        }, anchor, size, (0, 0, 0, 0), -1, KeyboardInteractivity::Exclusive);
         // мастер, который закрыли не пройдя: настройки возвращают в него
         if m == Modal::Settings {
             self.welcome_unpark();
