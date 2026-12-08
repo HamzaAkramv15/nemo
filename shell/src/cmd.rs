@@ -391,6 +391,9 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
                     return 1;
                 }
             }
+            // копия настроек человека перед каждым обновлением Nemo (UPR: настройки уже терялись 2026-12-03/04);
+            // вернуть — nemo-shell config snapshots, затем config restore НОМЕР
+            crate::cfgsnap::take("before_update");
             let r = crate::update::apply(&set, force);
             let (ok, text) = match &r {
                 Ok(t) => (true, t.clone()),

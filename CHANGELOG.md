@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **A copy of your settings before every Nemo update:** `nemo update apply` takes a settings snapshot first (`nemo-shell config snapshots` lists them, `nemo-shell config restore` brings one back).
 - **A system update no longer closes your windows:** when the distribution updates niri, systemd used to restart the running compositor (every window closed, it looked like a crash). The installer now gives niri a reload that does nothing, so the running session stays and the new niri starts at the next login. The uninstaller now also removes the session watcher it left behind.
 - **Launcher:** type `help` (or `keys`) for the list of every key; `workspace 2` lists the windows on workspace 2.
 - **Text fields behave the same everywhere (KB):** every field in the shell (launcher, settings search, reply, cheat sheet, Wi-Fi password, lock) now knows Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y), Ctrl+U, Ctrl+Left/Right and Ctrl+Backspace/Delete by words, also in Russian and Arabic layouts. Password fields copy nothing and keep no undo history. The behaviour lives in nemo-px, so the apps get it with the next nemo-px tag.
