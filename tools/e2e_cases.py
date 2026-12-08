@@ -550,6 +550,67 @@ def case_deckfull(e):
     print("    picture:", p)
 
 
+def case_deckperf(e):
+    print("deck performance: memory and CPU of the shell around the wallpaper deck (40 full-HD JPEGs)")
+    from PIL import Image, ImageDraw
+    pics = os.path.join(e.HOME, "Pictures")
+    os.makedirs(pics, exist_ok=True)
+    for k in range(40):
+        im = Image.new("RGB", (1920, 1080), ((k * 37) % 255, (k * 91) % 255, (k * 53) % 255))
+        d = ImageDraw.Draw(im)
+        for j in range(0, 1080, 40):
+            d.rectangle([0, j, 1920, j + 20], fill=((k * 13 + j) % 255, (j // 4) % 255, (k * 7) % 255))
+        im.save(os.path.join(pics, f"w{k:02d}.jpg"), quality=88)
+    pid = None
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if open(f"/proc/{d}/comm").read().strip() == "nemo-shell" and e.RUN.encode() in open(f"/proc/{d}/environ", "rb").read():
+                pid = d
+        except OSError:
+            pass
+    tick = os.sysconf("SC_CLK_TCK")
+    def cpu():
+        f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+        return (int(f[11]) + int(f[12])) / tick
+    def pss():
+        for l in open(f"/proc/{pid}/smaps_rollup"):
+            if l.startswith("Pss:"):
+                return int(l.split()[1]) / 1024
+    def wake():
+        return sum(int(l.split()[1]) for t in os.listdir(f"/proc/{pid}/task") for l in open(f"/proc/{pid}/task/{t}/status") if l.startswith(("voluntary_ctxt", "nonvoluntary_ctxt")))
+    e.send("t:close", 1.0)
+    time.sleep(3)
+    c0, m0, w0 = cpu(), pss(), wake()
+    time.sleep(10)
+    c1, w1 = cpu(), wake()
+    print(f"    idle desktop, 10 s: CPU {c1 - c0:.2f} s, wakeups {(w1 - w0) / 10:.1f}/s, memory {m0:.1f} MB")
+    open_walls(e)
+    time.sleep(3)
+    c2, m2 = cpu(), pss()
+    print(f"    deck opened (list + first thumbnails), 3 s: CPU {c2 - c1:.2f} s, memory {m2:.1f} MB (+{m2 - m0:.1f})")
+    peak = m2
+    cb = cpu()
+    for k in range(1, 21):
+        e.send(f"t:click modal WallFront({min(k + 1, 40)})", 0.0)
+        time.sleep(0.4)
+        peak = max(peak, pss())
+    time.sleep(2)
+    c3, m3 = cpu(), pss()
+    print(f"    browsing 20 cards (each: decode a 1920x1080 JPEG for the desktop + thumbnails + redraw): CPU {c3 - cb:.2f} s, {(c3 - cb) / 20 * 1000:.0f} ms per card; memory {m3:.1f} MB, peak {peak:.1f} MB")
+    w3 = wake()
+    time.sleep(10)
+    c4, w4 = cpu(), wake()
+    print(f"    deck open and still, 10 s: CPU {c4 - c3:.2f} s, wakeups {(w4 - w3) / 10:.1f}/s")
+    e.send("t:close", 0.5)
+    time.sleep(4)
+    m5 = pss()
+    print(f"    after closing (revert to own wallpaper, thumbnails freed), 4 s: memory {m5:.1f} MB ({m5 - m0:+.1f} against before)")
+    e.check(c4 - c3 < 0.3, "an open, still deck costs (almost) no CPU")
+    e.check(m5 - m0 < 25, "closing gives the memory back (within 25 MB)")
+
+
 def island_state(e):
     e.send("t:island", 0.02)
     r = e.out().split()
@@ -643,7 +704,7 @@ def case_lock(e):
 
 
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which
