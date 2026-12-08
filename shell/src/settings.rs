@@ -267,7 +267,12 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         // вкладки модулей, которых нет (скриншоты без nemo-shot, экран входа без nemo-greet), прячутся
         for tb in tabs.iter().filter(|tb| listed(st, tb, &query)) {
             let r = R::new(side.x + 8, y, side.w - 16, ROW_H - 2);
-            ui.button(r, tb.name, tb.icon, Tone::Ghost, st.stab == tb.id, true, Act::STab(tb.id));
+            // подложка и нажатие — от кнопки; значок и имя — от левого края, чтобы значки стояли одним столбцом
+            let on = st.stab == tb.id;
+            ui.button(r, "", "", Tone::Ghost, on, true, Act::STab(tb.id));
+            let c = if on { t.text_hi } else { t.text };
+            ui.cv.icon(tb.icon, r.x + 8, r.y + (r.h - 14) / 2, 2, if on { t.text_hi } else { t.text_dim });
+            ui.text_in(PX, R::new(r.x + 31, r.y, r.w - 35, r.h), tb.name, c);
             if st.stab == tb.id {
                 ui.cv.fill(R::new(r.x - 8, r.y, 3, r.h), t.red);
             }
