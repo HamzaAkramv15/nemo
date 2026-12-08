@@ -55,6 +55,24 @@ impl App {
         if self.settings_click(&a) {
             return;
         }
+        // плитка панели управления (Y4): правый щелчок — её настройки, левый — её действие, и ждём, станет ли она какой надо
+        if let Act::Tile(k) = a {
+            if button == RMB {
+                let target = match crate::control::settings_of(k) {
+                    Some(tab) => Act::OpenTab(tab),
+                    None if k == "wifi" => Act::Popup("net"),
+                    None if k == "mic" || k == "mute" => Act::Pavu,
+                    None => return,
+                };
+                return self.on_click(target, 0x110, sid, zone, double);
+            }
+            if crate::control::stateful(k) {
+                let want = !crate::control::lit(&self.st, k);
+                self.st.tile_pending = Some((k, want, std::time::Instant::now()));
+            }
+            let act = crate::control::act_of(&self.st, k);
+            return self.on_click(act, button, sid, zone, double);
+        }
         let (out, ax, ay) = self.anchor(sid, zone);
         match a {
             Act::Block => {

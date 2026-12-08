@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Control panel tiles tell you what happened:** after a click the tile's border blinks until the change is real; if it has not happened after 4 seconds the border turns to the warning colour and a line says the tile did not respond. Right-click a tile to open its settings (the mixer for sound and microphone, the network popup for Wi-Fi).
 - **Fedora updates warn about the kernel and the NVIDIA driver:** when a new kernel is coming and the machine builds a driver for it (akmod-nvidia), `nemo-fedora-update` says so in plain words, what happens if the build fails, and that the previous kernel stays in the boot menu (also in `--json` as `notes`); after an install it checks the module was built and says not to rush the reboot if it was not.
 - **A copy of your settings before every Nemo update:** `nemo update apply` takes a settings snapshot first (`nemo-shell config snapshots` lists them, `nemo-shell config restore` brings one back).
 - **A system update no longer closes your windows:** when the distribution updates niri, systemd used to restart the running compositor (every window closed, it looked like a crash). The installer now gives niri a reload that does nothing, so the running session stays and the new niri starts at the next login. The uninstaller now also removes the session watcher it left behind.

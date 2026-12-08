@@ -41,7 +41,7 @@ pub fn size(st: &State) -> (i32, i32) {
 }
 
 /// плитка горит
-fn lit(st: &State, k: &str) -> bool {
+pub(crate) fn lit(st: &State, k: &str) -> bool {
     match k {
         "wifi" => st.net.wifi_present && st.net.wifi_on,
         "bt" => st.bt.powered,
@@ -58,8 +58,39 @@ fn lit(st: &State, k: &str) -> bool {
     }
 }
 
+/// плитки с состоянием (горит / не горит): только у них есть «ждём» и «не вышло»
+pub(crate) fn stateful(k: &str) -> bool {
+    matches!(k, "wifi" | "bt" | "dnd" | "night" | "caffeine" | "mic" | "mute" | "theme" | "curtain" | "profile")
+}
+
+/// вкладка настроек плитки (правый щелчок); None — своей вкладки нет
+pub(crate) fn settings_of(k: &str) -> Option<&'static str> {
+    Some(match k {
+        "bt" => "bt",
+        "dnd" => "notif",
+        "night" => "comfort",
+        "caffeine" | "profile" | "power" | "lock" => "power",
+        "theme" => "color",
+        "curtain" => "look",
+        _ => return None,
+    })
+}
+
+/// сколько ждать, пока плитка станет какой надо, и сколько потом показывать, что не вышло
+pub(crate) const WAIT: std::time::Duration = std::time::Duration::from_secs(4);
+pub(crate) const FAIL_SHOWN: std::time::Duration = std::time::Duration::from_secs(9);
+
+/// состояние нажатой плитки: None — обычное; Some(false) — ждём; Some(true) — не вышло
+pub(crate) fn pending_state(lit_now: bool, want: bool, since: std::time::Duration) -> Option<bool> {
+    if lit_now == want || since >= FAIL_SHOWN {
+        None
+    } else {
+        Some(since >= WAIT)
+    }
+}
+
 /// что делает плитка: действие шелла, которое уже есть у его панелей
-fn act_of(st: &State, k: &str) -> Act {
+pub(crate) fn act_of(st: &State, k: &str) -> Act {
     match k {
         "wifi" => Act::Wifi(!st.net.wifi_on),
         "bt" => Act::BtPower(!st.bt.powered),
@@ -163,7 +194,15 @@ pub fn draw(ui: &mut Ui, st: &State, b: R) {
     let x0 = b.x + (b.w - n * side - (n - 1).max(0) * GAP) / 2;
     let tile_y = y;
     let at = |i: usize| R::new(x0 + i as i32 * (side + GAP), tile_y, side, side);
+    // нажатая плитка не стала какой надо: строка внизу карточки говорит об этом, пока видна ошибка
+    let failed = st.tile_pending.and_then(|(k, want, at0)| (pending_state(lit(st, k), want, at0.elapsed()) == Some(true)).then_some(k));
     match (0..tiles.len()).find(|i| ui.hover(at(*i))) {
+        _ if failed.is_some() => {
+            let name = TILES.iter().find(|x| Some(x.0) == failed).map(|x| crate::i18n::tr(x.1)).unwrap_or_default();
+            let msg = crate::tf!("{} не отвечает — правый щелчок по плитке: настройки", "{} did not respond — right-click the tile for its settings", "{} não respondeu — clique direito no bloco: ajustes", name);
+            // две строки: на одной длинные языки не помещаются
+            ui.wrap(PX, R::new(lx, card.bottom() - 44, card.w - 32, 36), &msg, t.warn, 2)
+        }
         Some(i) => ui.text_in(PX, R::new(lx, card.bottom() - 30, card.w - 32, 18), tiles[i].1, t.text),
         None => ui.cv.text_in(ui.f, PX, R::new(lx, card.bottom() - 30, card.w - 32, 18), &uptime(), t.text_dim.lerp(t.text, 0.5)),
     };
@@ -177,9 +216,21 @@ pub fn draw(ui: &mut Ui, st: &State, b: R) {
         let rr = at(i);
         let on = lit(st, k);
         let hov = ui.hover(rr);
-        ui.cv.pxbox(rr, &BoxStyle::new(if on { t.red } else if hov { t.surface_hi } else { t.surface }, if on { t.ember } else if hov { t.red } else { t.border }).bevel(true));
+        // ждём (рамка мигает) или не вышло (рамка цвета предупреждения) — только у только что нажатой плитки
+        let pend = st.tile_pending.filter(|p| p.0 == *k).and_then(|(_, want, at0)| pending_state(on, want, at0.elapsed()));
+        let edge = match pend {
+            Some(false) => {
+                ui.anim = true;
+                if ui.blink { t.ember } else { t.border }
+            }
+            Some(true) => t.warn,
+            None if on => t.ember,
+            None if hov => t.red,
+            None => t.border,
+        };
+        ui.cv.pxbox(rr, &BoxStyle::new(if on { t.red } else if hov { t.surface_hi } else { t.surface }, edge).bevel(true));
         ui.cv.icon(icon_of(st, k, icon), rr.x + (rr.w - 28) / 2, rr.y + (rr.h - 28) / 2, 4, if on { t.on_accent } else { t.text });
-        ui.zone(rr, act_of(st, k), Cur::Pointer);
+        ui.zone(rr, Act::Tile(k), Cur::Pointer);
     }
     y += side + 14;
     bar_row(ui, st, R::new(b.x, y, b.w, FOOT_H));
@@ -276,5 +327,28 @@ impl App {
         } else {
             self.open_popup("control", out, at);
         }
+    }
+}
+
+#[cfg(test)]
+mod tile_tests {
+    use super::*;
+    use std::time::Duration;
+
+    /// Y4: нажали — ждём; стала какой надо — обычная; не стала за WAIT — «не вышло», а после FAIL_SHOWN — снова обычная
+    #[test]
+    fn a_pressed_tile_waits_then_says_it_failed() {
+        assert_eq!(pending_state(false, true, Duration::from_millis(300)), Some(false));
+        assert_eq!(pending_state(true, true, Duration::from_millis(300)), None);
+        assert_eq!(pending_state(false, true, WAIT), Some(true));
+        assert_eq!(pending_state(false, true, FAIL_SHOWN), None);
+    }
+
+    #[test]
+    fn every_tile_with_a_state_or_a_page_is_covered() {
+        for (k, _, _) in TILES {
+            assert!(stateful(k) || settings_of(k).is_some() || matches!(*k, "settings" | "wifi" | "mic" | "mute"), "{k}");
+        }
+        assert!(!stateful("settings") && !stateful("lock"));
     }
 }

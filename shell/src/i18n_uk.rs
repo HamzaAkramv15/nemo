@@ -1768,6 +1768,7 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Nemo в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("{} did not respond — right-click the tile for its settings", "{} не відповідає — правий клік по плитці: налаштування"),
     ("a capsule for each group", "плашка в кожної групи"),
     ("all keyboard shortcuts", "усі сполучення клавіш"),
 ];

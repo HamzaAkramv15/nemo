@@ -1768,6 +1768,7 @@ const PL: &[(&str, &str)] = &[
     ("effects", "efekty"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "sesja: przywracanie aplikacji po zalogowaniu, części Nemo w konfiguracji niri, szybkie akcje"),
     ("pills", "pigułki"),
+    ("{} did not respond — right-click the tile for its settings", "{} nie odpowiada — prawy klik na kafelku: ustawienia"),
     ("a capsule for each group", "kapsuła dla każdej grupy"),
     ("all keyboard shortcuts", "wszystkie skróty klawiszowe"),
 ];

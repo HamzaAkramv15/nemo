@@ -312,6 +312,8 @@ pub struct State {
     pub full_said: bool,
     /// шторка для трансляций опущена
     pub curtain: Option<crate::curtain::Curtain>,
+    /// плитка, которую только что нажали: ключ, каким она должна стать, когда (Y4: ждём, получилось, не вышло)
+    pub tile_pending: Option<(&'static str, bool, std::time::Instant)>,
     /// индикатор приватности (privacy.rs): кто пишет микрофон, кто держит камеру, у каких потоков
     /// PipeWire уже спрошено, кто смотрит
     pub mic: Vec<String>,
@@ -607,6 +609,7 @@ impl State {
             pol_prev: None,
             full_said: false,
             curtain: None,
+            tile_pending: None,
             mic: vec![],
             recording: false,
             notif_open: None,

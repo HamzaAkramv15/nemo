@@ -637,6 +637,7 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("{} did not respond — right-click the tile for its settings", "{} لا يستجيب — انقر بالزر الأيمن على المربع لإعداداته"),
     ("all keyboard shortcuts", "كل اختصارات لوحة المفاتيح"),
     ("a capsule for each group", "كبسولة لكل مجموعة"),
     ("each group between separators is its own capsule", "كل مجموعة بين الفواصل كبسولة مستقلة"),

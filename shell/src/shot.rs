@@ -113,6 +113,7 @@ const TARGETS: &[&str] = &[
     "popup:privacy",
     "popup:control",
     "popup:control-media",
+    "popup:control-failed",
     "popup:sys",
     "popup:profile",
     "popup:tray",
@@ -824,6 +825,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.audio.ready = true;
                 st.bright = Some(0.4);
                 st.set.dnd = true;
+                if arg == "control-failed" {
+                    // Y4: Bluetooth нажали 6 с назад, а он так и не включился
+                    st.tile_pending = Some(("bt", !st.bt.powered, Instant::now() - std::time::Duration::from_secs(6)));
+                }
             }
             if arg == "sound" {
                 // два выхода и два микрофона: видны оба списка выбора (#10); у выхода два разъёма
