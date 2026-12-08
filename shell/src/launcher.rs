@@ -95,6 +95,8 @@ pub struct LState {
     pub tgen: Arc<AtomicU64>,
     /// действия из манифестов интеграций; читаются при открытии лаунчера
     pub acts: Vec<crate::integrations::Action>,
+    /// Alt+Enter показал действия этой строки (её название): Esc возвращает к обычному списку, набор текста — тоже
+    pub actions_of: Option<String>,
 }
 
 /// откуда взять картинку для миниатюры
@@ -152,7 +154,32 @@ fn clip_dir_private() -> std::path::PathBuf {
     d
 }
 
+/// совпадение с прощением (Y1): сначала как набрано; если ничего — буквы без значков, потом запрос в другой раскладке
+/// (чуть ниже, ×0.9), потом одна опечатка в начале слова (30: выше «буквы по порядку», ниже подстроки)
 fn score(hay: &str, q: &str) -> i32 {
+    let s = score_exact(hay, q);
+    if s > 0 || q.is_empty() {
+        return s;
+    }
+    let (fh, fq) = (crate::searchfold::fold(hay), crate::searchfold::fold(q));
+    let s = score_exact(&fh, &fq);
+    if s > 0 {
+        return s;
+    }
+    for alt in crate::searchfold::layout_alts(q) {
+        let s = score_exact(&fh, &crate::searchfold::fold(&alt));
+        if s > 0 {
+            return s * 9 / 10;
+        }
+    }
+    if crate::searchfold::typo_prefix(&fh, &fq) {
+        30
+    } else {
+        0
+    }
+}
+
+fn score_exact(hay: &str, q: &str) -> i32 {
     let hay = hay.to_lowercase();
     if q.is_empty() {
         return 1;
@@ -262,6 +289,16 @@ impl LState {
             let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700));
         }
         self.pins = std::fs::read_to_string(d.join("index.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    }
+
+    /// список действий строки `i`: у программы — её действия из .desktop, у файла — открыть папку и скопировать путь.
+    /// Нечего показать — пустой список со словами «у этого нет своих действий», Esc назад
+    pub fn show_actions(&mut self, i: usize, apps: &[DApp]) {
+        let Some(it) = self.items.get(i).cloned() else { return };
+        self.items = action_items(&it, apps);
+        self.actions_of = Some(it.name);
+        self.cur = 0;
+        self.scroll = 0;
     }
 
     pub fn refresh(&mut self, apps: &[DApp], wins: &[Win]) {
@@ -779,7 +816,18 @@ impl App {
         let l = &mut self.st.launcher;
         let n = l.items.len();
         match e.keysym {
+            Keysym::Escape if l.actions_of.is_some() => {
+                l.actions_of = None;
+                l.cur = 0;
+                l.scroll = 0;
+                l.refresh(&self.st.apps, &self.st.niri.wins);
+            }
             Keysym::Escape => self.close_modal(),
+            // Alt+Enter: действия выбранной строки вместо запуска (Y1)
+            Keysym::Return | Keysym::KP_Enter if self.mods.alt && !l.clip && l.actions_of.is_none() => {
+                let c = l.cur;
+                l.show_actions(c, &self.st.apps);
+            }
             Keysym::Return | Keysym::KP_Enter => {
                 let c = l.cur;
                 // Ctrl+Enter на файле — открыть папку, где он лежит
@@ -836,6 +884,7 @@ impl App {
     /// запрос поменялся (набрали или пришёл `msg launcher ТЕКСТ`): список с начала, `/` ищет файлы
     pub fn launcher_typed(&mut self) {
         let l = &mut self.st.launcher;
+        l.actions_of = None;
         l.cur = 0;
         l.scroll = 0;
         let q = l.field.text.trim();
@@ -989,7 +1038,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     ui.cv.pop_clip();
     if l.items.is_empty() {
         let q = l.field.text.trim();
-        let msg = if l.clip && !q.is_empty() {
+        let msg = if l.actions_of.is_some() {
+            "у этого нет своих действий"
+        } else if l.clip && !q.is_empty() {
             "в буфере такого нет"
         } else if l.clip {
             "буфер пуст"
@@ -1008,8 +1059,31 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     }
 
     // строка подсказок внизу
-    let hint = if l.clip { "Enter — скопировать · Ctrl+P — закрепить · Del — удалить · Tab — программы" } else { "Enter — запуск · Ctrl+Enter — папка · = > / ? : — режимы · Tab — буфер" };
+    let hint = if l.actions_of.is_some() {
+        "Enter — выполнить · Esc — назад"
+    } else if l.clip { "Enter — скопировать · Ctrl+P — закрепить · Del — удалить · Tab — программы" } else { "Enter — запуск · Alt+Enter — действия · = > / ? : — режимы · Tab — буфер" };
     ui.text_in(PX, R::new(fx, fr.h - 30, fr.w - 28, 20), hint, t.text_faint);
+}
+
+/// действия одной строки для Alt+Enter (чистая функция: проверяется тестом)
+fn action_items(it: &Item, apps: &[DApp]) -> Vec<Item> {
+    match &it.kind {
+        Kind::App(ai) => apps
+            .get(*ai)
+            .map(|a| a.actions.iter().enumerate().map(|(j, (name, _))| Item { kind: Kind::DAct(*ai, j), name: name.clone(), sub: crate::tf!("действие программы", "app action", "ação do app"), icon: a.icon.clone() }).collect())
+            .unwrap_or_default(),
+        Kind::File(p) => {
+            let path = p.to_string_lossy().to_string();
+            let mut v = vec![];
+            if let Some(dir) = p.parent() {
+                v.push(Item { kind: Kind::File(dir.to_path_buf()), name: crate::i18n::tr("открыть папку").to_string(), sub: dir.to_string_lossy().to_string(), icon: "folder".into() });
+            }
+            // строка калькулятора копирует свой текст — тот же путь для «скопировать путь»
+            v.push(Item { kind: Kind::Calc(path.clone()), name: crate::i18n::tr("скопировать путь").to_string(), sub: path, icon: "copy".into() });
+            v
+        }
+        _ => vec![],
+    }
 }
 
 /// every word of the query is somewhere in the text (any order, any case); an empty query matches all
@@ -1097,6 +1171,17 @@ mod tests {
         assert_eq!(score("FIREFOX", "fire"), 100);
         assert_eq!(score("anything", ""), 1);
     }
+
+    /// Y1: значки, раскладка и опечатки находят, но не обгоняют точное совпадение
+    #[test]
+    fn forgiving_matches_rank_below_exact_ones() {
+        assert_eq!(score("Café", "cafe"), 100, "marks do not matter");
+        assert_eq!(score("Firefox", "ашкуащч"), 90, "Russian layout"); // i18n-ok
+        assert_eq!(score("Firefox", "بهقثبخء"), 90, "Arabic layout");
+        assert_eq!(score("Firefox", "fierfox"), 30, "one typo");
+        assert!(score("Firefox", "fire") > score("Firefox", "ашкуащч")); // i18n-ok
+        assert_eq!(score("Thunderbird", "fierfox"), 0);
+    }
 }
 
 #[cfg(test)]
@@ -1121,6 +1206,17 @@ mod file_search_tests {
         assert!(!path_ok(Path::new("/home/u/src/app/node_modules/report/index.js"), h));
         assert!(!path_ok(Path::new("/home/u/src/app/target/debug/report"), h));
         assert!(path_ok(Path::new("/run/media/u/stick/report.txt"), h), "outside the home folder only the media rule applies");
+    }
+
+    /// Alt+Enter на файле: открыть его папку и скопировать путь; у системной строки действий нет
+    #[test]
+    fn alt_enter_offers_the_folder_and_the_path_of_a_file() {
+        let it = Item { kind: Kind::File(PathBuf::from("/h/docs/a.txt")), name: "a.txt".into(), sub: String::new(), icon: String::new() };
+        let v = action_items(&it, &[]);
+        assert!(matches!(&v[0].kind, Kind::File(d) if d == Path::new("/h/docs")));
+        assert!(matches!(&v[1].kind, Kind::Calc(s) if s == "/h/docs/a.txt"));
+        let sys = Item { kind: Kind::Sys("lock"), name: String::new(), sub: String::new(), icon: String::new() };
+        assert!(action_items(&sys, &[]).is_empty());
     }
 
     #[test]

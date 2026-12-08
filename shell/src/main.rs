@@ -105,6 +105,7 @@ mod island;
 mod launcher_entry;
 mod cheat;
 mod popups;
+mod searchfold;
 mod setindex;
 mod units;
 mod sysupd;

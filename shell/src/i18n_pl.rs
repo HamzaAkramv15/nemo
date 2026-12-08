@@ -1757,4 +1757,9 @@ const PL: &[(&str, &str)] = &[
     ("video and music player", "odtwarzacz wideo i muzyki"),
     ("action · {}", "akcja · {}"),
     ("app action", "akcja aplikacji"),
+    ("open folder", "otwórz folder"),
+    ("copy path", "kopiuj ścieżkę"),
+    ("this has no actions of its own", "brak własnych akcji"),
+    ("Enter — run · Esc — back", "Enter — wykonaj · Esc — wstecz"),
+    ("Enter — launch · Alt+Enter — actions · = > / ? : — modes · Tab — clipboard", "Enter — uruchom · Alt+Enter — akcje · = > / ? : — tryby · Tab — schowek"),
 ];

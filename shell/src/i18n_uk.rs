@@ -1757,4 +1757,9 @@ const UK: &[(&str, &str)] = &[
     ("video and music player", "плеєр відео та музики"),
     ("action · {}", "дія · {}"),
     ("app action", "дія програми"),
+    ("open folder", "відкрити теку"),
+    ("copy path", "скопіювати шлях"),
+    ("this has no actions of its own", "у цього немає власних дій"),
+    ("Enter — run · Esc — back", "Enter — виконати · Esc — назад"),
+    ("Enter — launch · Alt+Enter — actions · = > / ? : — modes · Tab — clipboard", "Enter — запуск · Alt+Enter — дії · = > / ? : — режими · Tab — буфер"),
 ];

@@ -1457,4 +1457,9 @@ const PAIRS: &[(&str, &str)] = &[
     ("плеер видео и музыки", "video and music player"),
     ("действие · {}", "action · {}"),
     ("действие программы", "app action"),
+    ("открыть папку", "open folder"),
+    ("скопировать путь", "copy path"),
+    ("у этого нет своих действий", "this has no actions of its own"),
+    ("Enter — выполнить · Esc — назад", "Enter — run · Esc — back"),
+    ("Enter — запуск · Alt+Enter — действия · = > / ? : — режимы · Tab — буфер", "Enter — launch · Alt+Enter — actions · = > / ? : — modes · Tab — clipboard"),
 ];
