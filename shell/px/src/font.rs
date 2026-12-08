@@ -492,3 +492,18 @@ mod wrap_tests {
         assert!(lines.len() >= 2 && lines.concat() == "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", "{lines:?}");
     }
 }
+
+#[cfg(test)]
+mod digit_tests {
+    use super::*;
+
+    /// Y5: часы и счётчики не дёргаются: у цифр одна ширина (табличные) в шрифтах интерфейса
+    #[test]
+    fn digits_have_one_width() {
+        let mut f = Fonts::new();
+        for face in [PX, px(16), px(24), px(48)] {
+            let w: Vec<i32> = "0123456789".chars().map(|c| f.width(face, &c.to_string())).collect();
+            assert!(w.iter().all(|&x| x == w[0]), "{face:?}: digit widths differ {w:?}");
+        }
+    }
+}

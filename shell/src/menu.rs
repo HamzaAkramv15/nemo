@@ -55,16 +55,32 @@ pub struct MenuState {
     pub y: i32,
     pub stack: Vec<(String, Vec<MItem>)>,
     pub cur: Option<usize>,
+    /// с какой строки уходили на каждый подуровень: «назад» возвращает выбор на неё (Y5)
+    pub came_from: Vec<Option<usize>>,
 }
 
 impl MenuState {
     pub fn new(output: &str, x: i32, y: i32, title: &str, items: Vec<MItem>) -> MenuState {
-        MenuState { output: output.into(), x, y, stack: vec![(title.into(), items)], cur: None }
+        MenuState { output: output.into(), x, y, stack: vec![(title.into(), items)], cur: None, came_from: vec![] }
     }
     fn top(&self) -> &(String, Vec<MItem>) {
         self.stack.last().unwrap()
     }
     /// строки меню: «назад» на подуровнях
+    /// назад на уровень выше: выбор — на строке, с которой сюда пришли
+    pub fn back(&mut self) {
+        if self.stack.len() > 1 {
+            self.stack.pop();
+            self.cur = self.came_from.pop().flatten();
+        }
+    }
+    /// на подуровень строки i
+    pub fn enter(&mut self, i: usize, label: String, children: Vec<MItem>) {
+        self.came_from.push(Some(i));
+        self.stack.push((label, children));
+        // клавиатура: сразу на первую строку подуровня после «назад»
+        self.cur = None;
+    }
     fn rows(&self) -> Vec<MItem> {
         let mut v = vec![];
         if self.stack.len() > 1 {
@@ -147,14 +163,12 @@ impl App {
         let rows = m.rows();
         let Some(it) = rows.get(i).cloned() else { return };
         if m.stack.len() > 1 && i == 0 {
-            m.stack.pop();
-            m.cur = None;
+            m.back();
             self.resize_menu();
             return;
         }
         if !it.children.is_empty() {
-            m.stack.push((it.label.clone(), it.children.clone()));
-            m.cur = None;
+            m.enter(i, it.label.clone(), it.children.clone());
             self.resize_menu();
             return;
         }
@@ -218,7 +232,16 @@ impl App {
         let n = rows.len();
         let ok = |i: usize| !rows[i].sep && rows[i].enabled;
         match e.keysym {
+            // Esc: на подуровне — назад, на верхнем — закрыть
+            Keysym::Escape if m.stack.len() > 1 => {
+                m.back();
+                self.resize_menu();
+            }
             Keysym::Escape => self.close_menu(),
+            Keysym::Home | Keysym::End => {
+                let it: Vec<usize> = (0..n).filter(|&i| ok(i)).collect();
+                m.cur = if e.keysym == Keysym::Home { it.first().copied() } else { it.last().copied() };
+            }
             Keysym::Down | Keysym::Up => {
                 let mut i = m.cur.unwrap_or(if e.keysym == Keysym::Down { n - 1 } else { 0 });
                 for _ in 0..n {
@@ -236,11 +259,20 @@ impl App {
             }
             Keysym::Left | Keysym::BackSpace
                 if m.stack.len() > 1 => {
-                    m.stack.pop();
-                    m.cur = None;
+                    m.back();
                     self.resize_menu();
                 }
-            _ => {}
+            // буква: к следующей строке, которая с неё начинается (по кругу); надписи сравниваются переведёнными
+            _ => {
+                if let Some(ch) = e.utf8.as_deref().and_then(|t| t.chars().next()).filter(|c| c.is_alphanumeric()) {
+                    let ch = ch.to_lowercase().next().unwrap_or(ch);
+                    let start = m.cur.map(|c| c + 1).unwrap_or(0);
+                    let hit = (0..n).map(|k| (start + k) % n).find(|&i| ok(i) && crate::i18n::tr(&rows[i].label).to_lowercase().starts_with(ch));
+                    if hit.is_some() {
+                        m.cur = hit;
+                    }
+                }
+            }
         }
         self.dirty(&SKind::Menu);
     }
@@ -320,5 +352,22 @@ impl App {
         });
         let title = self.st.tray.iter().find(|t| t.service == svc).map(|t| t.title.clone()).unwrap_or_default();
         self.open_menu(MenuState::new(&out, x, y, &title, items));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Y5: «назад» возвращает выбор на строку, с которой ушли на подуровень
+    #[test]
+    fn going_back_keeps_your_place() {
+        let mut m = MenuState::new("o", 0, 0, "t", vec![MItem::new("a", "", MAct::WidgetDel(0)), MItem::sub("sub", "", vec![MItem::new("x", "", MAct::WidgetDel(0))])]);
+        m.enter(1, "sub".into(), vec![MItem::new("x", "", MAct::WidgetDel(0))]);
+        assert_eq!(m.stack.len(), 2);
+        m.back();
+        assert_eq!((m.stack.len(), m.cur), (1, Some(1)));
+        m.back();
+        assert_eq!(m.stack.len(), 1, "the top level stays");
     }
 }
