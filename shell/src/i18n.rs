@@ -1515,4 +1515,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("отменять нечего", "nothing to undo"),
     ("Super+Z возвращает изменения стола: виджеты, док, обои, настройки", "Super+Z takes back desktop changes: widgets, dock, wallpaper, settings"),
     ("всё как обычно", "all as usual"),
+    ("нужен wl-mirror", "needs wl-mirror"),
+    ("сейчас", "now"),
+    ("1–4 или стрелки · Enter · Esc", "1–4 or arrows · Enter · Esc"),
+    ("нет встроенного экрана", "no built-in screen"),
 ];

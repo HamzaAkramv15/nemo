@@ -1650,4 +1650,8 @@ const PT_BR: &[(&str, &str)] = &[
     ("nothing to undo", "nada para desfazer"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z desfaz mudanças da área de trabalho: widgets, dock, papel de parede, configurações"),
     ("all as usual", "tudo normal"),
+    ("needs wl-mirror", "precisa do wl-mirror"),
+    ("now", "agora"),
+    ("1–4 or arrows · Enter · Esc", "1–4 ou setas · Enter · Esc"),
+    ("no built-in screen", "sem tela embutida"),
 ];

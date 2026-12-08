@@ -339,6 +339,12 @@ impl App {
                 self.display_mode(k);
                 return;
             }
+            // в панели режимов: «оставить» закрывает её
+            if *op == "keep" && self.st.modal == Some(crate::app::Modal::Displays) {
+                self.st.disp.revert = None;
+                self.close_modal();
+                return;
+            }
         }
         let d = &mut self.st.disp;
         let n_on = d.outs.iter().filter(|x| x.on).count();
@@ -490,6 +496,14 @@ impl App {
 
     fn disp_revert(&mut self) {
         let Some((prev, _)) = self.st.disp.revert.take() else { return };
+        // повтор держался на wl-mirror: откат его останавливает; панель режимов показывает то, что вернулось
+        if self.st.disp.mirror {
+            mirror_stop();
+            self.st.disp.mirror = false;
+        }
+        if self.st.modal == Some(crate::app::Modal::Displays) {
+            self.close_modal();
+        }
         let p = path();
         match prev {
             Some(t) => {
@@ -629,13 +643,13 @@ pub fn mode_now(outs: &[Out], mirror: bool) -> Option<DMode> {
     })
 }
 
-fn has_mirror() -> bool {
+pub fn has_mirror() -> bool {
     std::env::var_os("PATH").map(|p| std::env::split_paths(&p).any(|d| d.join("wl-mirror").is_file())).unwrap_or(false)
 }
 
 const MIRROR_TAG: &str = "--fullscreen-output";
 
-fn mirroring() -> bool {
+pub fn mirroring() -> bool {
     std::process::Command::new("pgrep").args(["-f", &format!("wl-mirror.*{MIRROR_TAG}")]).stdout(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
 }
 
@@ -644,48 +658,11 @@ fn mirror_stop() {
 }
 
 impl App {
-    /// Super+P: режимы экранов в маленьком меню по центру экрана (клавиатура: стрелки, Enter, Esc)
-    pub fn open_display_modes(&mut self) {
-        use crate::menu::{MAct, MItem, MenuState};
-        let outs = load();
-        let now = mode_now(&outs, mirroring());
-        let ext = now.is_some();
-        let mut items = vec![];
-        for (m, label, icon) in [(DMode::Pc, "только этот экран", "screen"), (DMode::Extend, "расширить", "grid"), (DMode::Second, "только второй экран", "full")] {
-            let mut it = MItem::new(label, icon, MAct::Display(m.key())).check(now == Some(m));
-            it.enabled = with_mode(&outs, m).is_some();
-            items.push(it);
-        }
-        let mut dup = MItem::new(if has_mirror() { "повторить (опыт)" } else { "повторить — нужен wl-mirror" }, "window", MAct::Display("duplicate")).check(now == Some(DMode::Duplicate));
-        dup.enabled = has_mirror() && with_mode(&outs, DMode::Duplicate).is_some() && outs.iter().any(|o| internal(&o.name));
-        items.push(dup);
-        items.push(MItem::sep());
-        items.push(MItem::new("настройки экранов", "screen", MAct::Display("settings")));
-        let title = if ext { crate::i18n::tr("режим экранов").to_string() } else { crate::i18n::tr("второй экран не подключён").to_string() };
-        let out = self.focus_out();
-        let (ow, oh) = self.output_size(&out);
-        let mut m = MenuState::new(&out, 0, 0, &title, items);
-        let (w, h) = crate::menu::size(&m, &mut self.res.fonts);
-        m.x = (ow - w) / 2;
-        m.y = (oh - h) / 3;
-        m.cur = Some(if ext { 1 } else { 5 });
-        self.open_menu(m);
-    }
-
-    /// выбор из меню режимов: экраны через обычное «применить» (с откатом), страница экранов открыта — там «оставить?»
-    pub fn display_mode(&mut self, k: &str) {
-        if k == "settings" {
-            self.open_settings_tab("screens");
-            return;
-        }
-        let Some(m) = DMode::of(k) else { return };
-        let outs = load();
-        let Some(v) = with_mode(&outs, m) else { return };
+    /// экраны в режим `m` через обычное «применить» (откат ждёт «оставить»); повтор — wl-mirror на каждом внешнем
+    pub fn apply_mode(&mut self, outs: &[Out], m: DMode) -> bool {
+        let Some(v) = with_mode(outs, m) else { return false };
         mirror_stop();
-        if self.st.disp.revert.is_some() {
-            // прошлое «оставить?» ещё ждёт: новое применение считается от уже показанного
-            self.st.disp.revert = None;
-        }
+        self.st.disp.revert = None;
         self.st.disp.outs = v;
         self.disp_apply();
         if m == DMode::Duplicate {
@@ -697,7 +674,27 @@ impl App {
             }
         }
         self.st.disp.mirror = m == DMode::Duplicate;
-        self.open_settings_tab("screens");
+        true
+    }
+
+    /// режим по имени (IPC `display X`, кнопки страницы экранов): со страницы — остаётся на ней (там «оставить?»),
+    /// иначе открывается панель режимов и спрашивает там
+    pub fn display_mode(&mut self, k: &str) {
+        if k == "settings" {
+            self.open_settings_tab("screens");
+            return;
+        }
+        let Some(m) = DMode::of(k) else { return };
+        if self.st.modal == Some(crate::app::Modal::Settings) {
+            let outs = load();
+            self.apply_mode(&outs, m);
+            self.dirty(&SKind::Modal);
+            return;
+        }
+        if self.st.modal != Some(crate::app::Modal::Displays) {
+            self.open_display_modes();
+        }
+        self.dm_pick(m);
     }
 }
 

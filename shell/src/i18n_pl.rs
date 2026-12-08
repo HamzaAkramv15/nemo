@@ -1826,4 +1826,8 @@ const PL: &[(&str, &str)] = &[
     ("nothing to undo", "nie ma czego cofnąć"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z cofa zmiany pulpitu: widżety, dok, tapeta, ustawienia"),
     ("all as usual", "wszystko w normie"),
+    ("needs wl-mirror", "wymaga wl-mirror"),
+    ("now", "teraz"),
+    ("1–4 or arrows · Enter · Esc", "1–4 lub strzałki · Enter · Esc"),
+    ("no built-in screen", "brak wbudowanego ekranu"),
 ];

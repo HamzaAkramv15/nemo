@@ -54,6 +54,7 @@ impl App {
         let (w, h) = match m {
             Modal::Launcher => launcher::SIZE,
             Modal::Power => crate::power::SIZE,
+            Modal::Displays => crate::displaymode::SIZE,
             Modal::Settings => crate::settings::SIZE,
             Modal::Reply => crate::reply::SIZE,
             Modal::Walls => crate::walls::SIZE,
@@ -77,6 +78,7 @@ impl App {
                 }
             }
             Modal::Power => self.st.power_cur = 0,
+            Modal::Displays => self.dm_open(),
             Modal::Reply | Modal::Walls => {}
             Modal::Gallery => crate::gallery::scroll_cell().store(0, std::sync::atomic::Ordering::Relaxed),
             Modal::Cheat => self.cheat_open(),
@@ -98,6 +100,7 @@ impl App {
         self.mk(SKind::Modal, &out, Layer::Overlay, match m {
             Modal::Launcher => "nemo-launcher",
             Modal::Power => "nemo-power",
+            Modal::Displays => "nemo-displays",
             Modal::Settings => "nemo-settings",
             Modal::Reply => "nemo-reply",
             Modal::Walls => "nemo-walls",

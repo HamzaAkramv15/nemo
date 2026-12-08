@@ -61,6 +61,8 @@ pub enum Modal {
     Cheat,
     /// галерея компонентов (gallery.rs): `nemo open gallery`
     Gallery,
+    /// режимы экранов (displaymode.rs): Super+P
+    Displays,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -262,6 +264,8 @@ pub struct State {
     pub bar_hidden: bool,
     pub launcher: launcher::LState,
     pub power_cur: usize,
+    /// панель режимов экранов (Super+P)
+    pub dm: crate::displaymode::Dm,
     pub stab: &'static str,
     /// прокрутка содержимого настроек: сдвиг и вкладка, к которой он относится
     pub sscroll: (i32, &'static str),
@@ -593,6 +597,7 @@ impl State {
             bar_hidden: false,
             launcher: launcher::LState::default(),
             power_cur: 0,
+            dm: Default::default(),
             stab: "color",
             sscroll: (0, ""),
             sscroll_h: Default::default(),

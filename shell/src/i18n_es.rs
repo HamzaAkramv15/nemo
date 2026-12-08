@@ -1826,4 +1826,8 @@ const ES: &[(&str, &str)] = &[
     ("nothing to undo", "nada que deshacer"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z deshace cambios del escritorio: widgets, dock, fondo, ajustes"),
     ("all as usual", "todo normal"),
+    ("needs wl-mirror", "necesita wl-mirror"),
+    ("now", "ahora"),
+    ("1–4 or arrows · Enter · Esc", "1–4 o flechas · Enter · Esc"),
+    ("no built-in screen", "sin pantalla integrada"),
 ];

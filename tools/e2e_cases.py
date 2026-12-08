@@ -727,18 +727,23 @@ def case_lock(e):
 
 
 def case_displays(e):
-    print("display modes: Super+P opens the mode menu; with one screen every mode is off and it says why; the last row opens the page")
+    print("display modes: Super+P opens the panel; with one screen no mode can be picked; its button opens the page; Esc closes")
     e.send("t:close", 0.3)
-    e.send("displays", 0.6)
-    z = e.zones("menu")
-    e.shot("displays-menu")
-    e.check(z.strip() != "", f"the menu is shown ({len(z.splitlines())} zones)")
-    rows = [l for l in z.splitlines() if " Menu(" in l]
-    e.check(len(rows) == 1, f"one screen: only «screen settings» can be picked ({len(rows)} active rows)")
-    e.click("menu", rows[-1].split()[-1] if rows else "MenuPick(5)")
-    e.check(wait_zones(e, lambda t: "STab" in t, tries=25), "picking it opens settings → screens")
+    wait_zones(e, lambda t: not t.strip())
+    e.send("displays", 0.3)
+    e.check(wait_zones(e, lambda t: 'Disp("mode-settings")' in t), "the panel is shown")
+    e.shot("displays-panel")
+    z = e.zones("modal")
+    picks = [l for l in z.splitlines() if 'Disp("mode-' in l and "mode-settings" not in l]
+    e.check(not picks, f"one screen: no mode can be picked ({len(picks)})")
+    e.click("modal", 'Disp("mode-settings")')
+    e.check(wait_zones(e, lambda t: "STab" in t, tries=25), "the button opens settings → screens")
     e.send("t:close", 0.3)
-
+    wait_zones(e, lambda t: not t.strip())
+    e.send("displays", 0.3)
+    wait_zones(e, lambda t: 'Disp("mode-settings")' in t)
+    e.send("displays", 0.4)
+    e.check(wait_zones(e, lambda t: not t.strip()), "Super+P again closes it")
 
 def case_why(e):
     print("why: the launcher lists what is unusual now, or says all is as usual")

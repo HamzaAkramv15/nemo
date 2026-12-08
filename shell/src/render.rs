@@ -145,6 +145,7 @@ impl App {
                 SKind::Modal => match st.modal {
                     Some(Modal::Launcher) => crate::launcher::draw(&mut ui, st, w, h),
                     Some(Modal::Power) => crate::power::draw(&mut ui, st, w, h),
+                    Some(Modal::Displays) => crate::displaymode::draw(&mut ui, st, w, h),
                     Some(Modal::Settings) => {
                         // окно настроек записывает своё дерево доступности: для Tab, кольца фокуса и экранного диктора
                         nemo_px::a11y::enable(true);

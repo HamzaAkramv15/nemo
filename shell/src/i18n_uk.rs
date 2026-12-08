@@ -1826,4 +1826,8 @@ const UK: &[(&str, &str)] = &[
     ("nothing to undo", "нічого скасовувати"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z повертає зміни стільниці: віджети, док, шпалери, налаштування"),
     ("all as usual", "усе як завжди"),
+    ("needs wl-mirror", "потрібен wl-mirror"),
+    ("now", "зараз"),
+    ("1–4 or arrows · Enter · Esc", "1–4 або стрілки · Enter · Esc"),
+    ("no built-in screen", "немає вбудованого екрана"),
 ];

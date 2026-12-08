@@ -86,6 +86,7 @@ const TARGETS: &[&str] = &[
     "clipboard",
     "clipboard:search",
     "power",
+    "displays",
     "power-armed",
     "popup:cal",
     "popup:cal-groups",
@@ -812,6 +813,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.modal = Some(Modal::Power);
             crate::power::SIZE
         }
+        "displays" => {
+            st.modal = Some(Modal::Displays);
+            st.dm = crate::displaymode::mock();
+            crate::displaymode::SIZE
+        }
         "gallery-window" => {
             st.modal = Some(Modal::Gallery);
             crate::gallery::SIZE
@@ -1196,6 +1202,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "launcher" | "clipboard" => crate::launcher::draw(&mut ui, st, w, h),
             "reply" => crate::reply::draw(&mut ui, st, w, h),
             "power" | "power-armed" => crate::power::draw(&mut ui, st, w, h),
+            "displays" => crate::displaymode::draw(&mut ui, st, w, h),
             "walls" | "walls-accent" | "walls-1080" => {
                 // показ на своих обоях: сначала слой обоев (передняя карта), потом колода поверх
                 if std::env::var_os("NEMO_SHOT_WALLDIR").is_some() {
