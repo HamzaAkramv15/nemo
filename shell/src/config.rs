@@ -1603,8 +1603,9 @@ impl Settings {
             }
         }
         if !self.blur_xray && self.blur_on() {
-            // панели шелла: без xray размытие берёт и окна за ними, а не только обои
-            for s in ["layer-rule {", "    match namespace=\"^nemo-(bar|popup|menu|notif|dock|osd)$\"", "    background-effect { xray false; }", "}", ""] {
+            // панели и окна шелла (настройки, шпаргалка, лаунчер, меню питания…): без xray размытие берёт и окна за ними, а не только
+            // обои. Раньше окна шелла в список не входили и размывали только обои, хоть пользователь и выбрал «окна тоже»
+            for s in ["layer-rule {", "    match namespace=\"^nemo-(bar|popup|menu|notif|dock|osd|settings|cheat|launcher|power|reply|walls|gallery)$\"", "    background-effect { xray false; }", "}", ""] {
                 l.push(s.into());
             }
         }
