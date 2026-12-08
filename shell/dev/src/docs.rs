@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-const PAIRS: [&str; 5] = ["README.md", "CHANGELOG.md", "docs/CONFIG.md", "docs/SECURITY.md", "docs/PACKAGING.md"];
+const PAIRS: [&str; 6] = ["README.md", "CHANGELOG.md", "SCOPE.md", "docs/CONFIG.md", "docs/SECURITY.md", "docs/PACKAGING.md"];
 
 macro_rules! re {
     ($n:ident, $p:expr) => {
