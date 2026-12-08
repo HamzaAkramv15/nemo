@@ -307,6 +307,11 @@ impl LState {
         self.pins = std::fs::read_to_string(d.join("index.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     }
 
+    /// вес выбора строки (WH7): как у программ — сколько раз и как недавно
+    fn picked(&self, k: &Kind) -> f32 {
+        pick_key(k, &self.acts).map(|key| frecency(*self.counts.get(&key).unwrap_or(&0), self.last.get(&key).copied(), now_secs())).unwrap_or(0.0)
+    }
+
     /// список действий строки `i`: у программы — её действия из .desktop, у файла — открыть папку и скопировать путь.
     /// Нечего показать — пустой список со словами «у этого нет своих действий», Esc назад
     pub fn show_actions(&mut self, i: usize, apps: &[DApp]) {
@@ -378,11 +383,14 @@ impl LState {
                 if crate::calc::looks_like(&q) || crate::units::convert(&q).is_some() {
                     out.extend(calc_item(&q));
                 }
+                let mut sys: Vec<Item> = vec![];
                 for (id, name, icon) in SYS {
                     if (score(name, &q) >= 60 || score(crate::i18n::tr(name), &q) >= 60) && !(*id == "keys" && HELP_WORDS.contains(&q.as_str())) {
-                        out.push(Item { kind: Kind::Sys(id), name: name.to_string(), sub: "система".into(), icon: icon.to_string() });
+                        sys.push(Item { kind: Kind::Sys(id), name: name.to_string(), sub: "система".into(), icon: icon.to_string() });
                     }
                 }
+                sys.sort_by(|a, b| self.picked(&b.kind).total_cmp(&self.picked(&a.kind)));
+                out.extend(sys);
             }
             // действия внутри программ и интеграций: только по запросу от двух букв, после системных и перед самими программами
             if q.chars().count() >= 2 {
@@ -403,7 +411,8 @@ impl LState {
                         }
                     }
                 }
-                acts.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.name.cmp(&b.1.name)));
+                // чаще и недавнее выбранное — выше (WH7): вес выбора поверх совпадения
+                acts.sort_by(|a, b| (b.0 as f32 + self.picked(&b.1.kind) * 2.0).total_cmp(&(a.0 as f32 + self.picked(&a.1.kind) * 2.0)).then(a.1.name.cmp(&b.1.name)));
                 out.extend(acts.into_iter().take(6).map(|x| x.1));
             }
             for (_, i) in scored.into_iter().take(80) {
@@ -415,7 +424,10 @@ impl LState {
                 for w in wins.iter().filter(|w| score(&w.title, &q) >= 60 || score(&w.app_id, &q) >= 60).take(8) {
                     out.push(Item { kind: Kind::Win(w.id), name: w.title.clone(), sub: crate::tf!("окно · {}", "window · {}", "janela · {}", w.app_id), icon: w.app_id.clone() });
                 }
-                out.extend(settings_items(&q, 60).into_iter().take(3));
+                let mut sets = settings_items(&q, 60);
+                // вкладки, которые открывают часто, — первыми среди равных (стабильная сортировка сохраняет порядок совпадений)
+                sets.sort_by(|a, b| self.picked(&b.kind).total_cmp(&self.picked(&a.kind)));
+                out.extend(sets.into_iter().take(3));
                 // файлы по имени: после программ и настроек, подпись — где лежит
                 if q.chars().count() >= 2 && self.files.0 == q {
                     for f in self.files.1.iter().take(8) {
@@ -678,6 +690,14 @@ impl App {
 
     pub fn launcher_run(&mut self, i: usize) {
         let Some(it) = self.st.launcher.items.get(i).cloned() else { return };
+        // выбор строки (не программы) запоминается тем же счётчиком, что и запуски программ (WH7)
+        if let Some(key) = pick_key(&it.kind, &self.st.launcher.acts) {
+            let l = &mut self.st.launcher;
+            *l.counts.entry(key.clone()).or_insert(0) += 1;
+            l.last.insert(key, now_secs());
+            let _ = config::write_atomic(&config::state_dir().join("launch.json"), &serde_json::to_string(&l.counts).unwrap_or_default());
+            let _ = config::write_atomic(&config::state_dir().join("launch-last.json"), &serde_json::to_string(&l.last).unwrap_or_default());
+        }
         match it.kind {
             Kind::App(ai) => {
                 if let Some(a) = self.st.apps.get(ai).cloned() {
@@ -1168,6 +1188,16 @@ fn now_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
+/// ключ выбора для строк, которые не программы (WH7): по нему лаунчер помнит, что выбирают часто и недавно
+pub(crate) fn pick_key(k: &Kind, acts: &[crate::integrations::Action]) -> Option<String> {
+    Some(match k {
+        Kind::Setting(tab) => format!("set:{tab}"),
+        Kind::Sys(id) => format!("sys:{id}"),
+        Kind::Act(i) => format!("act:{}", acts.get(*i)?.title),
+        _ => return None,
+    })
+}
+
 /// вес запусков: число запусков (не больше 40), умноженное на «свежесть»: запускали за последние трое суток — полностью,
 /// за две недели — 0.7, за два месяца — 0.45, раньше (или время неизвестно) — 0.25
 pub(crate) fn frecency(count: u32, last: Option<u64>, now: u64) -> f32 {
@@ -1258,6 +1288,14 @@ mod file_search_tests {
         assert!(!path_ok(Path::new("/home/u/src/app/node_modules/report/index.js"), h));
         assert!(!path_ok(Path::new("/home/u/src/app/target/debug/report"), h));
         assert!(path_ok(Path::new("/run/media/u/stick/report.txt"), h), "outside the home folder only the media rule applies");
+    }
+
+    #[test]
+    fn every_kind_of_row_has_its_own_pick_key() {
+        assert_eq!(pick_key(&Kind::Setting("screens"), &[]), Some("set:screens".into()));
+        assert_eq!(pick_key(&Kind::Sys("lock"), &[]), Some("sys:lock".into()));
+        assert_eq!(pick_key(&Kind::Act(3), &[]), None, "an action that is not there has no key");
+        assert_eq!(pick_key(&Kind::Calc("2".into()), &[]), None, "answers are not remembered");
     }
 
     #[test]
