@@ -1768,6 +1768,8 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Nemo в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("Undo desktop change", "Скасувати зміну стільниці"),
+    ("back as it was: {}", "повернулося: {}"),
     ("Display modes", "Режими екранів"),
     ("the last restart-time update worked: {} packages", "останнє оновлення під час перезапуску вдалося: пакетів {}"),
     ("the last restart-time update failed: {}", "останнє оновлення під час перезапуску не вдалося: {}"),
@@ -1821,4 +1823,6 @@ const UK: &[(&str, &str)] = &[
     ("duplicate", "дублювати"),
     ("only this", "лише цей"),
     ("only second", "лише другий"),
+    ("nothing to undo", "нічого скасовувати"),
+    ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z повертає зміни стільниці: віджети, док, шпалери, налаштування"),
 ];

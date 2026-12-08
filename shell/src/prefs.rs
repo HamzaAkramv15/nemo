@@ -89,17 +89,31 @@ impl App {
         }
     }
 
-    /// отменить последнее изменение настроек: вернуть снимок, что лежит в истории
-    pub fn settings_undo(&mut self) -> bool {
+    /// отменить последнее изменение настроек: вернуть снимок, что лежит в истории; ответ — что вернулось (undo_what)
+    pub fn settings_undo(&mut self) -> Option<Vec<&'static str>> {
         // сначала дописываем то, что ещё не сохранено, чтобы не потерять его из истории
         self.save_settings_if_changed();
-        let Some(j) = self.st.set_history.pop() else { return false };
-        let Ok(mut s) = serde_json::from_str::<Settings>(&j) else { return false };
+        let j = self.st.set_history.pop()?;
+        let Ok(mut s) = serde_json::from_str::<Settings>(&j) else { return None };
         s.sanitize();
+        let what = undo_what(&self.st.set.to_json(), &j);
         self.st.set = s;
         self.set_undoing = true;
         self.settings_changed();
-        true
+        Some(what)
+    }
+
+    /// Super+Z (Y6): отменить последнее изменение стола — виджеты, док, обои, бар, настройки — и сказать, что вернулось
+    pub fn desktop_undo(&mut self) {
+        match self.settings_undo() {
+            Some(what) => {
+                let words: Vec<&str> = what.iter().map(|w| crate::i18n::tr(w)).collect();
+                let body = crate::tf!("вернулось: {}", "back as it was: {}", "voltou como era: {}", words.join(", "));
+                self.toast_note("изменение отменено", &body);
+            }
+            None => self.toast_note("отменять нечего", "Super+Z возвращает изменения стола: виджеты, док, обои, настройки"),
+        }
+        self.dirty(&SKind::Modal);
     }
 
     pub(crate) fn save_settings_if_changed(&mut self) {
@@ -360,5 +374,53 @@ pub fn kitty_attach() {
         let text = format!("{t}{sep}\n# NEMO: settings → color → apps → kitty off takes this line out\ninclude nemo.conf\n");
         // ссылка (stow, Home Manager) остаётся ссылкой: пишем сквозь неё, а не подменяем файлом
         let _ = if conf.is_symlink() { std::fs::write(&conf, text) } else { config::write_atomic(&conf, &text) };
+    }
+}
+
+/// что отличается между двумя снимками настроек — словами для карточки «отменено» (Y6); не больше трёх, без повторов
+pub(crate) fn undo_what(a: &str, b: &str) -> Vec<&'static str> {
+    let (Ok(serde_json::Value::Object(a)), Ok(serde_json::Value::Object(b))) = (serde_json::from_str::<serde_json::Value>(a), serde_json::from_str::<serde_json::Value>(b)) else { return vec!["настройки"] };
+    let mut out: Vec<&'static str> = vec![];
+    let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    for k in keys {
+        if a.get(k) == b.get(k) {
+            continue;
+        }
+        let w = if k.starts_with("widget") {
+            "виджеты"
+        } else if k.starts_with("dock") {
+            "док"
+        } else if k.starts_with("wall") {
+            "обои"
+        } else if k.starts_with("bar") {
+            "бар"
+        } else if k.starts_with("notif") {
+            "уведомления"
+        } else if k.starts_with("night") {
+            "ночной свет"
+        } else if k.starts_with("accent") || k.starts_with("palette") || k.starts_with("theme") {
+            "цвета"
+        } else {
+            "настройки"
+        };
+        if !out.contains(&w) {
+            out.push(w);
+        }
+    }
+    out.sort_by_key(|w| *w == "настройки");
+    out.truncate(3);
+    if out.is_empty() {
+        out.push("настройки");
+    }
+    out
+}
+
+#[cfg(test)]
+mod undo_tests {
+    #[test]
+    fn the_undo_card_names_what_came_back() {
+        assert_eq!(super::undo_what(r#"{"widgets":[1],"dockPins":["a"],"x":1}"#, r#"{"widgets":[2],"dockPins":["a"],"x":2}"#), ["виджеты", "настройки"]);
+        assert_eq!(super::undo_what(r#"{"wallpaper":"a"}"#, r#"{"wallpaper":"b"}"#), ["обои"]);
+        assert_eq!(super::undo_what("{", "{}"), ["настройки"]);
     }
 }

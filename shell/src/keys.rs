@@ -205,6 +205,7 @@ pub const BINDS: &[Bind] = &[
     b("lock", "shell", "Mod+Escape", "repeat=false allow-when-locked=false", r#"spawn "nemo-shell" "msg" "lock";"#, "заблокировать", "Lock screen", true),
     b("power", "shell", "Mod+Shift+E", NR, r#"spawn "nemo-shell" "msg" "power";"#, "меню питания", "Power menu", true),
     b("power-2", "shell", "Ctrl+Alt+Delete", NR, r#"spawn "nemo-shell" "msg" "power";"#, "меню питания (второе)", "Power menu (second)", false),
+    b("undo", "shell", "Mod+Z", NR, r#"spawn "nemo-shell" "msg" "undo";"#, "отменить изменение стола", "Undo desktop change", true),
     b("displays", "shell", "Mod+P", NR, r#"spawn "nemo-shell" "msg" "displays";"#, "режимы экранов", "Display modes", true),
     b("bar", "shell", "Mod+B", NR, r#"spawn "nemo-shell" "msg" "bar";"#, "спрятать бар", "Toggle bar", true),
     b("stacking", "shell", "Mod+Shift+Space", NR, r#"spawn "nemo-shell" "msg" "stacking";"#, "режим: стол / лента", "Mode: desk / tiling", true),

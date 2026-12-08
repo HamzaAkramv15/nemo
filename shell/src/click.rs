@@ -254,10 +254,7 @@ impl App {
             }
             Act::RecordStop => crate::recording::stop(),
             Act::SettingsUndo => {
-                if self.settings_undo() {
-                    self.toast_note("изменение отменено", "вернулось то, что было до последнего изменения");
-                }
-                self.dirty(&SKind::Modal);
+                self.desktop_undo();
             }
             Act::HwCycle(provider, id) => {
                 if let Some(c) = crate::hw::controls().into_iter().find(|c| c.provider == provider && c.id == id) {

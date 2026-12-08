@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Undo for the desktop (Super+Z):** takes back the last change to widgets, dock, wallpaper, bar or settings from anywhere, and the card says what came back; with nothing to undo it says so.
 - **Display modes (Super+P):** a small menu like Windows' Win+P: only this screen, extend, second screen only, duplicate (experimental, through wl-mirror). Each choice goes through the usual apply with «keep? reverting in 15 s». The screens page has the same four buttons when a second screen is connected; with one screen the menu says so and offers only the page. Not yet tried with a real HDMI screen.
 - **Menus:** going back keeps your place, Esc steps back a level, a letter jumps to the next item starting with it, Home/End.
 - **The launcher learns:** settings pages, system actions and app actions you pick often and lately rise, like apps already did.

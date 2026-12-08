@@ -100,6 +100,7 @@ impl crate::app::App {
             "power" => self.toggle_modal(Modal::Power, false),
             "settings" => self.toggle_modal(Modal::Settings, false),
             "displays" => self.open_display_modes(),
+            "undo" => self.desktop_undo(),
             c if c.starts_with("display ") => self.display_mode(c["display ".len()..].trim()),
             "walls" => self.walls_open(false),
             "welcome" => self.welcome_open("hello"),

@@ -156,6 +156,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("Play / pause", "Reproduzir / pausar"),
     ("Power menu", "Menu de energia"),
     ("Display modes", "Modos de tela"),
+    ("Undo desktop change", "Desfazer mudança da área de trabalho"),
     ("Power menu (second)", "Menu de energia (alternativo)"),
     ("Power off monitors", "Apagar monitores"),
     ("Previous track", "Faixa anterior"),
@@ -1646,4 +1647,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("duplicate", "duplicar"),
     ("only this", "só esta"),
     ("only second", "só a segunda"),
+    ("nothing to undo", "nada para desfazer"),
+    ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z desfaz mudanças da área de trabalho: widgets, dock, papel de parede, configurações"),
 ];

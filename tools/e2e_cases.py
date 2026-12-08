@@ -202,6 +202,14 @@ def case_undo(e):
     e.settle(1.2)
     c = e.cfg()
     e.check(c.get("widgetRadius") == -1, f"second undo takes back the one before (radius {c.get('widgetRadius')})")
+    # Super+Z (msg undo) does the same from anywhere, settings closed
+    e.send("t:slider widget_radius 0.4", 0.2)
+    e.settle(1.5)
+    e.check(e.cfg().get("widgetRadius") == 9, "a third change was made")
+    e.send("t:close", 0.5)
+    e.send("undo", 1.2)
+    c = e.cfg()
+    e.check(c.get("widgetRadius") == -1, f"Super+Z undoes with settings closed (radius {c.get('widgetRadius')})")
 
 
 def nav(e, what):

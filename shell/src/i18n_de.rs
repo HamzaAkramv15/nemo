@@ -1768,6 +1768,8 @@ const DE: &[(&str, &str)] = &[
     ("effects", "Effekte"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "Sitzung: Apps beim Anmelden wieder öffnen, Nemos Teile in der niri-Konfiguration, Schnellaktionen"),
     ("pills", "Kapseln"),
+    ("Undo desktop change", "Desktop-Änderung rückgängig"),
+    ("back as it was: {}", "wieder wie vorher: {}"),
     ("Display modes", "Bildschirmmodi"),
     ("the last restart-time update worked: {} packages", "das letzte Update beim Neustart hat geklappt: {} Pakete"),
     ("the last restart-time update failed: {}", "das letzte Update beim Neustart ist fehlgeschlagen: {}"),
@@ -1821,4 +1823,6 @@ const DE: &[(&str, &str)] = &[
     ("duplicate", "duplizieren"),
     ("only this", "nur dieser"),
     ("only second", "nur zweiter"),
+    ("nothing to undo", "nichts rückgängig zu machen"),
+    ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z nimmt Änderungen am Desktop zurück: Widgets, Dock, Hintergrund, Einstellungen"),
 ];
