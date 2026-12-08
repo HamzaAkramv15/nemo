@@ -1825,4 +1825,5 @@ const PL: &[(&str, &str)] = &[
     ("only second", "tylko drugi"),
     ("nothing to undo", "nie ma czego cofnąć"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z cofa zmiany pulpitu: widżety, dok, tapeta, ustawienia"),
+    ("all as usual", "wszystko w normie"),
 ];

@@ -70,6 +70,7 @@ impl App {
                     self.st.apps = icons::load_apps();
                     self.st.apps_stamp = stamp;
                 }
+                self.st.launcher.why = crate::why::reasons(&self.st);
                 self.st.launcher.open(clip, &self.st.apps, &self.st.niri.wins);
                 if clip {
                     launcher::load_clip(self.tx.clone());

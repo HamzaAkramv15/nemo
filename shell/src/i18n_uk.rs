@@ -1825,4 +1825,5 @@ const UK: &[(&str, &str)] = &[
     ("only second", "лише другий"),
     ("nothing to undo", "нічого скасовувати"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z повертає зміни стільниці: віджети, док, шпалери, налаштування"),
+    ("all as usual", "усе як завжди"),
 ];

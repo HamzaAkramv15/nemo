@@ -51,6 +51,8 @@ pub enum Kind {
     Act(usize),
     /// действие из .desktop программы: (номер программы, номер действия)
     DAct(usize, usize),
+    /// «почему?» (why.rs): куда вести — «popup X» или вкладка настроек
+    Why(&'static str),
 }
 
 #[derive(Clone, Debug)]
@@ -73,6 +75,8 @@ pub struct Pin {
 
 #[derive(Default)]
 pub struct LState {
+    /// «почему?»: необычное сейчас (why.rs), собирается при открытии
+    pub why: Vec<crate::why::Reason>,
     pub field: Field,
     pub cur: usize,
     pub scroll: usize,
@@ -375,6 +379,15 @@ impl LState {
                     .collect();
                 self.cur = self.cur.min(self.items.len().saturating_sub(1));
                 return;
+            }
+            // «почему?»: всё необычное сейчас — что и почему, строка ведёт туда, где это меняют (Y7)
+            if crate::why::WORDS.contains(&q.as_str()) {
+                if self.why.is_empty() {
+                    out.push(Item { kind: Kind::Why("diag"), name: "всё как обычно".into(), sub: crate::tf!("ничего необычного: звук, сеть, уведомления и здоровье в порядке", "nothing unusual: sound, network, notifications and health are fine", "nada incomum: som, rede, notificações e saúde estão bem"), icon: "check".into() });
+                }
+                for w in &self.why {
+                    out.push(Item { kind: Kind::Why(w.go), name: w.what.clone(), sub: format!("{} · {}", w.why, w.fix), icon: w.icon.into() });
+                }
             }
             if HELP_WORDS.contains(&q.as_str()) {
                 out.push(Item { kind: Kind::Sys("keys"), name: "все сочетания клавиш".into(), sub: "система".into(), icon: "keys".into() });
@@ -765,6 +778,15 @@ impl App {
                     App::spawn(&a.command.clone());
                 }
             }
+            Kind::Why(go) => {
+                self.close_modal();
+                if go.starts_with("popup ") {
+                    self.ipc(go);
+                } else {
+                    self.open_settings_tab(go);
+                }
+                return;
+            }
             Kind::DAct(ai, j) => {
                 if let Some((app, exec)) = self.st.apps.get(ai).and_then(|a| a.actions.get(j).map(|x| (a.clone(), x.1.clone()))) {
                     *self.st.launcher.counts.entry(app.id.clone()).or_insert(0) += 1;
@@ -1045,7 +1067,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
                 ui.cv.icon("pin", x, cy - 7, 2, t.red);
                 x += 24;
             }
-            Kind::Sys(_) | Kind::Calc(_) | Kind::Emoji(_) | Kind::Setting(_) | Kind::Cmd(_) | Kind::File(_) | Kind::Act(_) => {
+            Kind::Sys(_) | Kind::Calc(_) | Kind::Emoji(_) | Kind::Setting(_) | Kind::Cmd(_) | Kind::File(_) | Kind::Act(_) | Kind::Why(_) => {
                 ui.cv.icon(&it.icon, x, cy - 7, 2, t.red);
                 x += 26;
             }

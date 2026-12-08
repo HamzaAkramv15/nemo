@@ -1514,4 +1514,5 @@ const PAIRS: &[(&str, &str)] = &[
     ("только второй", "only second"),
     ("отменять нечего", "nothing to undo"),
     ("Super+Z возвращает изменения стола: виджеты, док, обои, настройки", "Super+Z takes back desktop changes: widgets, dock, wallpaper, settings"),
+    ("всё как обычно", "all as usual"),
 ];

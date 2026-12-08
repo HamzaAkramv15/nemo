@@ -1649,4 +1649,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("only second", "só a segunda"),
     ("nothing to undo", "nada para desfazer"),
     ("Super+Z takes back desktop changes: widgets, dock, wallpaper, settings", "Super+Z desfaz mudanças da área de trabalho: widgets, dock, papel de parede, configurações"),
+    ("all as usual", "tudo normal"),
 ];
