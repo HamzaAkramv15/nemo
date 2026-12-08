@@ -234,8 +234,13 @@ impl App {
             }
             Msg::Plugin(id, p) => {
                 if self.st.plugins.shown.get(&id) != Some(&p) {
+                    // виджеты «скрипт» читают тот же ответ («x:имя»): перерисовать и их, а не только бар (WB1)
+                    let widgets: Vec<u32> = self.st.set.widgets.iter().filter(|w| w.kind == "script" && format!("x:{}", w.source) == id).map(|w| w.id).collect();
                     self.st.plugins.shown.insert(id, p);
                     self.dirty(&SKind::Bar);
+                    for w in widgets {
+                        self.dirty(&SKind::Widget(w));
+                    }
                 }
             }
             Msg::LFiles(q, found) => {
