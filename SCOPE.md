@@ -10,6 +10,14 @@ A pixel-art desktop for the niri Wayland compositor: one shell that draws everyt
 (files, view, play, shot, greet, monitor) and a patched niri. It aims to be **light, understandable and trustworthy**:
 it costs almost nothing when idle, it explains what is happening and why, and it never loses your work or your settings.
 
+## Identity (decided 2026-12-08)
+
+**A pixel-art desktop that tells you what it's doing.**
+- **Shapes are pixel art:** edges, icons, buttons, the bar and animations sit on whole pixels, never smoothed. Pixel fonts for titles and small labels.
+- **Text you read stays readable:** settings, notifications, file names and long text use the clean UI font.
+- **Behaviour is the identity:** Nemo says what happens and why, never loses your work or settings, and costs almost nothing when idle.
+- Themes (also ones inspired by other desktops) are variations inside this pixel language, never a swap of the identity.
+
 ## How an idea is judged
 
 Every new card answers these five questions. An idea that fails one needs a written reason in the plan.
