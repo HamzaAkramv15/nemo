@@ -1767,4 +1767,6 @@ const UK: &[(&str, &str)] = &[
     ("power & sleep", "живлення й сон"),
     ("effects", "ефекти"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Nemo в конфігу niri, швидкі дії"),
+    ("pills", "пігулки"),
+    ("a capsule for each group", "плашка в кожної групи"),
 ];

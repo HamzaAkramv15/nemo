@@ -222,6 +222,8 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
     opt_btn(ui, R::new(rx, y + 192, rw, 26), "модули середины", align, Act::SCycle("bar_center_align"));
     let shape = if crate::bar::strip(s) {
         if crate::bar::vert(s) { "столбец во всю высоту" } else { "полоса во всю ширину" }
+    } else if crate::bar::pills(s) {
+        "плашка у каждой группы"
     } else if crate::bar::split(s) {
         "три отдельные плашки"
     } else if s.bar_float {
@@ -252,6 +254,11 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(b.x + half + 20, y, half, 40), "просвет между плашками", (s.bar_split_gap - 2) as f32 / 30.0, &format!("{} px", s.bar_split_gap), 30, Act::SSlider("bar_split_gap", 0.0, 1.0, 30));
     }
     y += 50;
+    // таблетки (BN1): только у раздельного бара сверху или снизу
+    if crate::bar::split(s) {
+        crate::schema::toggle(ui, st, R::new(b.x, y, half, 40), "bar_pills", None);
+        y += 50;
+    }
     y = title(ui, b.x, y, b.w, "отступы и разделители");
     let style = match s.bar_sep.as_str() {
         "line" => "черта",

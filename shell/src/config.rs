@@ -301,6 +301,8 @@ pub struct Settings {
     pub bar_float: bool,
     /// раздельный бар: три отдельные плашки (левая группа, середина, правая) с просветами между ними; остров — середина
     pub bar_split: bool,
+    /// раздельный бар «таблетками»: каждая группа между разделителями — своя плашка (идея bnsplits, BN1)
+    pub bar_pills: bool,
     /// стиль плашки плавающего и раздельного бара (widgetpanel::STYLES); пусто — классический вид темы
     pub bar_panel: String,
     /// радиус скругления плашек бара, px (-1 — как задумано стилем или темой)
@@ -824,6 +826,7 @@ impl Default for Settings {
             bar_v: 1,
             bar_float: false,
             bar_split: false,
+            bar_pills: false,
             kbd_light: "idle_battery".into(),
             kbd_idle_secs: 20,
             bar_width_pc: 100,

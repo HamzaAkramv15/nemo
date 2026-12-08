@@ -101,6 +101,24 @@ pub fn split(s: &Settings) -> bool {
     s.bar_split && !vert(s)
 }
 
+/// раздельный бар таблетками: плашка у каждой группы между разделителями
+pub fn pills(s: &Settings) -> bool {
+    split(s) && s.bar_pills
+}
+
+/// отступ модулей от края плашки раздельного бара
+const PAD_IN: i32 = 8;
+
+/// место разделителя в ряду: черта; у таблеток — просвет между плашками (и их поля), без черты
+fn sep_room(st: &State) -> i32 {
+    let (gap, sw) = (st.set.num("bar_gap"), st.set.num("bar_sep_w"));
+    if pills(&st.set) {
+        (2 * PAD_IN + st.set.bar_split_gap - 2 * gap).max(0)
+    } else {
+        sw
+    }
+}
+
 /// плашка бара (плавающего, раздельного, уже экрана): выбранный стиль подложки или классический вид темы
 pub(crate) fn plate(ui: &mut Ui, st: &State, r: R) {
     let t = ui.t;
@@ -167,7 +185,7 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
     let tw_now = if over > 0 { tasks_width(st, out, nat - over) } else { nat };
     if split(set) {
         // раздельный бар: сначала меряем группы (draw = false), рисуем под ними плашки, потом сами модули
-        let pad_in = 8;
+        let pad_in = PAD_IN;
         let le = row(ui, st, out, &mut set.bar_left.iter(), pad_l, 1, false, tw(0, tw_now));
         let rs = row(ui, st, out, &mut set.bar_right.iter().rev(), w - pad_r, -1, false, tw(2, tw_now));
         let (sx0, sx1) = (if le > pad_l { le + mid } else { le }, if rs < w - pad_r { rs - mid } else { rs });
@@ -189,6 +207,22 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
             let hi = plates.iter().find(|p| p.x > 0).map_or(c.right(), |p| c.right().min(p.x - gap));
             if hi > lo {
                 plates.push(R::new(lo, 0, hi - lo, H));
+            }
+        }
+        if pills(set) {
+            // таблетки: вместо трёх плашек — по одной на каждую группу между разделителями
+            plates.clear();
+            for (a, b) in spans(ui, st, out, &mut set.bar_left.iter(), pad_l, 1, tw(0, tw_now)).into_iter().chain(spans(ui, st, out, &mut set.bar_right.iter().rev(), w - pad_r, -1, tw(2, tw_now))) {
+                plates.push(R::new(a - pad_in, 0, b - a + 2 * pad_in, H));
+            }
+            if gw > 0 && !crate::island::shows(st) {
+                let (lo, hi) = (sx0 - mid + set.bar_split_gap, sx1 + mid - set.bar_split_gap);
+                for (a, b) in spans(ui, st, out, &mut set.bar_center.iter(), scx, 1, tw(1, tw_now)) {
+                    let (x0, x1) = ((a - pad_in).max(lo), (b + pad_in).min(hi));
+                    if x1 > x0 {
+                        plates.push(R::new(x0, 0, x1 - x0, H));
+                    }
+                }
             }
         }
         for p in plates {
@@ -222,7 +256,8 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
 /// видимыми модулями: без пар и висячих по краям. Возвращает внешний край последнего модуля (x0,
 /// если модулей нет); draw = false — только меряет; tw — ширина окон стола в этом ряду (0 — их нет)
 fn row(ui: &mut Ui, st: &State, out: &str, list: &mut dyn Iterator<Item = &String>, x0: i32, dir: i32, draw: bool, tw: i32) -> i32 {
-    let (gap, sw) = (st.set.num("bar_gap"), st.set.num("bar_sep_w"));
+    let (gap, sw) = (st.set.num("bar_gap"), sep_room(st));
+    let drawn_sep = !pills(&st.set);
     let mut x = x0;
     let (mut pending, mut any) = (false, false);
     for m in list {
@@ -238,7 +273,7 @@ fn row(ui: &mut Ui, st: &State, out: &str, list: &mut dyn Iterator<Item = &Strin
             x += dir * gap;
         }
         if pending {
-            if draw {
+            if draw && drawn_sep {
                 sep(ui, st, if dir > 0 { x } else { x - sw }, sw);
             }
             x += dir * (sw + gap);
@@ -256,6 +291,42 @@ fn row(ui: &mut Ui, st: &State, out: &str, list: &mut dyn Iterator<Item = &Strin
         any = true;
     }
     x
+}
+
+/// группы ряда между разделителями: края (меньший, больший) каждой, как их расставит row(); для таблеток
+fn spans(ui: &mut Ui, st: &State, out: &str, list: &mut dyn Iterator<Item = &String>, x0: i32, dir: i32, tw: i32) -> Vec<(i32, i32)> {
+    let (gap, sw) = (st.set.num("bar_gap"), sep_room(st));
+    let mut x = x0;
+    let (mut pending, mut any) = (false, false);
+    let mut v: Vec<(i32, i32)> = vec![];
+    let mut start = x0;
+    for m in list {
+        if m == "sep" {
+            pending = any;
+            continue;
+        }
+        let mw = if m == "tasks" { tw } else { module(ui, st, out, m, 0, true) };
+        if mw == 0 {
+            continue;
+        }
+        if any {
+            x += dir * gap;
+        }
+        if pending {
+            v.push((start.min(x - dir * gap), start.max(x - dir * gap)));
+            x += dir * (sw + gap);
+            pending = false;
+            start = x;
+        } else if !any {
+            start = x;
+        }
+        x += dir * mw;
+        any = true;
+    }
+    if any {
+        v.push((start.min(x), start.max(x)));
+    }
+    v
 }
 
 /// разделитель шириной w от x: точки, черта, клетки или просто место

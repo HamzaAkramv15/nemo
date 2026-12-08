@@ -1601,4 +1601,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("power & sleep", "energia e sono"),
     ("effects", "efeitos"),
     ("session: reopen apps at login, Nemo's parts in the niri config, quick actions", "sessão: reabrir apps ao entrar, partes do Nemo na configuração do niri, ações rápidas"),
+    ("pills", "pílulas"),
+    ("a capsule for each group", "uma cápsula por grupo"),
 ];

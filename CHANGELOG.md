@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Pills bar:** a new switch for the split bar (settings → bar, «pills»): every group between separators becomes its own capsule, like workspaces · stats · clock · weather · toggles · battery; the separators turn into gaps. An idea from bnsplits' dotfiles, drawn in Nemo's own style.
 - **Settings sorted by what they hold:** groups are appearance, desktop, devices, apps, accessibility and system («every day» and «diagnostics» are gone). Caffeine moved to «power & sleep» beside lock and screen-off, night light has its own page beside screens, the Nemo fish moved to notifications, «view» is called «effects», language & time sit in system. Page keys are unchanged, so links, search and the launcher still open the same pages.
 ## 3.3.1
 

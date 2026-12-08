@@ -455,7 +455,7 @@ Applying one switches your other widgets off instead of deleting them and rememb
 
 `barPanel` (default `""` = the classic look of the theme): the style of the floating and split bar plates (the same names as `widgetPanel`). `barRadius` and `barBorder` (default `-1`): their corner radius and border width. `barSplitGap` (default `6`; 2 to 32, px): the smallest gap between the plates of the split bar.
 
-`barSplit` (default `false`): split bar: three separate plates (left group, middle, right) with gaps instead of one strip; the island is the middle one. `kbdLight` (default `"idle_battery"`; `keep` or `idle`): the keyboard backlight goes out when idle (by default only on battery) and comes back with the first key; `kbdIdleSecs` (default `20`): after how many seconds. It goes through logind, no root; on an ASUS TUF the backlight drew about 1.5 W.
+`barSplit` (default `false`): split bar: three separate plates (left group, middle, right) with gaps instead of one strip; the island is the middle one. `barPills` (default `false`; only with `barSplit`): every group between separators gets its own capsule (workspaces · stats · clock · weather · toggles · battery), the separators become gaps of `barSplitGap`. `kbdLight` (default `"idle_battery"`; `keep` or `idle`): the keyboard backlight goes out when idle (by default only on battery) and comes back with the first key; `kbdIdleSecs` (default `20`): after how many seconds. It goes through logind, no root; on an ASUS TUF the backlight drew about 1.5 W.
 
 `widgets` is a list of `{"id", "kind", "on", "x", "y", "source", "style", "anim", "size",
 "color", "frame", "label", "seconds", "date", "text"}`: `kind` is `clock` `graph` `net` `media`

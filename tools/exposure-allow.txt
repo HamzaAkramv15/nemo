@@ -1,6 +1,7 @@
 # file CONSTANT class reason. class: allow (kept in code, with the reason) or "expose" (a work item: it becomes a schema row or a token).
 # Every constant in the surface code must be here (tools/exposure.sh fails on one that is not); the number of "expose" rows may only fall.
 animtab.rs HOLD allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
+bar.rs PAD_IN allow inner margin of the split bar's plates (the pixel rhythm of the bar); was a local literal 8
 app.rs BAR_H expose the height of the bar (also dock/bar size settings exist for part of it)
 app.rs TITLE_H expose the height of window title strips
 audio.rs BANDS allow a limit, a protocol or a measurement constant, not a look

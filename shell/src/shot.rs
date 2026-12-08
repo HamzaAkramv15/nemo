@@ -22,6 +22,7 @@ const TARGETS: &[&str] = &[
     "bar:pill",
     "bar:float",
     "bar:split",
+    "bar:pills",
     "bar:compact",
     "bar:sys",
     "bar:sys-graph",
@@ -331,9 +332,16 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         let (set, media, wins) = (st.set.clone(), st.media.title.clone(), st.niri.wins.clone());
         let v = |xs: &[&str]| xs.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         st.set.bar_float = true;
-        st.set.bar_split = arg == "split";
+        st.set.bar_split = arg == "split" || arg == "pills";
+        st.set.bar_pills = arg == "pills";
         st.set.bar_center_align = "center".into();
-        if arg == "pill" {
+        if arg == "pills" {
+            // таблетки (BN1): у каждой группы своя плашка, как в раскладке bnsplits
+            st.set.bar_width_pc = 100;
+            st.set.bar_left = v(&["workspaces", "sep", "cpu", "temp", "ram"]);
+            st.set.bar_center = v(&["clock", "sep", "weather"]);
+            st.set.bar_right = v(&["caffeine", "night", "notif", "vol", "bt", "net", "sep", "bat"]);
+        } else if arg == "pill" {
             // как в issue: плашка 60 %, столы и длинный трек слева, часы ровно по центру
             st.set.bar_width_pc = 60;
             st.set.bar_left = v(&["workspaces", "sep", "media"]);
