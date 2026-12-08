@@ -41,6 +41,10 @@ impl App {
     }
 
     pub(crate) fn tick(&mut self) {
+        // переход обоев закончился: прежняя картинка больше не нужна (до 33 МБ на 4K)
+        if self.st.wall_prev.is_some() && self.st.wall_changed.elapsed() > crate::wall::TRANSITION {
+            self.st.wall_prev = None;
+        }
         reap_inherited();
         self.caffeine_tick();
         // тихие часы наступили или кончились: значки колокольчика меняются сами

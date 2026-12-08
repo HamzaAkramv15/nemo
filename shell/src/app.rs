@@ -381,6 +381,10 @@ pub struct State {
     pub cal_month: i32,
     pub blink: bool,
     pub wall: Option<std::rc::Rc<crate::gfx::Img>>,
+    /// прежние обои на время перехода к новым (DH2): клетки старой картинки тают узором Байера; после перехода — None
+    pub wall_prev: Option<std::rc::Rc<crate::gfx::Img>>,
+    /// когда сменились обои (начало перехода)
+    pub wall_changed: std::time::Instant,
     /// в wall лежит уменьшенная копия (wall_park): полная уже у niri
     pub wall_parked: bool,
     pub wall_stamp: u64,
@@ -662,6 +666,8 @@ impl State {
             cal_month: 0,
             blink: true,
             wall: None,
+            wall_prev: None,
+            wall_changed: std::time::Instant::now(),
             wall_parked: false,
             wall_stamp: 0,
             started: Instant::now(),

@@ -387,6 +387,9 @@ fn shrink(img: &Img, max: i32) -> Img {
 }
 
 /// обои на весь экран «как обложка» (картинка уже в пропорциях экрана — без обрезки)
+/// сколько тают прежние обои при смене (DH2)
+pub const TRANSITION: std::time::Duration = std::time::Duration::from_millis(700);
+
 pub fn cover(ui: &mut Ui, img: &Img, w: i32, h: i32) {
     nemo_px::face::cover(ui, img, w, h);
 }
@@ -396,6 +399,25 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     ui.cv.fill(R::new(0, 0, w, h), t.bg);
     if let Some(img) = &st.wall {
         cover(ui, img, w, h);
+    }
+    // переход: клетки прежних обоев, ещё не растаявшие по матрице Байера (в духе пиксельного вида, без размытия и без GPU)
+    if let Some(old) = &st.wall_prev {
+        let k = st.wall_changed.elapsed().as_secs_f32() / TRANSITION.as_secs_f32();
+        if k < 1.0 {
+            ui.anim = true;
+            const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+            let cell = 32;
+            for cy in 0..(h + cell - 1) / cell {
+                for cx in 0..(w + cell - 1) / cell {
+                    let th = BAYER[((cy % 4) * 4 + cx % 4) as usize] as f32 / 16.0;
+                    if th >= k {
+                        ui.cv.push_clip(R::new(cx * cell, cy * cell, cell, cell));
+                        cover(ui, old, w, h);
+                        ui.cv.pop_clip();
+                    }
+                }
+            }
+        }
     }
     if st.set.wall_kanji {
         // знак Nemo в правом нижнем углу: рыбка и слово (раньше здесь был иероглиф 闇); ключ
@@ -577,6 +599,10 @@ impl App {
         if n != self.wall_job {
             return;
         }
+        // переход (DH2): прежние обои тают клетками поверх новых — только при включённых анимациях и если было что показывать
+        let old = self.st.wall.take();
+        self.st.wall_prev = if self.st.set.anim() && img.is_some() { old } else { None };
+        self.st.wall_changed = std::time::Instant::now();
         self.st.wall = img.map(std::rc::Rc::new);
         self.st.wall_parked = false;
         self.wall_reload = false;

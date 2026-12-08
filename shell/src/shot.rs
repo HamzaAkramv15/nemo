@@ -121,6 +121,7 @@ const TARGETS: &[&str] = &[
     "popup:profile",
     "popup:tray",
     "walls",
+    "wall-transition",
     "walls-accent",
     "menu:widget",
     "widget:clock",
@@ -302,8 +303,14 @@ pub fn run(args: &[String]) -> i32 {
         let path = out.join(format!("{}.png", t.replace(':', "-")));
         // свой снимок может поменять настройку (walls-accent включает акцент из обоев): следующие снимки — с прежней
         let accent_before = st.set.wall_accent;
+        let (wall_before, kanji_before) = (st.wall.clone(), st.set.wall_kanji);
         shoot(&mut st, &mut res, t, &path);
         st.set.wall_accent = accent_before;
+        if t == "wall-transition" {
+            st.wall = wall_before;
+            st.wall_prev = None;
+            st.set.wall_kanji = kanji_before;
+        }
         if fit {
             // эти снимки и проверяют тесноту: там многоточие — задуманное
             let p: Vec<String> = nemo_px::gfx::fit_report().into_iter().filter(|p| !(CROWD.contains(&t.as_str()) && p.starts_with("cut "))).collect();
@@ -816,6 +823,17 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
             crate::cheat::SIZE
         }
+        "wall-transition" => {
+            // DH2: на середине перехода — клетки прежних обоев (тёмные полосы) ещё не растаяли поверх новых (полосы акцента)
+            let (w, h) = (960, 540);
+            let img = |a: u32, b: u32| crate::gfx::Img { w, h, px: (0..w * h).map(|i| if (i / w / 60) % 2 == 0 { 0xff000000 | a } else { 0xff000000 | b }).collect() };
+            let t = st.t;
+            st.wall = Some(std::rc::Rc::new(img(t.red.0 & 0xffffff, t.ember.0 & 0xffffff)));
+            st.wall_prev = Some(std::rc::Rc::new(img(t.bg.0 & 0xffffff, t.panel.0 & 0xffffff)));
+            st.wall_changed = Instant::now() - std::time::Duration::from_millis(350);
+            st.set.wall_kanji = false;
+            (w, h)
+        }
         "walls" | "walls-accent" => {
             st.modal = Some(Modal::Walls);
             if kind == "walls-accent" {
@@ -1174,6 +1192,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "reply" => crate::reply::draw(&mut ui, st, w, h),
             "power" | "power-armed" => crate::power::draw(&mut ui, st, w, h),
             "walls" | "walls-accent" => crate::walls::draw(&mut ui, st, w, h),
+            "wall-transition" => crate::wall::draw(&mut ui, st, w, h),
             "cheat" => crate::cheat::draw(&mut ui, st, w, h),
             "gallery-window" => crate::gallery::window(&mut ui, st, w, h),
             "popup" => crate::popups::draw(&mut ui, st, w, h),
