@@ -1499,4 +1499,5 @@ const PAIRS: &[(&str, &str)] = &[
     ("← → листать · Enter — поставить · F — избранное · пробел — взглянуть · Esc — закрыть", "← → browse · Enter sets it · F favourite · Space peek · Esc close"),
     ("пробел — снова колода", "Space — back to the deck"),
     ("✓ поставлено", "✓ set"),
+    ("поставить обои", "set wallpaper"),
 ];

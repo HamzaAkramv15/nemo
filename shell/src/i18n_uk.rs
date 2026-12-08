@@ -1804,4 +1804,5 @@ const UK: &[(&str, &str)] = &[
     ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → гортати · Enter — поставити · F — вибране · пробіл — глянути · Esc — закрити"),
     ("Space — back to the deck", "пробіл — знову колода"),
     ("✓ set", "✓ поставлено"),
+    ("set wallpaper", "поставити шпалери"),
 ];

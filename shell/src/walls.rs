@@ -23,8 +23,8 @@ const COLS: usize = 1;
 const HAND: usize = 4;
 const ROWS: usize = 2 * HAND + 1;
 /// клетка 16:9 и зазор между клетками
-const TW: i32 = 426;
-const TH: i32 = 242;
+const TW: i32 = 540;
+const TH: i32 = 310;
 const GAP: i32 = 14;
 /// под картинкой карточки: полоса палитры и имя файла
 const LABEL: i32 = 28;
@@ -217,7 +217,7 @@ fn card_theme(st: &State, acc: Option<u32>) -> nemo_px::theme::Theme {
 /// карта руки на смещении d от передней: прямоугольник карты (картинка — внутри с полями) и масштаб
 fn card_rect(d: i32, w: i32, h: i32) -> (R, f32) {
     // рука по высоте экрана: на 1080 строк — как задумано, на 720 — меньше, на 4K — не больше 1.3
-    let g = (h as f32 / 1080.0).clamp(0.75, 1.3);
+    let g = (h as f32 / 1080.0).clamp(0.75, 1.3) * 0.72;
     let s = (1.0 - 0.13 * d.unsigned_abs() as f32) * g;
     // картинка масштабируется, место под текст — нет (буквы пиксельного шрифта одного размера)
     let (cw, ch) = (((TW + 10) as f32 * s) as i32, ((TH - 6) as f32 * s) as i32 + 76);
@@ -256,6 +256,80 @@ fn ease(t: f32) -> f32 {
     1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
 }
 
+/// фон колоды: картинка крупными клетками (cell px) — пиксельная замена размытию, на всю поверхность w×h
+fn mosaic(ui: &mut Ui, img: &Img, w: i32, h: i32, cell: i32) {
+    if img.w <= 0 || img.h <= 0 {
+        return;
+    }
+    let cell = cell.max(4);
+    // как cover: картинка заполняет экран, лишнее по краям обрезано
+    let k = (w as f32 / img.w as f32).max(h as f32 / img.h as f32);
+    let (ox, oy) = ((img.w as f32 * k - w as f32) / 2.0, (img.h as f32 * k - h as f32) / 2.0);
+    let mut y = 0;
+    while y < h {
+        let mut x = 0;
+        while x < w {
+            let sx = (((x + cell / 2) as f32 + ox) / k) as i32;
+            let sy = (((y + cell / 2) as f32 + oy) / k) as i32;
+            let p = img.px[(sy.clamp(0, img.h - 1) * img.w + sx.clamp(0, img.w - 1)) as usize];
+            ui.cv.fill(R::new(x, y, cell, cell), crate::gfx::C(0xff00_0000 | (p & 0x00ff_ffff)));
+            x += cell;
+        }
+        y += cell;
+    }
+}
+
+/// живые обои (анимация, видео): им колода показывает мозаику и большую картинку в середине
+fn is_live(p: &Path) -> bool {
+    matches!(p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("gif" | "mp4" | "webm" | "mkv"))
+}
+
+/// схема стола поверх уменьшенных обоев: бар (его край и толщина), виджеты на своих местах и док — в цветах темы th,
+/// чтобы было видно, как стол будет выглядеть с этими обоями. r — уменьшенный экран w×h
+fn desk_preview(ui: &mut Ui, st: &State, th: &nemo_px::theme::Theme, r: R, w: i32, h: i32) {
+    let k = r.w as f32 / w.max(1) as f32;
+    let sc = |v: i32| ((v as f32) * k).round() as i32;
+    // бар
+    let bh = sc(crate::app::BAR_H).max(3);
+    let bar = if crate::bar::low(&st.set) { R::new(r.x, r.bottom() - bh, r.w, bh) } else { R::new(r.x, r.y, r.w, bh) };
+    if !crate::bar::vert(&st.set) {
+        ui.cv.fill(bar, th.bg.alpha(0.85));
+        // рабочие столы, часы, значки справа — пятнами
+        for i in 0..3 {
+            ui.cv.fill(R::new(bar.x + 3 + i * (bh + 1), bar.y + 1, bh - 2, bh - 2), if i == 0 { th.red } else { th.border });
+        }
+        ui.cv.fill(R::new(bar.x + bar.w / 2 - bh * 2, bar.y + bh / 3, bh * 4, (bh / 3).max(1)), th.text);
+        for i in 0..4 {
+            ui.cv.fill(R::new(bar.right() - 4 - (i + 1) * (bh + 1), bar.y + bh / 3, bh - 2, (bh / 3).max(1)), th.text_dim);
+        }
+    }
+    // виджеты: на своих местах и своего размера, рамка и заголовок в цветах карты
+    for wd in st.set.widgets.iter().filter(|wd| wd.on) {
+        let (ww, wh) = crate::widgets::size_of(wd);
+        let wr = R::new(r.x + sc(wd.x), r.y + sc(wd.y), sc(ww).max(4), sc(wh).max(4));
+        let wr = wr.inter(&r);
+        if wr.w < 3 || wr.h < 3 {
+            continue;
+        }
+        ui.cv.fill(wr, th.panel.alpha(0.9));
+        ui.cv.outline(wr, th.border, 1);
+        ui.cv.fill(R::new(wr.x + 2, wr.y + 2, (wr.w / 2).max(2), 2), th.red);
+        ui.cv.fill(R::new(wr.x + 2, wr.y + 6, wr.w - 4, (wr.h / 5).max(1)), th.text_dim.alpha(0.6));
+    }
+    // док
+    if st.set.dock {
+        let n = 6;
+        let ds = sc(st.set.num("dock_size") + 8).max(3);
+        let dw = n * ds + 6;
+        let dr = R::new(r.x + (r.w - dw) / 2, r.bottom() - ds - 4 - if crate::bar::low(&st.set) { bh } else { 0 }, dw, ds + 2);
+        ui.cv.fill(dr, th.bg.alpha(0.8));
+        for i in 0..n {
+            ui.cv.fill(R::new(dr.x + 3 + i * ds, dr.y + 1, ds - 1, ds - 1), if i == 0 { th.red } else { th.surface_hi });
+        }
+    }
+    let _ = h;
+}
+
 /// маленькое пиксельное сердце (избранное): 7×6 клеток
 fn heart(ui: &mut Ui, x: i32, y: i32, k: i32, c: crate::gfx::C) {
     const H: [&str; 6] = [" ## ## ", "#######", "#######", " ##### ", "  ###  ", "   #   "];
@@ -279,45 +353,67 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let is_on = |i: usize| if i == 0 { own.is_none() } else { own.as_deref() == Some(wl.tiles[i].as_path()) };
     let fav = |i: usize| i > 0 && st.set.wall_favs.iter().any(|f| Path::new(f) == wl.tiles[i].as_path());
     // колода прозрачна: под ней — настоящий стол с виджетами, баром и доком, уже в примеряемых обоях и цветах
+    // во весь экран, как отдельный режим (DH1, по кадру из видео автора): фон — выбранные обои крупной пиксельной мозаикой
+    // (вместо размытия: свой вид и без GPU), притемнённые; сверху — шапка и лента цветов, в середине — большая картинка и
+    // «поставить», внизу — рука. Пока не нажато «поставить», ничего не сохраняется
+    let front_img: Option<&Img> = match (&st.wall, wl.previewing == Some(wl.cur)) {
+        (Some(full), true) => Some(full.as_ref()),
+        _ => wl.thumbs.get(&wl.cur).and_then(|t| t.as_deref()),
+    };
+    // картинка: весь экран — сами обои, чётко, как они встанут. Живые (gif, видео): мозаика и большая картинка в середине,
+    // чтобы было видно движение (WE2)
+    let live = wl.tiles.get(wl.cur).is_some_and(|p| is_live(p));
+    ui.cv.fill(R::new(0, 0, w, h), t.bg);
+    if let Some(img) = front_img {
+        if live {
+            mosaic(ui, img, w, h, (28.0 * (h as f32 / 1080.0).max(0.6)) as i32);
+            ui.cv.fill(R::new(0, 0, w, h), t.bg.alpha(0.5));
+        } else {
+            crate::wall::cover(ui, img, w, h);
+        }
+    }
+    // шапка читается на любых обоях: полупрозрачная полоса сверху
+    ui.cv.fill(R::new(0, 0, w, 96), t.bg.alpha(0.72));
     // ── шапка ──
-    let hb = R::new(0, 0, w, 52);
-    // подложка шапки — и под лентой с подсказкой: на светлых обоях подсказка иначе не читается
-    ui.cv.fill(R::new(0, 0, w, if st.walls.peek { 82 } else { 98 }), t.bg.alpha(0.88));
-    ui.cv.fill(R::new(0, hb.bottom(), w, 1), t.border);
-    ui.cv.icon("image", 20, 18, 2, t.red);
     let title = (ui.tr)("обои").to_string();
-    let tw = ui.f.width(crate::font::px(16), &title);
-    ui.cv.text_in(ui.f, crate::font::px(16), R::new(46, 8, tw + 4, 34), &title, t.text_hi);
     let count = if n == 0 { String::new() } else if wl.more > 0 { format!("{} / {} +{}", wl.cur + 1, n, wl.more) } else { format!("{} / {}", wl.cur + 1, n) };
-    let cw = ui.f.width(PX, &count);
-    ui.cv.text_in(ui.f, PX, R::new(46 + tw + 14, 15, cw + 4, 22), &count, t.text_dim);
-    // кому: столу, экрану входа или обоим
+    ui.cv.icon("image", 28, 26, 3, t.red);
+    let face = crate::font::px(20);
+    let tw = ui.f.width(face, &title);
+    ui.cv.text_in(ui.f, face, R::new(64, 16, tw + 6, 30), &title, t.text_hi);
+    let sub = format!("{count}  ·  {}", nemo_px::paths::pretty(&wl.dir));
+    let sub = ui.f.elide(PX, &sub, 360);
+    ui.cv.text_in(ui.f, PX, R::new(64, 44, 380, 18), &sub, t.text_dim);
+    // справа: кому, порядок, цвета, папка, файл, закрыть — одной плашкой
+    let sort = if st.set.wall_sort == "new" { "новые первыми" } else { "по имени" };
     let chips = [("стол", "target_desktop", Target::Desktop), ("логин", "target_login", Target::Login), ("оба", "target_both", Target::Both)];
-    let mut x = (46 + tw + 14 + cw + 24).max(250);
-    for (label, act, me) in chips {
-        let bw = ui.w(PX, label) + 24;
-        ui.button(R::new(x, 13, bw, 26), label, "", Tone::Plain, wl.target == me, true, Act::SWall(act));
+    let cw: Vec<i32> = chips.iter().map(|c| ui.w(PX, c.0) + 24).collect();
+    let (sw, aw) = (ui.w(PX, sort) + 44, ui.w(PX, "цвета по обоям") + 44);
+    let files_w = if wl.pick { 112 + 142 } else { 0 };
+    let pw = 10 + cw.iter().sum::<i32>() + 4 * 2 + 14 + sw + 6 + aw + 14 + files_w + 30 + 8;
+    let pr = R::new(w - 24 - pw, 18, pw, 40);
+    ui.cv.fill(pr, t.bg.alpha(0.85));
+    ui.cv.outline(pr, t.border, 1);
+    let cy = pr.y + 7;
+    let mut x = pr.x + 10;
+    for ((label, act, me), bw) in chips.into_iter().zip(cw) {
+        ui.button(R::new(x, cy, bw, 26), label, "", Tone::Plain, wl.target == me, true, Act::SWall(act));
         x += bw + 4;
     }
-    x += 12;
-    let sort = if st.set.wall_sort == "new" { "новые первыми" } else { "по имени" };
-    let sw = ui.w(PX, sort) + 44;
-    ui.button(R::new(x, 13, sw, 26), sort, "menu", Tone::Ghost, false, true, Act::SWall("sort"));
-    x += sw + 8;
-    let aw = ui.w(PX, "цвета по обоям") + 44;
-    ui.button(R::new(x, 13, aw, 26), "цвета по обоям", "drop", Tone::Ghost, st.set.wall_accent, true, Act::SWall("accent"));
-    // справа: папка, файл, закрыть
-    ui.ghost(R::new(w - 34, 14, 24, 22), "close", Act::WallsBack);
+    x += 10;
+    ui.button(R::new(x, cy, sw, 26), sort, "menu", Tone::Ghost, false, true, Act::SWall("sort"));
+    x += sw + 6;
+    ui.button(R::new(x, cy, aw, 26), "цвета по обоям", "drop", Tone::Ghost, st.set.wall_accent, true, Act::SWall("accent"));
+    x += aw + 14;
     if wl.pick {
-        ui.button(R::new(w - 44 - 140, 13, 136, 26), "другой файл…", "image", Tone::Plain, false, true, Act::WallsFile);
-        ui.button(R::new(w - 44 - 140 - 112, 13, 106, 26), "папка…", "folder", Tone::Plain, false, true, Act::WallsDir);
+        ui.button(R::new(x, cy, 106, 26), "папка…", "folder", Tone::Plain, false, true, Act::WallsDir);
+        x += 112;
+        ui.button(R::new(x, cy, 136, 26), "другой файл…", "image", Tone::Plain, false, true, Act::WallsFile);
+        x += 142;
     }
-    if wl.peek {
-        ui.text_in(PX, R::new(20, hb.bottom() + 8, w - 40, 20), "пробел — снова колода", t.text);
-        return;
-    }
-    // ── лента цветов: вся папка одной полосой, скобка — рука, метки — избранное ──
-    let rb = R::new(20, hb.bottom() + 10, w - 40, 10);
+    ui.ghost(R::new(x, cy + 2, 24, 22), "close", Act::WallsBack);
+    // ── лента цветов во всю ширину: скобка — рука, метки — избранное ──
+    let rb = R::new(28, 76, w - 56, 8);
     if n > 0 {
         ui.cv.fill(rb, t.bg.alpha(0.7));
         for i in 0..n {
@@ -336,14 +432,34 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let (x0, x1) = (rb.x + (rb.w as i64 * a as i64 / n as i64) as i32, rb.x + (rb.w as i64 * b as i64 / n as i64) as i32);
         ui.cv.outline(R::new(x0 - 2, rb.y - 2, (x1 - x0) + 4, rb.h + 4), t.text_hi, 1);
     }
-    let hint = "← → листать · Enter — поставить · F — избранное · пробел — взглянуть · Esc — закрыть";
-    ui.text_in(PX, R::new(20, rb.bottom() + 6, w - 40, 20), hint, t.text_faint);
-    if n == 0 {
-        nemo_px::states::empty_state(ui, R::new(w / 2 - 220, h / 2 - 60, 440, 150), "image", "читаю папку…", "", None);
+    if wl.peek {
+        // пробел: только обои, без колоды
+        if let Some(img) = front_img {
+            crate::wall::cover(ui, img, w, h);
+        }
+        let msg = (ui.tr)("пробел — снова колода").to_string();
+        let mw = ui.f.width(PX, &msg) + 24;
+        ui.cv.fill(R::new((w - mw) / 2, h - 44, mw, 28), t.bg.alpha(0.85));
+        ui.cv.text_in(ui.f, PX, R::new((w - mw) / 2 + 12, h - 40, mw, 20), &msg, t.text);
         return;
     }
-    if n == 1 {
-        nemo_px::states::empty_state(ui, R::new(w / 2 - 220, h / 2 - 60, 440, 150), "image", "в папке нет картинок (png, jpg, webp)", "выбери другую папку", None);
+    // ── вверху посередине: как будет выглядеть стол — обои с баром, виджетами и доком в цветах этой карты (для живых —
+    // большая картинка, где видно движение); под ним «поставить обои» ──
+    if let Some(img) = front_img {
+        let pw = (w as f32 * if live { 0.38 } else { 0.27 }) as i32;
+        let ph = pw * h.max(1) / w.max(1);
+        let pr = R::new((w - pw) / 2, rb.bottom() + 22, pw, ph);
+        ui.cv.fill(R::new(pr.x - 4, pr.y - 4, pr.w + 8, pr.h + 8), t.bg.alpha(0.7));
+        crate::wall::cover_in(ui, img, pr);
+        if !live {
+            let acc = if st.set.wall_accent { wl.accents.get(&wl.cur).copied().flatten() } else { None };
+            desk_preview(ui, st, &card_theme(st, acc), pr, w, h);
+        }
+        ui.cv.outline(R::new(pr.x - 1, pr.y - 1, pr.w + 2, pr.h + 2), t.red, 1);
+        let done = wl.set_now == Some(wl.cur);
+        let label = if done { "✓ поставлено" } else { "поставить обои" };
+        let lw = ui.w(PX, label) + 50;
+        ui.button(R::new((w - lw) / 2, pr.bottom() + 12, lw, 32), label, if done { "" } else { "check" }, Tone::Primary, done, !done, Act::WallPick(wl.cur));
     }
     // ── рука: от краёв к середине, передняя — последней (сверху) ──
     // под рукой — лёгкая тень, чтобы карты читались на любых обоях
@@ -400,13 +516,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             Some(None) => ui.cv.icon_in("image", pic, 2, th.text_faint),
             None => ui.cv.fill(pic, th.bg),
         }
-        if front && wl.set_now == Some(i) {
-            // поставлено: плашка на карте, без анимации
-            let label = crate::i18n::tr("✓ поставлено").to_string();
-            let lw = ui.f.width(PX, &label) + 16;
-            ui.cv.fill(R::new(pic.right() - lw - 4, pic.y + 4, lw, 22), th.red);
-            ui.cv.text_in(ui.f, PX, R::new(pic.right() - lw + 4, pic.y + 6, lw, 18), &label, th.on_accent);
-        } else if is_on(i) {
+        if is_on(i) {
             ui.cv.fill(R::new(pic.right() - 18, pic.y + 2, 16, 16), th.red);
             ui.cv.icon("check", pic.right() - 14, pic.y + 6, 1, th.on_accent);
         }
@@ -439,6 +549,11 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             ui.zone(r, Act::WallPick(i), Cur::Pointer);
         }
     }
+    // подсказка — внизу поверх руки, мелко, на своей подложке
+    let hint = (ui.tr)("← → листать · Enter — поставить · F — избранное · пробел — взглянуть · Esc — закрыть").to_string();
+    let hw = ui.f.width(PX, &hint) + 20;
+    ui.cv.fill(R::new((w - hw) / 2, h - 24, hw, 22), t.bg.alpha(0.8));
+    ui.cv.text_in(ui.f, PX, R::new((w - hw) / 2 + 10, h - 22, hw, 18), &hint, t.text_dim);
     let _ = (Tone::Danger, GX, GY, GAP, LABEL, MAX);
 }
 
@@ -803,7 +918,7 @@ pub fn mock(st: &mut State) {
             let px = f.pixels().map(|p| 0xff00_0000 | (p.0[0] as u32) << 16 | (p.0[1] as u32) << 8 | p.0[2] as u32).collect();
             st.wall = Some(Rc::new(Img { w: f.width() as i32, h: f.height() as i32, px }));
         }
-        st.walls = Walls { gen: 1, dir: d, tiles, thumbs, accents, cur, top: cur.saturating_sub(HAND), back: true, pick: true, ..Default::default() };
+        st.walls = Walls { gen: 1, dir: d, tiles, thumbs, accents, cur, top: cur.saturating_sub(HAND), back: true, pick: true, previewing: Some(cur), ..Default::default() };
         return;
     }
     // walls-accent: солнца разных цветов и акцент из обоев — на карточках видны разные полосы палитры (DH1)

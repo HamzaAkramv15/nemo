@@ -394,6 +394,15 @@ fn shrink(img: &Img, max: i32) -> Img {
 /// сколько тают прежние обои при смене (DH2)
 pub const TRANSITION: std::time::Duration = std::time::Duration::from_millis(700);
 
+/// картинка, заполняющая прямоугольник r (лишнее по краям обрезано): большая картинка колоды обоев
+pub fn cover_in(ui: &mut Ui, img: &Img, r: R) {
+    ui.cv.push_clip(r);
+    let k = (r.w as f32 / img.w.max(1) as f32).max(r.h as f32 / img.h.max(1) as f32);
+    let (dw, dh) = ((img.w as f32 * k).ceil() as i32, (img.h as f32 * k).ceil() as i32);
+    ui.cv.image_fast(img, R::new(r.x + (r.w - dw) / 2, r.y + (r.h - dh) / 2, dw, dh));
+    ui.cv.pop_clip();
+}
+
 pub fn cover(ui: &mut Ui, img: &Img, w: i32, h: i32) {
     nemo_px::face::cover(ui, img, w, h);
 }

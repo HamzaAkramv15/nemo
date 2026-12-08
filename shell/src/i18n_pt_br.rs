@@ -1632,4 +1632,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → navegar · Enter define · F favorito · Espaço espiar · Esc fechar"),
     ("Space — back to the deck", "Espaço — voltar ao baralho"),
     ("✓ set", "✓ definido"),
+    ("set wallpaper", "definir papel de parede"),
 ];

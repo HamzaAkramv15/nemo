@@ -1804,4 +1804,5 @@ const ES: &[(&str, &str)] = &[
     ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → recorrer · Enter aplica · F favorito · Espacio mirar · Esc cerrar"),
     ("Space — back to the deck", "Espacio — volver al mazo"),
     ("✓ set", "✓ aplicado"),
+    ("set wallpaper", "aplicar fondo"),
 ];

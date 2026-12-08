@@ -1804,4 +1804,5 @@ const PL: &[(&str, &str)] = &[
     ("← → browse · Enter sets it · F favourite · Space peek · Esc close", "← → przeglądaj · Enter ustawia · F ulubione · Spacja podgląd · Esc zamknij"),
     ("Space — back to the deck", "Spacja — wróć do talii"),
     ("✓ set", "✓ ustawiono"),
+    ("set wallpaper", "ustaw tapetę"),
 ];
