@@ -82,6 +82,8 @@ pub struct Walls {
     pub peek: bool,
     /// эта карта только что поставлена: на ней и в шапке — «✓ поставлено»
     pub set_now: Option<usize>,
+    /// когда её поставили: короткое празднование на карте (кольца и полоса света, SET_FX)
+    pub set_at: Option<std::time::Instant>,
     /// рука скользит: на сколько карт сдвинулась передняя и когда (рисование доводит до места за SLIDE)
     pub slide: Option<(f32, std::time::Instant)>,
     /// когда колода открылась (рука поднимается снизу за RISE)
@@ -142,6 +144,32 @@ fn list(dir: &Path, sort: &str) -> (Vec<PathBuf>, usize) {
 }
 
 /// клетки строк top.. (видимых) и по spare строк сверху и снизу
+/// карты вокруг передней по кругу (за последней — первая): сначала сама передняя, потом по одной с каждой стороны.
+/// Каждая — один раз, даже если в папке меньше карт, чем в руке
+fn ring(center: usize, n: usize, reach: usize) -> Vec<usize> {
+    if n == 0 {
+        return vec![];
+    }
+    let mut v = vec![center % n];
+    for d in 1..=reach.min(n) {
+        for i in [(center + d) % n, (center + n - d % n) % n] {
+            if !v.contains(&i) {
+                v.push(i);
+            }
+        }
+    }
+    v
+}
+
+/// сколько карт рука показывает слева и справа от передней (по кругу, без повторов в маленькой папке)
+fn reach_lr(n: usize) -> (usize, usize) {
+    if n == 0 {
+        return (0, 0);
+    }
+    let left = HAND.min((n - 1) / 2);
+    (left, HAND.min(n - 1 - left))
+}
+
 fn window(top: usize, n: usize, spare: usize) -> std::ops::Range<usize> {
     (top.saturating_sub(spare) * COLS).min(n)..((top + ROWS + spare) * COLS).min(n)
 }
@@ -172,8 +200,8 @@ fn spawn(tiles: Arc<[PathBuf]>, q: Arc<(Mutex<Q>, Condvar)>, send: impl Fn(usize
                         nemo_px::trim_heap();
                         return;
                     }
-                    let (top, n) = (g.top, tiles.len());
-                    if let Some(i) = window(top, n, 0).chain(window(top, n, SPARE)).find(|&i| !g.have[i]) {
+                    let (front, n) = (g.top, tiles.len());
+                    if let Some(i) = ring(front, n, HAND + SPARE).into_iter().find(|&i| !g.have[i]) {
                         g.have[i] = true;
                         break i;
                     }
@@ -248,6 +276,8 @@ fn card_at(df: f32, w: i32, h: i32) -> (R, f32) {
 }
 
 /// скольжение руки к новой передней карте и подъём руки при открытии
+/// празднование поставленной карты
+pub const SET_FX: std::time::Duration = std::time::Duration::from_millis(700);
 pub const SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 pub const RISE: std::time::Duration = std::time::Duration::from_millis(240);
 
@@ -428,9 +458,15 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             }
             ui.zone(R::new(x0, rb.y - 4, (x1 - x0).max(1), rb.h + 8), Act::WallFront(i), Cur::Pointer);
         }
-        let (a, b) = (wl.cur.saturating_sub(HAND), (wl.cur + HAND + 1).min(n));
-        let (x0, x1) = (rb.x + (rb.w as i64 * a as i64 / n as i64) as i32, rb.x + (rb.w as i64 * b as i64 / n as i64) as i32);
-        ui.cv.outline(R::new(x0 - 2, rb.y - 2, (x1 - x0) + 4, rb.h + 4), t.text_hi, 1);
+        // скобка — рука; у края папки она продолжается с другого конца (круг)
+        let (rl, rr) = reach_lr(n);
+        let a = (wl.cur as i64 - rl as i64).rem_euclid(n as i64) as usize;
+        let b = (wl.cur + rr) % n + 1;
+        let xs = |i: usize| rb.x + (rb.w as i64 * i as i64 / n as i64) as i32;
+        let spans: Vec<(usize, usize)> = if a < b { vec![(a, b)] } else { vec![(a, n), (0, b)] };
+        for (a, b) in spans {
+            ui.cv.outline(R::new(xs(a) - 2, rb.y - 2, xs(b) - xs(a) + 4, rb.h + 4), t.text_hi, 1);
+        }
     }
     if wl.peek {
         // пробел: только обои, без колоды
@@ -489,14 +525,15 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         }
         _ => 0,
     };
+    // по кругу: за последней картой — первая, без конца в обе стороны
+    let (rl, rr) = reach_lr(n);
     let mut order: Vec<i32> = (1..=HAND as i32 + 1).rev().flat_map(|d| [-d, d]).collect();
     order.push(0);
     for d in order {
-        let i = wl.cur as i64 + d as i64;
-        if i < 0 || i >= n as i64 {
+        if (d < 0 && d.unsigned_abs() as usize > rl + 1) || (d > 0 && d as usize > rr + 1) || n == 0 {
             continue;
         }
-        let i = i as usize;
+        let i = (wl.cur as i64 + d as i64).rem_euclid(n as i64) as usize;
         let df = d as f32 + off;
         if df.abs() > HAND as f32 + 0.5 {
             continue;
@@ -515,6 +552,29 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             Some(Some(img)) => ui.cv.image_scaled(img, pic, 1.0),
             Some(None) => ui.cv.icon_in("image", pic, 2, th.text_faint),
             None => ui.cv.fill(pic, th.bg),
+        }
+        // только что поставлена: кольца шагают от карты наружу и гаснут, по картинке проходит полоса света
+        if front && wl.set_now == Some(i) && st.set.anim() {
+            if let Some(at) = wl.set_at {
+                let e = at.elapsed().as_secs_f32() / SET_FX.as_secs_f32();
+                if e < 1.0 {
+                    ui.anim = true;
+                    for ring in 0..3 {
+                        let k = (e * 1.4 - ring as f32 * 0.18).clamp(0.0, 1.0);
+                        if k <= 0.0 || k >= 1.0 {
+                            continue;
+                        }
+                        // шаг в 4 точки — пиксельно, без плавного размытия
+                        let g = ((k * 28.0) as i32 / 4) * 4 + 4;
+                        ui.cv.outline(R::new(r.x - g, r.y - g, r.w + 2 * g, r.h + 2 * g), th.red.alpha(1.0 - k), 2);
+                    }
+                    let bx = pic.x + ((pic.w + 80) as f32 * ease(e)) as i32 - 60;
+                    ui.cv.push_clip(pic);
+                    ui.cv.fill(R::new(bx, pic.y, 24, pic.h), crate::gfx::C(0xffff_ffff).alpha(0.22 * (1.0 - e)));
+                    ui.cv.fill(R::new(bx + 28, pic.y, 8, pic.h), crate::gfx::C(0xffff_ffff).alpha(0.14 * (1.0 - e)));
+                    ui.cv.pop_clip();
+                }
+            }
         }
         if is_on(i) {
             ui.cv.fill(R::new(pic.right() - 18, pic.y + 2, 16, 16), th.red);
@@ -597,7 +657,7 @@ impl App {
         let tiles: Arc<[PathBuf]> = std::iter::once(crate::wall::generated()).chain(files).collect();
         let own = crate::wall::own(&self.st.set);
         let cur = own.and_then(|p| tiles.iter().skip(1).position(|t| *t == p).map(|i| i + 1)).unwrap_or(0);
-        let top = (cur / COLS + 1).saturating_sub(ROWS);
+        let top = cur;
         let q = Arc::new((Mutex::new(Q { top, have: vec![false; tiles.len()], stop: false }), Condvar::new()));
         let tx = self.tx.clone();
         spawn(tiles.clone(), q.clone(), move |i, img| tx.send(Msg::WallThumb(gen, i, img)).is_ok());
@@ -653,14 +713,14 @@ impl App {
     /// прокрутить так, чтобы клетка i была видна
     fn walls_show(&mut self, i: usize) {
         // миниатюры — у руки: передняя и по HAND с каждой стороны (и запасные)
-        self.st.walls.top = i.saturating_sub(HAND);
+        self.st.walls.top = i;
         self.walls_sync();
     }
 
     /// окно сдвинулось: лишние миниатюры — отпустить, нити — новое окно
     fn walls_sync(&mut self) {
         let wl = &mut self.st.walls;
-        let win = window(wl.top, wl.tiles.len(), SPARE);
+        let win = ring(wl.top, wl.tiles.len(), HAND + SPARE);
         let gone: Vec<usize> = wl.thumbs.keys().copied().filter(|i| !win.contains(i)).collect();
         for i in &gone {
             wl.thumbs.remove(i);
@@ -682,7 +742,7 @@ impl App {
         if n == 0 {
             return;
         }
-        let to = (self.st.walls.cur as i64 + d as i64).clamp(0, n as i64 - 1) as usize;
+        let to = (self.st.walls.cur as i64 + d as i64).rem_euclid(n as i64) as usize;
         self.walls_front(to);
     }
 
@@ -692,7 +752,14 @@ impl App {
             return;
         }
         // рука скользит от прежней передней к новой (далёкий прыжок — не больше трёх карт хода)
-        let k = (i as f32 - self.st.walls.cur as f32).clamp(-3.0, 3.0);
+        let n = self.st.walls.tiles.len() as f32;
+        let mut k = i as f32 - self.st.walls.cur as f32;
+        if k > n / 2.0 {
+            k -= n;
+        } else if k < -n / 2.0 {
+            k += n;
+        }
+        let k = k.clamp(-3.0, 3.0);
         if k != 0.0 {
             self.st.walls.slide = Some((k, std::time::Instant::now()));
         }
@@ -721,7 +788,24 @@ impl App {
             self.settings_changed();
         }
         self.st.walls.set_now = Some(i);
-        self.dirty(&SKind::Modal);
+        // поставлено: короткое празднование на карте, потом колода закрывается сама (без анимаций — сразу)
+        if self.st.set.anim() {
+            self.st.walls.set_at = Some(std::time::Instant::now());
+            self.dirty(&SKind::Modal);
+        } else {
+            self.walls_back();
+        }
+    }
+
+    /// раз в тик: празднование кончилось — закрыть колоду. В следующий раз она откроется на этих обоях
+    pub fn walls_set_tick(&mut self) {
+        if self.st.modal != Some(Modal::Walls) {
+            return;
+        }
+        if self.st.walls.set_at.is_some_and(|t| t.elapsed() >= SET_FX) {
+            self.st.walls.set_at = None;
+            self.walls_back();
+        }
     }
 
     /// F: избранное — сердце на карте, метка на ленте
@@ -870,10 +954,11 @@ impl App {
                 self.dirty(&SKind::Modal);
                 return;
             }
-            Keysym::Right | Keysym::Down | Keysym::Tab => cur + 1,
-            Keysym::Left | Keysym::Up | Keysym::ISO_Left_Tab => cur.saturating_sub(1),
-            Keysym::Page_Down => cur + ROWS,
-            Keysym::Page_Up => cur.saturating_sub(ROWS),
+            // по кругу: за последней — первая, перед первой — последняя
+            Keysym::Right | Keysym::Down | Keysym::Tab => (cur + 1) % n.max(1),
+            Keysym::Left | Keysym::Up | Keysym::ISO_Left_Tab => (cur + n.max(1) - 1) % n.max(1),
+            Keysym::Page_Down => (cur + ROWS) % n.max(1),
+            Keysym::Page_Up => (cur + n.max(1) * ROWS - ROWS) % n.max(1),
             Keysym::Home => 0,
             Keysym::End => n.saturating_sub(1),
             _ => match crate::keys::latin_letter(e) {
@@ -1015,26 +1100,29 @@ mod tests {
         spawn(tiles, q.clone(), move |i, _| tx.send(i).is_ok());
         let w = Worker(q.clone());
         let got = |n: usize| -> Vec<usize> { (0..n).map(|_| rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()).collect() };
-        // сначала видимые строки, потом запасные
-        let (vis, win0) = (ROWS * COLS, (ROWS + SPARE) * COLS);
-        let a = got(win0);
-        let mut first = a[..vis].to_vec();
-        first.sort();
-        assert_eq!(first, (0..vis).collect::<Vec<_>>());
-        let mut all = a;
-        all.sort();
-        assert_eq!(all, (0..win0).collect::<Vec<_>>());
+        // передняя — первой, потом по кругу: у первой карты соседи слева — последние в папке
+        let want = ring(0, 60, HAND + SPARE);
+        let a = got(want.len());
+        assert_eq!(a[0], 0, "the front card first");
+        let (mut a, mut want) = (a, want);
+        a.sort();
+        want.sort();
+        assert_eq!(a, want);
+        assert!(a.contains(&59), "the card before the first is the last one");
         assert!(rx.recv_timeout(std::time::Duration::from_millis(200)).is_err());
-        // прокрутили к строке 8: новое окно, сделанное заново не делается
-        q.0.lock().unwrap().top = 8;
-        q.1.notify_all();
-        let (lo, hi) = (((8 - SPARE) * COLS).max(win0), (8 + ROWS + SPARE) * COLS);
-        let mut b = got(hi - lo);
-        b.sort();
-        assert_eq!(b, (lo..hi).collect::<Vec<_>>());
         // закрыли — нить выходит и роняет send
         drop(w);
         assert!(matches!(rx.recv_timeout(std::time::Duration::from_secs(5)), Err(std::sync::mpsc::RecvTimeoutError::Disconnected)));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_hand_goes_round_without_repeating() {
+        assert_eq!(ring(0, 10, 2), vec![0, 1, 9, 2, 8]);
+        assert_eq!(ring(9, 10, 1), vec![9, 0, 8]);
+        assert_eq!(ring(0, 3, 4), vec![0, 1, 2], "a small folder shows each card once");
+        assert_eq!(reach_lr(3), (1, 1));
+        assert_eq!(reach_lr(100), (HAND, HAND));
+        assert_eq!(reach_lr(1), (0, 0));
     }
 }

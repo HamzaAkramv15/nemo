@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 impl App {
     // ── тик: часы, датчики, файл настроек ───────────────────────────────────
     pub(crate) fn tick_interval(&self) -> Duration {
-        let fast = !self.st.notifs.popups.is_empty() || self.st.osd.is_some() || self.st.field_focus.is_some() || self.st.modal == Some(Modal::Launcher);
+        let fast = !self.st.notifs.popups.is_empty() || self.st.osd.is_some() || self.st.field_focus.is_some() || self.st.modal == Some(Modal::Launcher) || self.st.walls.set_at.is_some();
         let fast = fast || self.st.upd.busy.is_some() || self.st.dock_leave.is_some() || !self.st.dock_bounce.is_empty();
         // заблокированный экран: четыре тика в секунду (мигание курсора — раз в полсекунды, часы — раз в секунду), а не десять
         let ms = if fast { 100 } else if self.st.locked { 250 } else { 1000 };
@@ -41,6 +41,7 @@ impl App {
     }
 
     pub(crate) fn tick(&mut self) {
+        self.walls_set_tick();
         // переход обоев закончился: прежняя картинка больше не нужна (до 33 МБ на 4K)
         if self.st.wall_prev.is_some() && self.st.wall_changed.elapsed() > crate::wall::TRANSITION {
             self.st.wall_prev = None;
