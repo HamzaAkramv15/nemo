@@ -52,6 +52,32 @@ DESC="the installer's folder moved into the new data folder" check test -f "$H/.
 DESC="the old data folder is gone" check test ! -d "$H/.local/share/nemo"
 DESC="the update record points to the new folder and repository" check grep -q "neri/src.*neri.git" "$H/.local/state/neri/install.json"
 
+# ── a machine still on the oldest layout (yami): both hops in one run, ending in the neri folders ──
+echo "two hops (yami → nemo → neri)"
+H2="$T/home2"
+mkdir -p "$H2/.local/bin" "$H2/.config/yami" "$H2/.local/state/yami" "$H2/.local/share/yami/wallpapers"
+echo '{"barPos":"left","wallpaper":"~/.local/share/yami/wallpapers/a.png"}' >"$H2/.config/yami/shell.json"
+echo w >"$H2/.local/share/yami/wallpapers/a.png"
+printf '#!/bin/sh\n' >"$H2/.local/bin/yami-shell"
+chmod +x "$H2/.local/bin/yami-shell"
+(
+  export HOME="$H2"
+  BIN="$H2/.local/bin"
+  legacy_migrate
+  printf '#!/bin/sh\n' >"$BIN/nemo-shell"
+  chmod +x "$BIN/nemo-shell"
+  rename_migrate
+  printf '#!/bin/sh\n' >"$BIN/neri-shell"
+  chmod +x "$BIN/neri-shell"
+  rename_cleanup
+  rename_finish
+)
+DESC="the settings arrive in the neri folder" check test -f "$H2/.config/neri/shell.json"
+DESC="the bar position survived both hops" check grep -q '"barPos":"left"' "$H2/.config/neri/shell.json"
+DESC="the wallpaper path points into the neri folder" check grep -q '.local/share/neri/wallpapers/a.png' "$H2/.config/neri/shell.json"
+DESC="the wallpaper file arrived" check test -f "$H2/.local/share/neri/wallpapers/a.png"
+DESC="no yami or nemo folders are left" check test ! -e "$H2/.config/yami" -a ! -e "$H2/.config/nemo" -a ! -e "$H2/.local/share/yami" -a ! -e "$H2/.local/share/nemo"
+
 if ((fails)); then
   echo "$fails check(s) failed"
   exit 1

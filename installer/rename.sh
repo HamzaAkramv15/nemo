@@ -195,7 +195,7 @@ rename_drop_stale() { # old new
 rename_paths() {
   local j
   for j in "$RN_CFG"/neri/*.json "$RN_STATE"/neri/*.json; do
-    [[ -f $j ]] && grep -q 'nemo' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/nemo/#\1/neri/#g; s#github\.com/HamzaAkramv15/nemo\.git#github.com/HamzaAkramv15/neri.git#g' "$j"
+    [[ -f $j ]] && grep -qE 'nemo|yami' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/\(nemo\|yami\)/#\1/neri/#g; s#github\.com/HamzaAkramv15/nemo\.git#github.com/HamzaAkramv15/neri.git#g' "$j"
   done
   return 0
 }
