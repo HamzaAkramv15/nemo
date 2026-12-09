@@ -82,3 +82,4 @@ widgets.rs MARGIN expose the margin of widgets from the screen edge
 widgets.rs RISE allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
 wizpages.rs CELL allow internal layout of one screen (the pixel rhythm); moves with the density token when CU4 lands
 notif.rs UNDO_S allow how long a cleared notification can be brought back (seconds); a time limit, not a look
+widgetlib.rs SCHEMA allow version number of the design file format (a compatibility marker for migrations), not a look

@@ -205,32 +205,30 @@ pub(crate) fn tab_widgets(ui: &mut Ui, st: &State, b: R) {
         let mut y = y0;
         y += ui.wrap(PX, R::new(px, y, pw, 40), "так выглядит каждый вид; нажми, чтобы добавить на стол", t.text_dim, 2) + 4;
         widgetpanel::set_preview(true);
+        // каждый вид во всех своих дизайнах: у видов с одним дизайном — одна плитка
         for k in crate::widgetkind::REGISTRY.iter() {
-            let (bw, bh) = k.sizes[0];
-            let cell = R::new(px, y, pw, bh + 40);
-            ui.cv.fill(cell, t.surface_hi);
-            ui.cv.fill(R::new(cell.x + cell.w / 2, cell.y, cell.w - cell.w / 2, cell.h), t.red.lerp(t.bg, 0.55));
-            let mut wv = crate::config::Widget::new(0, k.id);
+            let designs: Vec<(&'static str, &'static str)> = if k.designs.len() > 1 { k.designs.to_vec() } else { vec![("", "")] };
+            for (did, dname) in designs {
+                let mut wv = crate::config::Widget::new(0, k.id);
+                wv.size = "s".into();
+                wv.frame = true;
+                wv.panel = s.widget_panel.clone();
+                wv.design = did.to_string();
+                let label = if dname.is_empty() { crate::i18n::tr(k.name).to_string() } else { format!("{} · {}", crate::i18n::tr(k.name), crate::i18n::tr(dname)) };
+                y += gallery_tile(ui, st, px, pw, y, &wv, &label, Act::SWidgetAddD(k.id, did), None);
+            }
+        }
+        // свои дизайны: сохранённые из меню виджета («сохранить как новый дизайн»); встроенные не трогаются
+        y = title(ui, px, y, pw, "мои дизайны");
+        let mine = crate::widgetlib::all();
+        if mine.is_empty() {
+            y += ui.wrap(PX, R::new(px, y, pw, 40), "своих дизайнов пока нет: в меню виджета — «сохранить как новый дизайн»", t.text_faint, 2) + 4;
+        }
+        for (i, d) in mine.iter().enumerate() {
+            let mut wv = d.widget.clone();
             wv.size = "s".into();
             wv.frame = true;
-            wv.panel = s.widget_panel.clone();
-            let z0 = ui.zones.len();
-            ui.cv.push_clip(cell);
-            let (ox, oy) = (ui.cv.ox, ui.cv.oy);
-            ui.cv.ox += cell.x + 12;
-            ui.cv.oy += cell.y + 28;
-            (k.draw)(ui, st, &wv, R::new(0, 0, bw.min(cell.w - 24), bh), widgets::color(&t, "accent"));
-            ui.cv.ox = ox;
-            ui.cv.oy = oy;
-            ui.cv.pop_clip();
-            // зоны самого виджета (стрелки календаря, щелчок скрипта) в обзоре не нужны: щелчок по плитке — «добавить»
-            ui.zones.truncate(z0);
-            ui.zone(cell, Act::SWidgetAdd(k.id), Cur::Pointer);
-            if ui.hover(cell) {
-                ui.cv.outline(cell.inset(-1), t.red, 2);
-            }
-            ui.text_in(PX, R::new(cell.x + 12, cell.y + 4, (cell.w - 24).max(0), 18), k.name, t.text);
-            y += bh + 40 + 8;
+            y += gallery_tile(ui, st, px, pw, y, &wv, &d.name, Act::SDesignAdd(i), Some(Act::SDesignDel(i)));
         }
         widgetpanel::set_preview(false);
         return;
@@ -972,4 +970,38 @@ pub(crate) fn tab_access(ui: &mut Ui, st: &State, b: R) {
     };
     ui.text_in(PX, R::new(b.x, y, b.w, 20), line, if ok { t.ok } else { t.warn });
     let _ = y;
+}
+
+/// плитка галереи виджетов: образец тем же кодом рисования, что и на столе, в малом размере, на двухцветном фоне; щелчок — добавить на стол
+/// (свой дизайн — ещё кнопка «убрать» справа сверху). Возвращает занятую высоту
+fn gallery_tile(ui: &mut Ui, st: &State, px: i32, pw: i32, y: i32, wv: &crate::config::Widget, label: &str, add: Act, del: Option<Act>) -> i32 {
+    let t = ui.t;
+    let Some(k) = crate::widgetkind::get(&wv.kind) else { return 0 };
+    let (bw, bh) = k.sizes[0];
+    let cell = R::new(px, y, pw, bh + 40);
+    ui.cv.fill(cell, t.surface_hi);
+    ui.cv.fill(R::new(cell.x + cell.w / 2, cell.y, cell.w - cell.w / 2, cell.h), t.red.lerp(t.bg, 0.55));
+    let z0 = ui.zones.len();
+    ui.cv.push_clip(cell);
+    let (ox, oy) = (ui.cv.ox, ui.cv.oy);
+    ui.cv.ox += cell.x + 12;
+    ui.cv.oy += cell.y + 28;
+    (k.draw)(ui, st, wv, R::new(0, 0, bw.min(cell.w - 24), bh), widgets::color(&t, &wv.color));
+    ui.cv.ox = ox;
+    ui.cv.oy = oy;
+    ui.cv.pop_clip();
+    // зоны самого виджета (стрелки календаря, щелчок скрипта) в обзоре не нужны: щелчок по плитке — «добавить»
+    ui.zones.truncate(z0);
+    ui.zone(cell, add, Cur::Pointer);
+    if ui.hover(cell) {
+        ui.cv.outline(cell.inset(-1), t.red, 2);
+    }
+    let lw = if del.is_some() { cell.w - 24 - 30 } else { cell.w - 24 };
+    let label = ui.f.elide(PX, label, lw.max(0));
+    ui.text_in(PX, R::new(cell.x + 12, cell.y + 4, lw.max(0), 18), &label, t.text);
+    if let Some(d) = del {
+        let b = R::new(cell.right() - 28, cell.y + 4, 22, 22);
+        ui.button(b, "", "close", Tone::Ghost, false, true, d);
+    }
+    bh + 40 + 8
 }

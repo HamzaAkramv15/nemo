@@ -1552,6 +1552,12 @@ const PAIRS: &[(&str, &str)] = &[
     ("дизайн", "design"),
     ("японский", "Japanese"),
     ("газетный", "newspaper"),
+    ("сохранить как новый дизайн", "save as a new design"),
+    ("дизайн сохранён", "design saved"),
+    ("не вышло сохранить дизайн", "could not save the design"),
+    ("мои дизайны", "my designs"),
+    ("моя версия", "my version"),
+    ("своих дизайнов пока нет: в меню виджета — «сохранить как новый дизайн»", "no designs of your own yet: in a widget's menu — «save as a new design»"),
 ];
 
 #[cfg(test)]

@@ -865,6 +865,30 @@ impl App {
                 self.st.widget_panels = false;
                 self.st.widget_gallery = false;
             }
+            Act::SWidgetAddD(k, d) => {
+                let id = s.next_widget_id();
+                let mut w = Widget::new(id, k);
+                w.design = d.to_string();
+                s.widgets.push(w);
+                self.st.sel_widget = id;
+                self.st.widget_gallery = false;
+                self.settings_changed();
+            }
+            Act::SDesignAdd(i) => {
+                if let Some(d) = crate::widgetlib::all().get(*i) {
+                    let id = s.next_widget_id();
+                    s.widgets.push(crate::widgetlib::instance(d, id));
+                    self.st.sel_widget = id;
+                    self.st.widget_gallery = false;
+                    self.settings_changed();
+                }
+            }
+            Act::SDesignDel(i) => {
+                if let Some(d) = crate::widgetlib::all().get(*i) {
+                    crate::widgetlib::delete(&d.id);
+                }
+                self.dirty(&SKind::Modal);
+            }
             Act::SWidgetAdd(k) => {
                 let id = s.next_widget_id();
                 let mut w = Widget::new(id, k);

@@ -92,6 +92,7 @@ mod recolor;
 mod recolor_apps;
 mod diagtab;
 mod widgetkind;
+mod widgetlib;
 mod layouts;
 mod widgetpanel;
 mod kbdlight;

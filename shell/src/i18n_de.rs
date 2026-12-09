@@ -1847,4 +1847,10 @@ const DE: &[(&str, &str)] = &[
     ("design", "Design"),
     ("Japanese", "japanisch"),
     ("newspaper", "Zeitung"),
+    ("save as a new design", "Als neues Design speichern"),
+    ("design saved", "Design gespeichert"),
+    ("could not save the design", "Design konnte nicht gespeichert werden"),
+    ("my designs", "meine Designs"),
+    ("my version", "meine Version"),
+    ("no designs of your own yet: in a widget's menu — «save as a new design»", "noch keine eigenen Designs: im Menü eines Widgets — «Als neues Design speichern»"),
 ];

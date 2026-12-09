@@ -114,6 +114,7 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
         }
     }
     items.push(MItem::sep());
+    items.push(MItem::new("сохранить как новый дизайн", "plus", MAct::Widget(id, "save-design", String::new())));
     items.push(MItem::new("расставить", "drag", MAct::Widget(id, "edit", String::new())));
     items.push(MItem::new("на место", "reboot", MAct::Widget(id, "reset", String::new())));
     items.push(MItem::new("спрятать", "eye", MAct::Widget(id, "on", String::new())));
@@ -1215,6 +1216,20 @@ impl App {
 
     /// изменилось только то, что касается виджетов (подложка, отделка, параметры): перестроить виджеты и перерисовать их и окно настроек,
     /// не гоняя весь разбор настроек. Запись на диск — не чаще раза в четверть секунды (ползунок шлёт десятки изменений в секунду)
+    /// «сохранить как новый дизайн»: настройки этого виджета — в личную библиотеку отдельным файлом; сам виджет и все прежние дизайны не трогаются
+    pub fn save_widget_design(&mut self, id: u32) {
+        let Some(w) = self.st.set.widgets.iter().find(|w| w.id == id).cloned() else { return };
+        let kind = crate::i18n::tr(crate::widgetkind::name(&w.kind)).to_string();
+        let design = crate::widgetkind::get(&w.kind).and_then(|k| k.designs.iter().find(|d| d.0 == w.design)).map(|d| crate::i18n::tr(d.1).to_string()).unwrap_or_default();
+        let base = if design.is_empty() { kind } else { format!("{kind} · {design}") };
+        let name = format!("{base} — {}", crate::i18n::tr("моя версия"));
+        match crate::widgetlib::save_new(&w, &name) {
+            Ok(d) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &d.name),
+            Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+        }
+        self.dirty(&SKind::Modal);
+    }
+
     pub fn widgets_changed(&mut self) {
         self.sync_widgets();
         self.dirty_where(|k| matches!(k, SKind::Widget(_) | SKind::Modal));

@@ -1670,4 +1670,10 @@ const PT_BR: &[(&str, &str)] = &[
     ("design", "design"),
     ("Japanese", "japonês"),
     ("newspaper", "jornal"),
+    ("save as a new design", "salvar como novo design"),
+    ("design saved", "design salvo"),
+    ("could not save the design", "não foi possível salvar o design"),
+    ("my designs", "meus designs"),
+    ("my version", "minha versão"),
+    ("no designs of your own yet: in a widget's menu — «save as a new design»", "ainda não há designs seus: no menu do widget — «salvar como novo design»"),
 ];

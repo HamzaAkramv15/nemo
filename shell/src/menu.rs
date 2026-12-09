@@ -205,6 +205,7 @@ impl App {
                     self.close_popup();
                 }
             }
+            MAct::Widget(id, "save-design", _) => self.save_widget_design(id),
             MAct::Widget(_, "edit", _) => self.set_editing(true),
             MAct::Widget(id, "reset", _) => {
                 // на место: ещё не ставленный виджет (-1, -1) занимает первое свободное место слева

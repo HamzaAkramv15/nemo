@@ -1847,4 +1847,10 @@ const PL: &[(&str, &str)] = &[
     ("design", "projekt"),
     ("Japanese", "japoński"),
     ("newspaper", "gazetowy"),
+    ("save as a new design", "zapisz jako nowy projekt"),
+    ("design saved", "projekt zapisany"),
+    ("could not save the design", "nie udało się zapisać projektu"),
+    ("my designs", "moje projekty"),
+    ("my version", "moja wersja"),
+    ("no designs of your own yet: in a widget's menu — «save as a new design»", "nie masz jeszcze własnych projektów: w menu widżetu — «zapisz jako nowy projekt»"),
 ];

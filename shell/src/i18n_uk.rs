@@ -1847,4 +1847,10 @@ const UK: &[(&str, &str)] = &[
     ("design", "дизайн"),
     ("Japanese", "японський"),
     ("newspaper", "газетний"),
+    ("save as a new design", "зберегти як новий дизайн"),
+    ("design saved", "дизайн збережено"),
+    ("could not save the design", "не вдалося зберегти дизайн"),
+    ("my designs", "мої дизайни"),
+    ("my version", "моя версія"),
+    ("no designs of your own yet: in a widget's menu — «save as a new design»", "власних дизайнів ще немає: у меню віджета — «зберегти як новий дизайн»"),
 ];

@@ -56,6 +56,7 @@ const TARGETS: &[&str] = &[
     "settings:widgets-layouts",
     "settings:widgets-panels",
     "settings:widgets-gallery",
+    "settings:widgets-gallery-end",
     "settings:startup",
     "settings:search",
     "settings:search-long",
@@ -670,9 +671,22 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "startup" {
                 crate::startup::mock();
             }
-            if arg == "widgets-gallery" {
+            if arg == "widgets-gallery" || arg == "widgets-gallery-end" {
                 st.stab = "widgets";
                 st.widget_gallery = true;
+                // -end: прокручена вниз, к «мои дизайны»
+                if arg == "widgets-gallery-end" {
+                    st.sscroll = (2700, "widgets");
+                }
+                // библиотека для картинки: пустая, а у -end один свой дизайн (не читается с диска)
+                let mut mine = vec![];
+                if arg == "widgets-gallery-end" {
+                    let mut w = crate::config::Widget::new(0, "clock");
+                    w.design = "washi".into();
+                    w.seconds = false;
+                    mine.push(crate::widgetlib::Design { id: "japanese-clock-my-version".into(), name: "Japanese clock — my version".into(), parent: "clock:washi".into(), widget: w, ..Default::default() }); // i18n-ok
+                }
+                crate::widgetlib::set_mock(Some(mine));
             }
             if arg == "widgets-panels" {
                 st.stab = "widgets";

@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Your own widget designs:** every widget's menu has «save as a new design», which stores its settings (kind, design, size, colour, background, switches) as a new file in `~/.config/neri/designs/` — never over an existing one, never touching the built-in designs. The widget gallery now shows every kind in every design and a «my designs» section with your saved ones (click to add to the desktop, ✕ to remove).
 - **Japanese calendar design:** the calendar widget can be shown with the month as a large vertical kanji (十二月), the year by the Reiwa era on the large size, kanji weekday headers (日月火水木金土) and today as a stamp. Pick it with «design» in the widget's menu.
 - **Graph widgets:** two faint reference lines (the top of the scale and the halfway mark) now sit behind the bars, so the height of a bar means something.
 - **Calendar widget:** the grid now fills the card for the real number of weeks of the month (it always left room for six rows, so most months had an empty band at the bottom), and the weekday names are easier to read.

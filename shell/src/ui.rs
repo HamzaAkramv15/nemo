@@ -107,6 +107,11 @@ pub enum Act {
     STheme(usize),
     SThemeDel(usize),
     SWidgetAdd(&'static str),
+    /// добавить виджет вида с выбранным дизайном (встроенный дизайн из галереи)
+    SWidgetAddD(&'static str, &'static str),
+    /// свой дизайн из библиотеки (widgetlib.rs): добавить на стол / убрать
+    SDesignAdd(usize),
+    SDesignDel(usize),
     /// стиль подложек виджетов (widgetpanel::STYLES)
     SPanelStyle(&'static str),
     /// отделка виджетов (widgetpanel::LOOKS)
