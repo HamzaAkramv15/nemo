@@ -225,14 +225,21 @@ rename_finish() {
 # Without that nothing is touched: the old login screen keeps working (it needs nothing from the user's folders to log in)
 rename_login() {
   local cfg=/etc/greetd/config.toml su=""
-  [[ -f $cfg ]] && grep -q 'nemo/greet-session' "$cfg" || return 0
+  # the new pieces must be in place before anything old goes
   [[ -x /usr/local/lib/neri/greet-session && -x /usr/local/bin/neri-greet ]] || return 0
+  [[ -d /usr/local/lib/nemo || -e /usr/local/bin/nemo-greet || -f $cfg.nemo-orig || -d /var/lib/nemo-greet ]] || grep -qs 'nemo/greet-session' "$cfg" || return 0
   if ((EUID != 0)); then
     command -v sudo >/dev/null && sudo -n true 2>/dev/null || return 0
     su="sudo -n"
   fi
-  $su sed -i 's#/usr/local/lib/nemo/greet-session#/usr/local/lib/neri/greet-session#; s#^\# nemo:#\# neri:#' "$cfg" || return 0
-  [[ -f $cfg.nemo-orig && ! -e $cfg.neri-orig ]] && $su mv -f "$cfg.nemo-orig" "$cfg.neri-orig"
+  if grep -qs 'nemo/greet-session' "$cfg"; then
+    $su sed -i 's#/usr/local/lib/nemo/greet-session#/usr/local/lib/neri/greet-session#; s#^\# nemo:#\# neri:#' "$cfg" || return 0
+  fi
+  # the saved original of the person's own login setup: the older one (nemo-orig) is the true one; a neri-orig made from
+  # the nemo config by an installer that did not know it is a stand-in for it
+  if [[ -f $cfg.nemo-orig ]]; then
+    $su mv -f "$cfg.nemo-orig" "$cfg.neri-orig"
+  fi
   [[ -d /var/lib/nemo-greet && ! -e /var/lib/neri-greet ]] && $su mv /var/lib/nemo-greet /var/lib/neri-greet
   $su rm -rf -- /usr/local/bin/nemo-greet /usr/local/lib/nemo /usr/local/share/nemo-greet /var/lib/nemo-greet /usr/share/icons/nemo-cursor /usr/share/sddm/themes/nemo /etc/sddm.conf.d/zz-nemo.conf /etc/sddm.conf.d/10-nemo.conf
   return 0

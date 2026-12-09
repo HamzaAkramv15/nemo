@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Updating a login screen set up by Nemo:** the greetd config, the greeter and its saved original settings move to Neri's names, the old system files go (with the administrator password available; otherwise nothing is touched and the old login screen keeps working); an uninstall restores your real original login setup, not Nemo's.
+
 ## 3.4.1
 
 - **The update to Neri no longer cuts the installer off from itself:** the updater unpacks a release into the old data folder and runs the installer from there; the move to the new folder now happens when the installer exits, not at its start (found by updating a 3.3.1 machine through its own updater in a VM; 3.4.0 had this bug and was replaced by 3.4.1).
