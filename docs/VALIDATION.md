@@ -139,6 +139,26 @@ is not part of this table yet.
 | Uninstall and leftover detection | Not tested | dangerous on the host. Manual in a VM: `./install.sh --uninstall`, then `find ~ -name '*neri*'` |
 | Login screen (greetd, neri-greet) | Installed, not seen running | takes over at the next boot; the start script falls back to the text login if the pixel one fails |
 
+## Keyboard audit by surface (KB, 2026-12-09)
+
+Text fields everywhere (shell, Files, the login screen) use one editing code, `neri_px::ui::Field::key`: Ctrl+A/C/X/V, Ctrl+Z/Y, word delete and word moves, Ctrl+U; shortcuts by key position, so they work in the Russian and Arabic layouts; a password field is secret (no copy or cut).
+
+| Surface | Keys | Status | Open |
+|---|---|---|---|
+| Launcher | type, arrows, Enter, Alt+Enter (actions), Esc, letters jump in menus | works | — |
+| Power menu | arrows, letters, Enter, Esc; log out/restart/shut down need a second press | works | — |
+| Display modes (Super+P) | 1–4, arrows, Enter (keep), Esc (revert) | works | — |
+| Wallpaper deck | arrows, Enter, F, S, R, Space, Esc | works | — |
+| Notifications | Super+Backspace dismiss, Super+Alt+N open, Super+Shift+Backspace clear, Super+Z undo | works | cards themselves are not focusable |
+| History search (calendar popup) | click the field, type, Enter, Esc clears | works | — |
+| Settings window | search field, Esc; the keys page records shortcuts | partial | focus order through the controls only with a screen reader on (`a11y`); a keyboard-only way to every row is open |
+| Bar and popups | Esc closes a popup | partial | bar modules are not reachable by keys (screen-reader navigation only) |
+| Files | shared field editing, Ctrl+A in rename | partly audited | F2, Ctrl+F, Del, Menu key not re-checked this pass |
+| Screenshot overlay | arrows move, Shift ×10, Ctrl resizes, Tab modes, Enter/Space, Esc | works | — |
+| Colour picker | click/Enter, arrows (Shift ×10), Tab format, 1–9, A, Esc | works | — |
+| Login screen | type, Enter, Esc, Up/Down users, Ctrl+A/U | works | tried offscreen and in the VM install only, not typed at a real greetd |
+| Viewer, player, monitor, Minnow settings | — | not audited | next pass |
+
 ## Findings recorded so far
 
 | # | Level | Finding | State |
