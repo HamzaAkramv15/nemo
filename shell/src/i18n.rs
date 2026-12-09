@@ -71,25 +71,39 @@ macro_rules! tf {
     };
 }
 
+/// the compressed tables (build.rs reads the source tables below and writes them): key, 0, value, 1 for every pair
+macro_rules! blob {
+    ($n:literal) => {
+        include_bytes!(concat!(env!("OUT_DIR"), "/", $n, ".z"))
+    };
+}
+
+/// a table as a map: inflated once, kept for the life of the program (the map's strings point into it)
+fn unpack(z: &'static [u8]) -> HashMap<&'static str, &'static str> {
+    let raw = miniz_oxide::inflate::decompress_to_vec_zlib(z).unwrap_or_default();
+    let text: &'static str = Box::leak(String::from_utf8(raw).unwrap_or_default().into_boxed_str());
+    text.split('\u{1}').filter_map(|p| p.split_once('\0')).collect()
+}
+
 fn table() -> &'static HashMap<&'static str, &'static str> {
     static T: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    T.get_or_init(|| PAIRS.iter().copied().collect())
+    T.get_or_init(|| unpack(blob!("pairs")))
 }
 
 /// таблица текущего языка от английского (португальский и остальные); у русского и английского её нет
 fn lang_table() -> Option<&'static HashMap<&'static str, &'static str>> {
     static T: [OnceLock<HashMap<&'static str, &'static str>>; 7] = [const { OnceLock::new() }; 7];
-    let (i, rows): (usize, &'static [(&'static str, &'static str)]) = match code() {
-        "pt-BR" => (0, PT_BR),
-        "es" => (1, ES),
-        "de" => (2, DE),
-        "fr" => (3, FR),
-        "uk" => (4, UK),
-        "pl" => (5, PL),
-        "ar" => (6, AR),
+    let (i, z): (usize, &'static [u8]) = match code() {
+        "pt-BR" => (0, blob!("pt_br")),
+        "es" => (1, blob!("es")),
+        "de" => (2, blob!("de")),
+        "fr" => (3, blob!("fr")),
+        "uk" => (4, blob!("uk")),
+        "pl" => (5, blob!("pl")),
+        "ar" => (6, blob!("ar")),
         _ => return None,
     };
-    Some(T[i].get_or_init(|| rows.iter().copied().collect()))
+    Some(T[i].get_or_init(|| unpack(z)))
 }
 
 /// строка tf! на языке без своего шаблона в коде: out собрана по английскому шаблону en, значения
@@ -101,14 +115,20 @@ pub fn localize(en: &str, out: String) -> String {
     }
 }
 
-include!("i18n_pt_br.rs");
-include!("i18n_es.rs");
-include!("i18n_de.rs");
-include!("i18n_fr.rs");
-include!("i18n_uk.rs");
-include!("i18n_pl.rs");
-include!("i18n_ar.rs");
+// the source tables: edited by people and read by neri-dev and build.rs; the program uses their compressed copies (blob!), so these
+// constants are never linked
+#[allow(dead_code)]
+mod src_tables {
+    include!("i18n_pt_br.rs");
+    include!("i18n_es.rs");
+    include!("i18n_de.rs");
+    include!("i18n_fr.rs");
+    include!("i18n_uk.rs");
+    include!("i18n_pl.rs");
+    include!("i18n_ar.rs");
+}
 
+#[allow(dead_code)]
 const PAIRS: &[(&str, &str)] = &[
     ("модули: поставить или убрать", "modules: add or remove"),
     ("сразу", "instant"),
@@ -1529,3 +1549,43 @@ const PAIRS: &[(&str, &str)] = &[
     ("правка стола", "edit the desktop"),
     ("пипетка: цвет с экрана", "Colour picker: take a colour from the screen"),
 ];
+
+#[cfg(test)]
+mod blob_tests {
+    use super::*;
+
+    // a second copy of the source tables in the test build only, so the test can read what the compiler read
+    #[allow(dead_code)]
+    mod src {
+        include!("i18n_pt_br.rs");
+        include!("i18n_es.rs");
+        include!("i18n_de.rs");
+        include!("i18n_fr.rs");
+        include!("i18n_uk.rs");
+        include!("i18n_pl.rs");
+        include!("i18n_ar.rs");
+        pub(super) fn all() -> [(&'static str, &'static [(&'static str, &'static str)]); 7] {
+            [("pt_br", PT_BR), ("es", ES), ("de", DE), ("fr", FR), ("uk", UK), ("pl", PL), ("ar", AR)]
+        }
+    }
+
+    /// every pair of every compressed table is the one in the source: the same text, nothing lost to the escape handling of build.rs
+    #[test]
+    fn the_compressed_tables_equal_the_source_tables() {
+        let mut all: Vec<(&str, &[u8], &[(&str, &str)])> = vec![("pairs", blob!("pairs"), PAIRS)];
+        let blobs: [&[u8]; 7] = [blob!("pt_br"), blob!("es"), blob!("de"), blob!("fr"), blob!("uk"), blob!("pl"), blob!("ar")];
+        for ((name, rows), z) in src::all().into_iter().zip(blobs) {
+            all.push((name, z, rows));
+        }
+        for (name, z, rows) in all {
+            let m = unpack(z);
+            // a key that is in the source twice keeps its last value in both readings
+            let want: HashMap<&str, &str> = rows.iter().copied().collect();
+            assert_eq!(m.len(), want.len(), "{name}: the number of keys");
+            for (k, v) in &want {
+                assert_eq!(m.get(k), Some(v), "{name}: «{k}»");
+            }
+        }
+    }
+}
+

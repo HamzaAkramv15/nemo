@@ -889,6 +889,7 @@ dependencies = [
  "calloop-wayland-source",
  "image",
  "libc",
+ "miniz_oxide 0.8.9",
  "neri-gpu",
  "neri-px",
  "neri-updates",

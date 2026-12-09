@@ -20,7 +20,7 @@ impl App {
 
     /// знак Neri на виду и движение включено: страница «о шелле», мастер первой настройки, экран блокировки
     pub(crate) fn jelly_on(&self) -> bool {
-        self.st.set.anim() && (self.st.locked || (self.st.modal == Some(Modal::Settings) && (self.st.stab == "about" || self.st.welcome.is_some())))
+        self.st.set.anim() && (self.st.locked_at.is_some_and(|t| self.st.locked && t.elapsed().as_secs() < 45) || (self.st.modal == Some(Modal::Settings) && (self.st.stab == "about" || self.st.welcome.is_some())))
     }
 
     /// всплывашка показывает текст песни с метками времени, и трек играет

@@ -23,6 +23,8 @@ package-managed = []
 a11y = ["neri-px/a11y"]
 
 [dependencies]
+# the translation tables are inflated at run time (i18n.rs) and deflated by build.rs: already in the tree through png
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 # the drawing library lives here (px/); the modules take it by the tag px-vX.Y.Z of this repository
 neri-px = { path = "px" }
 neri-gpu = { path = "gpu" }
@@ -41,6 +43,9 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 # and reads peer credentials there); 1.6 lets them exit after 500 ms idle
 blocking = "=1.6.2"
 libc = "0.2"
+
+[build-dependencies]
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

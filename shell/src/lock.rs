@@ -140,6 +140,7 @@ impl App {
         // экран заблокирован — запись на нём не должна идти дальше (пароль, письма поверх блокировки)
         crate::recording::stop();
         self.st.locked = true;
+        self.st.locked_at = Some(std::time::Instant::now());
         flag(true);
         // первый кадр — на копии обоев, полная догонит
         self.wall_need();

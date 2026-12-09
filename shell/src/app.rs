@@ -380,6 +380,8 @@ pub struct State {
     pub bat_warn: u8,
     pub tray: Vec<dbus::TrayItem>,
     pub locked: bool,
+    /// когда заперли: медуза на экране блокировки двигается только первые секунды (потом не будит ради украшения)
+    pub locked_at: Option<Instant>,
     pub lock_field: Field,
     pub lock_status: String,
     pub lock_fails: u32,
@@ -682,6 +684,7 @@ impl State {
             lock_shake: None,
             cal_month: 0,
             blink: true,
+            locked_at: None,
             jelly: 0,
             wall: None,
             wall_prev: None,
