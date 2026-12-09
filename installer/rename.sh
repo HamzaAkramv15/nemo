@@ -39,6 +39,9 @@ rename_migrate() {
     [[ -e $RN_DATA/neri/modules/neri-${m##*/nemo-} ]] || mv "$m" "$RN_DATA/neri/modules/neri-${m##*/nemo-}"
   done
   [[ -f $RN_CFG/niri/.nemo && ! -e $RN_CFG/niri/.neri ]] && mv "$RN_CFG/niri/.nemo" "$RN_CFG/niri/.neri"
+  # paths inside the settings (the wallpaper, a theme, a script folder): the folders moved, the values follow
+  # (found in the VM: «wallpaper»: «~/.local/share/nemo/wallpapers/…» left the desktop black)
+  rename_paths
   # setting values that carry the old name (the screenshot prefix; a palette named after it)
   rename_line "$RN_CFG/neri/shot.json" '"prefix": "nemo"' '"prefix": "neri"'
   rename_line "$RN_CFG/neri/shot.json" '"prefix": "yami"' '"prefix": "neri"'
@@ -123,6 +126,8 @@ rename_cleanup() {
     rename_drop_stale "$f/nemo" "$f/neri"
   done
   rename_niri_include
+  # a settings file the old shell rewrote during the build came over with the old paths again
+  rename_paths
   # the release signing key lived in the settings folder and moved with it: git's pointer to it follows (maintainers only)
   local sk
   sk="$(git config --global --get user.signingkey 2>/dev/null)"
@@ -163,5 +168,13 @@ rename_drop_stale() { # old new
     elif [[ -e $2/${e##*/} ]]; then rm -f "$e"; fi
   done
   rmdir "$1" 2>/dev/null
+  return 0
+}
+
+rename_paths() {
+  local j
+  for j in "$RN_CFG"/neri/*.json "$RN_STATE"/neri/*.json; do
+    [[ -f $j ]] && grep -q '/nemo/' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/nemo/#\1/neri/#g' "$j"
+  done
   return 0
 }
