@@ -380,9 +380,7 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
             _ => "музыка или часы",
         };
         opt_btn(ui, R::new(b.x, y, half, 26), "в выемке", live, Act::SCycle("bar_notch_show"));
-        ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "дата в выемке", "рядом со временем, пока выемка закрыта", s.bar_notch_date, Act::SCycle("bar_notch_date"));
-        y += 44;
-        opt_btn(ui, R::new(b.x, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
+        opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
         opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "анимация", speed, Act::SCycle("bar_notch_speed"));
         y += 34;
         let alpha = if s.bar_notch_alpha == 0.0 { crate::i18n::tr("как у бара").to_string() } else { format!("{:.0}%", s.bar_notch_alpha * 100.0) };
@@ -394,9 +392,6 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "рамка выемки", "контур по краю", s.bar_notch_border, Act::SCycle("bar_notch_border"));
         y += 44;
         ui.toggle(R::new(b.x, y - 7, half, 40), "тень выемки", "мягкая тень под открытой карточкой", s.bar_notch_shadow, Act::SCycle("bar_notch_shadow"));
-        if s.bar_notch {
-            num_btn(ui, R::new(b.x + half + 20, y, half, 26), "свисает ниже бара", s.num("bar_notch_drop"), "bar_notch_drop");
-        }
     }
     y += 44;
     // свои шрифт и цвета бара и прозрачность плашки

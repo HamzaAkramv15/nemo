@@ -365,8 +365,7 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
         let cur_x = x0 + ((full_x - x0) as f32 * e).round() as i32;
         (cur_x, cur_w)
     };
-    let drop = if embedded { set.num("bar_notch_drop") } else { 0 };
-    let (y0, base_h) = (0, H + drop);
+    let (y0, base_h) = (0, H);
     let was_open = dynamic && NOTCH_OPEN.with(|o| o.get());
     // где выемка сейчас (по прошлой раскрытости): по этому прямоугольнику решаем, над ней ли мышь
     let (p_prev, _) = NOTCH_ANIM.with(|a| a.get());
@@ -400,16 +399,19 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let body_fill = base.alpha(a_now);
     let rad = set.num("bar_notch_radius");
     let sil = R::new(cur_x - if embedded { 0 } else { EAR }, y0, cur_w + if embedded { 0 } else { 2 * EAR }, hh);
-    if e > 0.02 && set.bar_notch_shadow {
+    // закрытая выемка в баре невидима: бар выглядит как без неё, меняется только поведение; плашка появляется при открытии
+    let draw_plate = !embedded || e > 0.02;
+    if draw_plate && e > 0.02 && set.bar_notch_shadow {
         // мягкая тень под раскрытой выемкой: полосы по низу всё прозрачнее
         for k in 0..6 {
             ui.cv.fill(R::new(sil.x + 4 + k, sil.bottom() + k, sil.w - 8 - 2 * k, 1), crate::gfx::C::hex(0).alpha(0.16 * e * (1.0 - k as f32 / 6.0)));
         }
     }
-    if set.bar_notch_blur {
+    if draw_plate && set.bar_notch_blur {
         ui.cv.blur_rect(sil, rad);
     }
-    if embedded && set.bar_notch_color.is_empty() && crate::widgetpanel::valid_style(&set.bar_panel) {
+    if !draw_plate {
+    } else if embedded && set.bar_notch_color.is_empty() && crate::widgetpanel::valid_style(&set.bar_panel) {
         // выемка в баре одного стиля с баром: тот же «стиль плашки», рамка и скругление из настроек; верхняя кромка уходит за край поверхности
         let mut o = crate::widgetpanel::Opts::bar(set);
         o.radius = rad;
@@ -1150,22 +1152,19 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
             if show == "music" {
                 return 0;
             }
-            let tm = local_now();
-            let time = crate::clock::clock_text(&tm, st.set.clock_seconds);
-            let date = bar_date(&tm, &st.set.date_style, crate::i18n::tr(RU_DAY[tm.wday as usize]));
-            let tw = ui.w(PX, &time);
-            let dw = if st.set.bar_notch_date { ui.w(PX, &date) + 6 } else { 0 };
+            // закрытая — ровно обычные часы бара (те же дата, секунды и вид); открытая — только время: дату уже показывает карточка
+            let w = module(ui, st, out, "clock", x, true);
             if !measure {
-                let r = R::new(x - 4, 0, tw + dw + 8, H - 1);
-                let hov = ui.hover(r);
-                ui.text_in(PX, R::new(x, 0, tw, H - 1), &time, if hov { t.text_hi } else { t.text });
-                // открытая карточка сама показывает дату: в верхней строке она не повторяется и ничего не перекрывает
-                if dw > 0 && !NOTCH_OPEN.with(|o| o.get()) {
-                    ui.text_in(PX, R::new(x + tw + 6, 0, dw, H - 1), &date, t.text_dim);
+                if NOTCH_OPEN.with(|o| o.get()) {
+                    let tm = local_now();
+                    let time = crate::clock::clock_text(&tm, st.set.clock_seconds);
+                    let tw = ui.w(PX, &time);
+                    ui.text_in(PX, R::new(x, 0, tw, H - 1), &time, t.text_hi);
+                } else {
+                    module(ui, st, out, "clock", x, false);
                 }
-                ui.zone(r, Act::Popup("cal"), Cur::Pointer);
             }
-            tw + dw
+            w
         }
         "clock" => {
             let tm = local_now();

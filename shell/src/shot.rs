@@ -41,6 +41,7 @@ const TARGETS: &[&str] = &[
     "bar:emb-pills",
     "bar:emb-pills-open0",
     "bar:emb-float",
+    "bar:emb-panel",
     "bar:emb-panel-open2",
     "bar:emb-hug-pixel-open0",
     "bar:emb-float-solid-open2",

@@ -370,14 +370,10 @@ pub struct Settings {
     pub bar_notch_speed: String,
     /// скругление нижних углов, px
     pub bar_notch_radius: i32,
-    /// на сколько выемка внутри бара свисает ниже его края, px
-    pub bar_notch_drop: i32,
     /// свои модули выемки (четвёртая строка в редакторе бара): живая часть «notchdyn», индикаторы и всё, что захочешь
     pub bar_notch_mods: Vec<String>,
     /// что показывает живая часть: "auto" — музыку, пока играет, иначе часы; "clock" — только часы; "music" — только музыку
     pub bar_notch_show: String,
-    /// дата рядом со временем у закрытой выемки
-    pub bar_notch_date: bool,
     /// как открывается: «hover» — при наведении, «click» — по щелчку
     pub bar_notch_open: String,
     pub bar_free: bool,
@@ -834,7 +830,6 @@ pub const NUMS: &[(&str, i32, i32, i32)] = &[
     ("task_width", 60, 400, 10),
     ("bar_width_pc", 30, 100, 5),
     ("bar_notch_radius", 0, 16, 1),
-    ("bar_notch_drop", 0, 16, 2),
     ("bar_margin", 0, 32, 2),
     ("win_radius", 0, 24, 2),
     ("win_border", 0, 8, 1),
@@ -940,10 +935,8 @@ impl Default for Settings {
             bar_notch_color: String::new(),
             bar_notch_speed: "normal".into(),
             bar_notch_radius: 9,
-            bar_notch_drop: 6,
             bar_notch_mods: v(&["notchdyn"]),
             bar_notch_show: "auto".into(),
-            bar_notch_date: false,
             bar_notch_open: "hover".into(),
             bar_free: false,
             bar_dx: Default::default(),
@@ -1405,7 +1398,6 @@ impl Settings {
             "win_bottom" => self.win_bottom,
             "bar_width_pc" => self.bar_width_pc,
             "bar_notch_radius" => self.bar_notch_radius,
-            "bar_notch_drop" => self.bar_notch_drop,
             "bar_margin" => self.bar_margin,
             "win_radius" => self.win_radius,
             "win_border" => self.win_border,
@@ -1443,7 +1435,6 @@ impl Settings {
             "win_bottom" => self.win_bottom = v,
             "bar_width_pc" => self.bar_width_pc = v,
             "bar_notch_radius" => self.bar_notch_radius = v,
-            "bar_notch_drop" => self.bar_notch_drop = v,
             "bar_margin" => self.bar_margin = v,
             "win_radius" => self.win_radius = v,
             "win_border" => self.win_border = v,
