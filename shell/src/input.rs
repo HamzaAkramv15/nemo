@@ -166,9 +166,9 @@ impl App {
                 }
             }
             PointerEventKind::Axis { vertical, .. } => {
-                // щелчок мыши — шаг; тачпад — много мелких сдвигов, они копятся в целые шаги (nemo_px::wheel), а не каждый
+                // щелчок мыши — шаг; тачпад — много мелких сдвигов, они копятся в целые шаги (neri_px::wheel), а не каждый
                 // считается шагом
-                let Some(s) = nemo_px::wheel::scroll_of(vertical.discrete, vertical.value120, vertical.absolute) else { return };
+                let Some(s) = neri_px::wheel::scroll_of(vertical.discrete, vertical.value120, vertical.absolute) else { return };
                 let n = self.wheel.feed(s);
                 if n == 0 {
                     return;
@@ -403,10 +403,10 @@ impl App {
     }
 
     /// общая правка поля: true — клавиша поглощена
-    /// правка поля: одно поведение на весь Nemo (nemo-px Field::key, KB): Ctrl+A/C/X/V/Z/U, Ctrl+стрелки и
+    /// правка поля: одно поведение на весь Neri (neri-px Field::key, KB): Ctrl+A/C/X/V/Z/U, Ctrl+стрелки и
     /// Ctrl+Backspace/Delete по словам; буквы сочетаний и в русской или арабской раскладке. true — клавиша поля
     pub fn edit_field(f: &mut Field, e: &KeyEvent, mods: &Modifiers) -> bool {
-        let k = nemo_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl: mods.ctrl, shift: mods.shift, alt: mods.alt };
-        f.key(&k) != nemo_px::ui::Edited::No
+        let k = neri_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl: mods.ctrl, shift: mods.shift, alt: mods.alt };
+        f.key(&k) != neri_px::ui::Edited::No
     }
 }

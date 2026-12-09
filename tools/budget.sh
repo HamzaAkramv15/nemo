@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Size and idle-cost budget.
 #   Always: the release binaries must not grow past their limit.
-#   Default: idle memory (PSS), wakeups per second (all threads), CPU and threads of a *fixture* shell, a fresh nemo-shell inside a nested niri with a throwaway
+#   Default: idle memory (PSS), wakeups per second (all threads), CPU and threads of a *fixture* shell, a fresh neri-shell inside a nested niri with a throwaway
 #            home (tools/nested-session.sh), for each fixture against its limits in tools/budget.txt. The result does not depend on what the live desktop is doing
 #            (browser, wallpaper, widgets, a locked screen), which used to make this check fail or pass for reasons unrelated to the code.
 #            Without a Wayland session the runtime part says so and passes.
@@ -19,7 +19,7 @@ secs=20 live=0
 for a in "$@"; do case "$a" in --live) live=1 ;; *[!0-9]*) echo "usage: tools/budget.sh [seconds] [--live]" >&2; exit 2 ;; *) secs="$a" ;; esac; done
 
 rel="$ROOT/shell/target/release"
-for bin in nemo-shell nemo-agents; do
+for bin in neri-shell neri-agents; do
   [[ -f $rel/$bin ]] || continue
   kb=$(($(stat -c %s "$rel/$bin") / 1024)); max="$(lim "size_$bin")"
   # both in the same unit (MiB with one decimal) and the headroom: "14 MB (limit 14 MB)" used to hide 7 % of room (docs/adr/0001-binary-size-budget.md)
@@ -70,9 +70,9 @@ report() {
 }
 
 if ((live)); then
-  pid="$(pgrep -x nemo-shell | head -n1 || true)"
-  [[ -n $pid ]] || { echo "  (no running nemo-shell)"; exit 0; }
-  if [[ -e ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nemo-locked ]]; then echo "  (the screen is locked: the lock surface ticks, not an idle shell)"; fi
+  pid="$(pgrep -x neri-shell | head -n1 || true)"
+  [[ -n $pid ]] || { echo "  (no running neri-shell)"; exit 0; }
+  if [[ -e ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/neri-locked ]]; then echo "  (the screen is locked: the lock surface ticks, not an idle shell)"; fi
   report "live desktop shell" "$(measure "$pid" "$secs")"
   exit 0
 fi

@@ -1,5 +1,5 @@
-// Командная строка: `nemo <команда>` (ссылка ~/.local/bin/nemo → nemo-shell) и то же самое
-// через `nemo-shell <команда>`. Без команды `nemo` печатает справку, а `nemo-shell` запускает
+// Командная строка: `neri <команда>` (ссылка ~/.local/bin/neri → neri-shell) и то же самое
+// через `neri-shell <команда>`. Без команды `neri` печатает справку, а `neri-shell` запускает
 // шелл (так его зовёт niri). Справка — в цветах палитры, на языке шелла; NO_COLOR — без цвета.
 // Команды для настроек — cli.rs, проверка системы — doctor.rs, обновления — update.rs.
 // i18n: inline pairs
@@ -67,7 +67,7 @@ impl Sty {
 
 fn banner(y: &Sty) {
     println!();
-    println!(" {} {}  {}", y.acc("▚▞"), y.head(&format!("NEMO {}", nemo_px::brand::VERSION)), y.dim(&crate::tf!("пиксельный рабочий стол для niri, форк Yami (Trendorin)", "pixel desktop for niri, a fork of Yami by Trendorin", "desktop em pixel para niri, um fork do Yami de Trendorin")));
+    println!(" {} {}  {}", y.acc("▚▞"), y.head(&format!("NERI {}", neri_px::brand::VERSION)), y.dim(&crate::tf!("пиксельный рабочий стол для niri, форк Yami (Trendorin)", "pixel desktop for niri, a fork of Yami by Trendorin", "desktop em pixel para niri, um fork do Yami de Trendorin")));
 }
 
 fn help(y: &Sty, me: &str) {
@@ -75,7 +75,7 @@ fn help(y: &Sty, me: &str) {
     println!("\n {}  {me} {} {}", y.dim(&crate::tf!("как", "usage", "uso")), y.acc(&crate::tf!("<команда>", "<command>", "<comando>")), y.dim(&crate::tf!("[аргументы]", "[args]", "[argumentos]")));
     y.section(&crate::tf!("сеанс", "session", "sessão"));
     y.row("open <panel>", &crate::tf!("launcher clipboard settings[:вкладка] power lock screenshot …", "launcher clipboard settings[:tab] power lock screenshot …", "launcher clipboard settings[:tab] power lock screenshot …"));
-    y.row("msg <cmd>", &crate::tf!("прямая команда шеллу (nemo help msg)", "a raw command to the running shell (nemo help msg)", "um comando direto para o shell em execução (nemo help msg)"));
+    y.row("msg <cmd>", &crate::tf!("прямая команда шеллу (neri help msg)", "a raw command to the running shell (neri help msg)", "um comando direto para o shell em execução (neri help msg)"));
     y.row("setup [step]", &crate::tf!("первая настройка заново: язык, вид, бар, клавиши, niri, модули (шаг: modules, niri…)", "the first-run setup again: language, look, bar, keys, niri, modules (step: modules, niri…)", "a configuração inicial de novo: idioma, visual, barra, atalhos, niri, módulos (passo: modules, niri…)"));
     y.row("restart", &crate::tf!("перезапустить шелл (подождёт, если играешь)", "restart the shell (waits while you play)", "reiniciar o shell (aguarda enquanto você joga)"));
     y.row("status", &crate::tf!("что работает: шелл, портал, niri, службы D-Bus", "what is running: shell, portal, niri, D-Bus services", "o que está em execução: shell, portal, niri e serviços D-Bus"));
@@ -85,7 +85,7 @@ fn help(y: &Sty, me: &str) {
     y.row("palette show | export NAME", &crate::tf!("все цвета палитры с HEX; сохранить её как тему", "every colour of the palette with its hex; keep it as a theme", "todas as cores da paleta com o hex; guardá-la como tema"));
     y.row("wallpaper [path]", &crate::tf!("свои обои; без пути — пиксельные из палитры", "own picture; no path: the palette's pixel art", "imagem personalizada; sem caminho: pixel art da paleta"));
     y.row("icons [name|auto|add path]", &crate::tf!("наборы значков: список, сменить, поставить свой из архива или папки", "icon sets: list, switch, install your own from an archive or a folder", "conjuntos de ícones: listar, trocar, instalar o seu de um arquivo ou pasta"));
-    y.row("cursor [name|size N|add path]", &crate::tf!("курсоры: Nemo, любой установленный, system; размер; свой набор", "cursors: Nemo, any installed one, system; size; your own set", "cursores: Nemo, qualquer instalado, system; tamanho; o seu conjunto"));
+    y.row("cursor [name|size N|add path]", &crate::tf!("курсоры: Neri, любой установленный, system; размер; свой набор", "cursors: Neri, any installed one, system; size; your own set", "cursores: Neri, qualquer instalado, system; tamanho; o seu conjunto"));
     y.section(&crate::tf!("настройки", "config", "configuração"));
     y.row("theme export | import FILE|URL", &crate::tf!("тема одним файлом: поделиться и поставить чужую (только вид)", "a theme as one file: share yours, apply others' (the look only)", "um tema em um arquivo: compartilhe o seu e aplique outros (apenas a aparência)"));
     y.row("theme save | list | apply NAME", &crate::tf!("свои темы: сохранить вид, список, применить (remove — удалить)", "your themes: keep the look, list, apply (remove deletes)", "seus temas: salvar o visual, listar e aplicar (remove exclui)"));
@@ -96,7 +96,7 @@ fn help(y: &Sty, me: &str) {
     y.row("export | import FILE", &crate::tf!("все настройки одним файлом: переезд на новую систему", "every setting as one file: move to a new system", "todas as configurações num arquivo: migrar para outro sistema"));
     y.row("config …", &crate::tf!("все настройки: list get set reset check path kdl", "every setting: list get set reset check path kdl", "todas as configurações: list get set reset check path kdl"));
     y.row("binds …", &crate::tf!("клавиши: list print write", "keybindings: list print write", "atalhos: list print write"));
-    y.row("niri [connect|disconnect]", &crate::tf!("часть Nemo в конфиге niri: подключить одной строкой, убрать, состояние", "nemo in niri's config: connect with one line, take out, status", "o Nemo na configuração do niri: conectar com uma linha, remover, estado"));
+    y.row("niri [connect|disconnect]", &crate::tf!("часть Neri в конфиге niri: подключить одной строкой, убрать, состояние", "neri in niri's config: connect with one line, take out, status", "o Neri na configuração do niri: conectar com uma linha, remover, estado"));
     y.section(&crate::tf!("обслуживание", "maintenance", "manutenção"));
     y.row("update [check]", &crate::tf!("что нового в репозитории", "what is new upstream", "novidades no projeto original"));
     y.row("update apply", &crate::tf!("собрать и поставить новое (прежнее — в откат)", "build and install it (the old one is kept)", "compilar e instalar (a versão anterior é preservada)"));
@@ -111,11 +111,11 @@ fn help(y: &Sty, me: &str) {
     y.row("report [-o FILE]", &crate::tf!("архив для issue: версии, doctor, журнал, конфиги без секретов", "an archive for an issue: versions, doctor, journal, configs without secrets", "um arquivo para relatar problemas: versões, diagnóstico, registros e configurações sem segredos"));
     y.row("login sync", &crate::tf!("отдать экрану входа вид шелла сейчас (шелл делает это сам)", "give the login screen the shell's look now (the shell does it by itself)", "dar agora à tela de login a aparência do shell (o shell faz isso sozinho)"));
     y.row("login status | log", &crate::tf!("экран входа: стоит ли, как прошёл последний запуск, его журнал", "the login screen: installed or not, how its last start went, its log", "a tela de login: instalada ou não, como foi a última inicialização, o log"));
-    y.row("login preview", &crate::tf!("экран входа поверх стола (пароль nemo или Esc)", "the login screen over the desktop (password nemo or Esc)", "a tela de login sobre a área de trabalho (senha nemo ou Esc)"));
-    y.row("clean [--dry-run]", &crate::tf!("убрать кеш сборки: исходники nemo-niri и target шелла (гигабайты)", "remove the build cache: nemo-niri sources and the shell's target (gigabytes)", "remover o cache de compilação: código-fonte do nemo-niri e target do shell (gigabytes)"));
+    y.row("login preview", &crate::tf!("экран входа поверх стола (пароль neri или Esc)", "the login screen over the desktop (password neri or Esc)", "a tela de login sobre a área de trabalho (senha neri ou Esc)"));
+    y.row("clean [--dry-run]", &crate::tf!("убрать кеш сборки: исходники neri-niri и target шелла (гигабайты)", "remove the build cache: neri-niri sources and the shell's target (gigabytes)", "remover o cache de compilação: código-fonte do neri-niri e target do shell (gigabytes)"));
     y.row("version", &crate::tf!("версии всех частей", "versions of every part", "versões de cada componente"));
     y.row("shot …", &crate::tf!("панели в PNG без Wayland (разработка)", "panels to PNG without Wayland (development)", "painéis em PNG sem Wayland (desenvolvimento)"));
-    println!("\n {} {}", y.dim(&crate::tf!("подробнее:", "more:", "mais:")), y.dim(&crate::tf!("nemo help <команда> · docs/CONFIG.md · NO_COLOR=1 — без цвета", "nemo help <command> · docs/CONFIG.md · NO_COLOR=1 for plain output", "nemo help <comando> · docs/CONFIG.md · NO_COLOR=1 para saída sem cores")));
+    println!("\n {} {}", y.dim(&crate::tf!("подробнее:", "more:", "mais:")), y.dim(&crate::tf!("neri help <команда> · docs/CONFIG.md · NO_COLOR=1 — без цвета", "neri help <command> · docs/CONFIG.md · NO_COLOR=1 for plain output", "neri help <comando> · docs/CONFIG.md · NO_COLOR=1 para saída sem cores")));
     println!();
 }
 
@@ -155,7 +155,7 @@ fn help_open(y: &Sty) {
 
 fn help_update(y: &Sty) {
     y.section(&crate::tf!("обновления", "updates", "atualizações"));
-    y.row("update [check]", &crate::tf!("git fetch своего клона (~/.local/share/nemo/src), что нового", "git fetch of its own clone (~/.local/share/nemo/src), what is new", "git fetch da própria cópia (~/.local/share/nemo/src), novidades"));
+    y.row("update [check]", &crate::tf!("git fetch своего клона (~/.local/share/neri/src), что нового", "git fetch of its own clone (~/.local/share/neri/src), what is new", "git fetch da própria cópia (~/.local/share/neri/src), novidades"));
     y.row("update apply [-y]", &crate::tf!("проверить подпись, собрать из исходников, поставить", "check the signature, build from source, install", "verificar a assinatura, compilar e instalar"));
     y.row("update apply --force", &crate::tf!("то же, даже если подпись не проходит правило (ты уверен)", "the same, even if the signature fails the rule (you are sure)", "o mesmo, mesmo que a assinatura não passe na regra (você tem certeza)"));
     y.row("update rollback", &crate::tf!("вернуть программы и конфиги, что стояли до последнего обновления (сразу)", "bring back the programs and configs from before the last update (instant)", "traz de volta os programas e configurações anteriores à última atualização (instantâneo)"));
@@ -165,7 +165,7 @@ fn help_update(y: &Sty) {
     y.row("update status", &crate::tf!("версия, коммит, канал, источник", "version, commit, channel, source", "versão, commit, canal e código-fonte"));
     y.row("update log", &crate::tf!("лог последнего обновления", "the log of the last update", "registro da última atualização"));
     y.row("update need [--run]", &crate::tf!("пакеты, которых не хватает новым функциям: одна команда (--run — поставить)", "packages new features miss: one command (--run installs them)", "pacotes que faltam para as novidades: um comando (--run instala)"));
-    println!("\n   {}", y.dim(&crate::tf!("канал, подписи, расписание: настройки → обновления или nemo config set updateChannel main", "channel, signatures, schedule: settings → updates or nemo config set updateChannel main", "canal, assinaturas e agendamento: configurações → atualizações ou nemo config set updateChannel main")));
+    println!("\n   {}", y.dim(&crate::tf!("канал, подписи, расписание: настройки → обновления или neri config set updateChannel main", "channel, signatures, schedule: settings → updates or neri config set updateChannel main", "canal, assinaturas e agendamento: configurações → atualizações ou neri config set updateChannel main")));
     println!();
 }
 
@@ -204,7 +204,7 @@ fn send(y: &Sty, cmd: &str) -> i32 {
     if crate::ipc::send(cmd) {
         0
     } else {
-        eprintln!(" {} {}", y.bad("✕"), crate::tf!("шелл не запущен (nemo run или войди в сеанс niri)", "the shell is not running (nemo run, or log into a niri session)", "o shell não está em execução (nemo run ou entre numa sessão niri)"));
+        eprintln!(" {} {}", y.bad("✕"), crate::tf!("шелл не запущен (neri run или войди в сеанс niri)", "the shell is not running (neri run, or log into a niri session)", "o shell não está em execução (neri run ou entre numa sessão niri)"));
         1
     }
 }
@@ -241,7 +241,7 @@ fn palette(y: &Sty, args: &[&str]) -> i32 {
             } else if crate::theme::PRESETS.iter().all(|p| p.accent != cur) {
                 println!("   {} {} {}", y.acc("●"), y.swatch(cur), y.bold(&format!("#{cur:06x}")));
             }
-            println!("\n   {}\n", y.dim(&crate::tf!("сменить: nemo palette ash  ·  свой цвет: nemo palette '#3a9fd0'  ·  из обоев: nemo palette wallpaper", "switch: nemo palette ash  ·  own colour: nemo palette '#3a9fd0'  ·  from the wallpaper: nemo palette wallpaper", "trocar: nemo palette ash  ·  cor personalizada: nemo palette '#3a9fd0'  ·  do papel de parede: nemo palette wallpaper")));
+            println!("\n   {}\n", y.dim(&crate::tf!("сменить: neri palette ash  ·  свой цвет: neri palette '#3a9fd0'  ·  из обоев: neri palette wallpaper", "switch: neri palette ash  ·  own colour: neri palette '#3a9fd0'  ·  from the wallpaper: neri palette wallpaper", "trocar: neri palette ash  ·  cor personalizada: neri palette '#3a9fd0'  ·  do papel de parede: neri palette wallpaper")));
             0
         }
         Some(&"show") => {
@@ -258,7 +258,7 @@ fn palette(y: &Sty, args: &[&str]) -> i32 {
                 let rgb = crate::theme::parse_hex(h).unwrap_or(0);
                 println!("   {} {}  {}", y.swatch(rgb), y.bold(&format!("{k:<14}")), y.dim(h));
             }
-            println!("\n   {}\n", y.dim(&crate::tf!("в шаблонах: {{{{имя}}}} · сохранить как тему: nemo palette export ИМЯ", "in templates: {{{{name}}}} · keep as a theme: nemo palette export NAME", "nos modelos: {{{{nome}}}} · guardar como tema: nemo palette export NOME")));
+            println!("\n   {}\n", y.dim(&crate::tf!("в шаблонах: {{{{имя}}}} · сохранить как тему: neri palette export ИМЯ", "in templates: {{{{name}}}} · keep as a theme: neri palette export NAME", "nos modelos: {{{{nome}}}} · guardar como tema: neri palette export NOME")));
             0
         }
         Some(&"export") => crate::bundle::run(y, "theme-save", &args[1..]),
@@ -278,7 +278,7 @@ fn palette(y: &Sty, args: &[&str]) -> i32 {
                 s.palette = p.id.into();
                 s.accent.clear();
             } else {
-                eprintln!(" {} {}", y.bad("✕"), crate::tf!("нет такой палитры: {} (nemo palette — список)", "no such palette: {} (nemo palette lists them)", "paleta inexistente: {} (nemo palette lista as opções)", v));
+                eprintln!(" {} {}", y.bad("✕"), crate::tf!("нет такой палитры: {} (neri palette — список)", "no such palette: {} (neri palette lists them)", "paleta inexistente: {} (neri palette lista as opções)", v));
                 return 2;
             }
             // выбрана руками: обои больше не перекрашивают
@@ -292,7 +292,7 @@ fn palette(y: &Sty, args: &[&str]) -> i32 {
     }
 }
 
-/// do two version strings name the same release? «3.3.0» and «v3.3.0» do; «3.3.0-nemo.1» is a build of 3.3.0; «3.2.2» is not
+/// do two version strings name the same release? «3.3.0» and «v3.3.0» do; «3.3.0-neri.1» is a build of 3.3.0; «3.2.2» is not
 pub fn same_release(found: &str, expected: &str) -> bool {
     let core = |v: &str| v.trim().trim_start_matches('v').split(['-', '+', ' ']).next().unwrap_or("").to_string();
     let f = core(found);
@@ -306,15 +306,15 @@ fn version(y: &Sty) -> i32 {
     println!();
     let row = |k: &str, v: String| println!("   {}{}", y.dim(&format!("{k:<14}")), v);
     let commit: String = st.commit.chars().take(8).collect();
-    row("nemo", nemo_px::brand::VERSION.into());
-    row("nemo base", format!("{}{}", if st.version.is_empty() { env!("CARGO_PKG_VERSION") } else { &st.version }, if commit.is_empty() { String::new() } else { format!("  {}", y.dim(&commit)) }));
-    row("nemo-shell", env!("CARGO_PKG_VERSION").into());
-    for b in ["nemo-files", "nemo-view", "nemo-play", "nemo-shot", "nemo-agents", "nemo-greet"] {
+    row("neri", neri_px::brand::VERSION.into());
+    row("neri base", format!("{}{}", if st.version.is_empty() { env!("CARGO_PKG_VERSION") } else { &st.version }, if commit.is_empty() { String::new() } else { format!("  {}", y.dim(&commit)) }));
+    row("neri-shell", env!("CARGO_PKG_VERSION").into());
+    for b in ["neri-files", "neri-view", "neri-play", "neri-shot", "neri-agents", "neri-greet"] {
         // каждое из них ставится по выбору (компоненты установщика): нет — не беда
         let found = out(b).map(|v| v.split_whitespace().last().unwrap_or("").to_string());
         row(b, match found {
             // a component of another release than the shell is a half-finished update: say so, with the way out
-            Some(v) if !same_release(&v, env!("CARGO_PKG_VERSION")) => format!("{v}  {}", y.warn(&crate::tf!("не та версия: nemo update", "not this release: nemo update", "não é esta versão: nemo update"))),
+            Some(v) if !same_release(&v, env!("CARGO_PKG_VERSION")) => format!("{v}  {}", y.warn(&crate::tf!("не та версия: neri update", "not this release: neri update", "não é esta versão: neri update"))),
             Some(v) => v,
             None => y.dim(&crate::tf!("не установлен", "not installed", "não instalado")),
         });
@@ -335,7 +335,7 @@ fn status(y: &Sty) -> i32 {
 
 fn restart(y: &Sty, force: bool) -> i32 {
     if !force && crate::niri::game_focused() {
-        eprintln!(" {} {}", y.warn("!"), crate::tf!("в фокусе игра — не перезапускаю (nemo restart --force)", "a game has focus: not restarting (nemo restart --force)", "um jogo está em foco: sem reiniciar (nemo restart --force)"));
+        eprintln!(" {} {}", y.warn("!"), crate::tf!("в фокусе игра — не перезапускаю (neri restart --force)", "a game has focus: not restarting (neri restart --force)", "um jogo está em foco: sem reiniciar (neri restart --force)"));
         return 3;
     }
     send(y, "restart")
@@ -360,7 +360,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
                 return 1;
             }
             if i.reference.is_empty() {
-                println!(" {} {}", y.ok("✓"), crate::tf!("выпусков ещё нет; всё новое в main: nemo config set updateChannel main", "no releases yet; everything new on main: nemo config set updateChannel main", "ainda sem versões publicadas; novidades na main: nemo config set updateChannel main"));
+                println!(" {} {}", y.ok("✓"), crate::tf!("выпусков ещё нет; всё новое в main: neri config set updateChannel main", "no releases yet; everything new on main: neri config set updateChannel main", "ainda sem versões publicadas; novidades na main: neri config set updateChannel main"));
                 return 0;
             }
             if !i.available {
@@ -374,7 +374,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
             if !i.sig_ok(&set.update_verify) {
                 println!(" {} {}", y.warn("!"), crate::tf!("подпись не проходит правило «{}» — ставить не буду", "the signature fails the «{}» rule: it will not be installed", "a assinatura não atende à regra «{}»: não será instalado", set.update_verify));
             } else {
-                println!("\n   {}", y.dim(&crate::tf!("поставить: nemo update apply", "install: nemo update apply", "instalar: nemo update apply")));
+                println!("\n   {}", y.dim(&crate::tf!("поставить: neri update apply", "install: neri update apply", "instalar: neri update apply")));
             }
             0
         }
@@ -383,7 +383,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
             let force = args.contains(&"--force");
             // из терминала сначала предупреждение и подтверждение словом: это не «Enter, Enter»
             if force && !notify && !args.contains(&"-y") && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
-                eprintln!(" {} {}", y.warn("!"), crate::tf!("--force ставит выпуск, даже если подпись не прошла проверку. Подлинность не подтверждена; решение запишется в {}.", "--force installs a release even if its signature failed the check. Its authenticity is not confirmed; the decision is recorded in {}.", "--force instala uma versão mesmo se a assinatura falhou. A autenticidade não está confirmada; a decisão é registrada em {}.", nemo_px::paths::pretty(&crate::upinstall::overrides_path())));
+                eprintln!(" {} {}", y.warn("!"), crate::tf!("--force ставит выпуск, даже если подпись не прошла проверку. Подлинность не подтверждена; решение запишется в {}.", "--force installs a release even if its signature failed the check. Its authenticity is not confirmed; the decision is recorded in {}.", "--force instala uma versão mesmo se a assinatura falhou. A autenticidade não está confirmada; a decisão é registrada em {}.", neri_px::paths::pretty(&crate::upinstall::overrides_path())));
                 eprint!("   {} ", crate::tf!("напиши INSTALL, чтобы продолжить:", "type INSTALL to continue:", "digite INSTALL para continuar:"));
                 let mut line = String::new();
                 let _ = std::io::stdin().read_line(&mut line);
@@ -392,8 +392,8 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
                     return 1;
                 }
             }
-            // копия настроек человека перед каждым обновлением Nemo (UPR: настройки уже терялись 2026-12-03/04);
-            // вернуть — nemo-shell config snapshots, затем config restore НОМЕР
+            // копия настроек человека перед каждым обновлением Neri (UPR: настройки уже терялись 2026-12-03/04);
+            // вернуть — neri-shell config snapshots, затем config restore НОМЕР
             crate::cfgsnap::take("before_update");
             let r = crate::update::apply(&set, force);
             let (ok, text) = match &r {
@@ -433,7 +433,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
             let list = crate::update::snapshots();
             for (i, (d, v)) in list.iter().enumerate() {
                 let name = d.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                println!("   {} {}", y.acc(&format!("{name:<18}")), y.dim(&if i == 0 { format!("{v} · nemo update rollback") } else { v.clone() }));
+                println!("   {} {}", y.acc(&format!("{name:<18}")), y.dim(&if i == 0 { format!("{v} · neri update rollback") } else { v.clone() }));
             }
             if list.is_empty() {
                 println!("   {}", y.dim(&crate::tf!("пока нет: точка появляется перед обновлением", "none yet: one is made before an update", "ainda nenhum: um é criado antes de atualizar")));
@@ -450,10 +450,10 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
             let cur = crate::update::installed().version;
             y.section(&crate::tf!("выпуски", "releases", "versões"));
             if let Some(p) = crate::update::prev_version() {
-                println!("   {} {}", y.acc(&format!("{:<10}", "previous")), y.dim(&crate::tf!("сборка до последнего обновления ({}) · nemo update rollback", "the build before the last update ({}) · nemo update rollback", "a compilação anterior à última atualização ({}) · nemo update rollback", p)));
+                println!("   {} {}", y.acc(&format!("{:<10}", "previous")), y.dim(&crate::tf!("сборка до последнего обновления ({}) · neri update rollback", "the build before the last update ({}) · neri update rollback", "a compilação anterior à última atualização ({}) · neri update rollback", p)));
             }
             for r in &i.releases {
-                let mark = if r.version == cur { y.ok(&crate::tf!("стоит", "installed", "instalado")) } else if r.sig.starts_with("good:") || r.sig == "nokeys" || r.sig == "off" { y.dim(&format!("nemo update to {}", r.version)) } else { y.bad(&crate::tf!("не ставится", "will not install", "não será instalado")) };
+                let mark = if r.version == cur { y.ok(&crate::tf!("стоит", "installed", "instalado")) } else if r.sig.starts_with("good:") || r.sig == "nokeys" || r.sig == "off" { y.dim(&format!("neri update to {}", r.version)) } else { y.bad(&crate::tf!("не ставится", "will not install", "não será instalado")) };
                 println!("   {:<10} {}  {}", r.tag, crate::update::sig_text(&r.sig), mark);
             }
             if i.releases.is_empty() {
@@ -464,7 +464,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
         }
         "to" => {
             let Some(want) = args.get(1) else {
-                eprintln!(" {} {}", y.bad("✕"), crate::tf!("какую версию? nemo update list", "which version? nemo update list", "qual versão? nemo update list"));
+                eprintln!(" {} {}", y.bad("✕"), crate::tf!("какую версию? neri update list", "which version? neri update list", "qual versão? neri update list"));
                 return 2;
             };
             let r = crate::update::install_tag(&set, want, args.contains(&"--force"));
@@ -528,7 +528,7 @@ fn update(y: &Sty, args: &[&str]) -> i32 {
     }
 }
 
-/// разбор команды; as_nemo — вызвали как `nemo` (без команды — справка, а не запуск шелла)
+/// разбор команды; as_neri — вызвали как `neri` (без команды — справка, а не запуск шелла)
 pub fn run(args: &[String], me: &str) -> i32 {
     // перекраска — отдельная работа: настройки разбирает сама, справка и цвета ей не нужны
     if args.first().map(String::as_str) == Some("recolor") {
@@ -566,7 +566,7 @@ pub fn run(args: &[String], me: &str) -> i32 {
             0
         }
         Some("--version") | Some("-V") => {
-            println!("nemo-shell {}", env!("CARGO_PKG_VERSION"));
+            println!("neri-shell {}", env!("CARGO_PKG_VERSION"));
             0
         }
         Some("version") => version(&y),
@@ -577,7 +577,7 @@ pub fn run(args: &[String], me: &str) -> i32 {
                 return 2;
             }
             if !msg_ok(&cmd) {
-                eprintln!(" {} {}", y.bad("✕"), crate::tf!("шелл не знает такой команды: {} (nemo help msg)", "the shell has no such command: {} (nemo help msg)", "o shell não tem esse comando: {} (nemo help msg)", cmd));
+                eprintln!(" {} {}", y.bad("✕"), crate::tf!("шелл не знает такой команды: {} (neri help msg)", "the shell has no such command: {} (neri help msg)", "o shell não tem esse comando: {} (neri help msg)", cmd));
                 return 2;
             }
             let rc = send(&y, &cmd);
@@ -594,20 +594,20 @@ pub fn run(args: &[String], me: &str) -> i32 {
                 2
             }
         },
-        // ночной свет из терминала или с клавиши: nemo night [on|off|toggle|always|schedule|temp K]
+        // ночной свет из терминала или с клавиши: neri night [on|off|toggle|always|schedule|temp K]
         Some("night") => {
             let cmd = if a.len() == 1 { "night".to_string() } else { format!("night {}", a[1..].join(" ")) };
             if !msg_ok(&cmd) {
-                eprintln!(" {} nemo night [on|off|toggle|always|schedule|temp 2500-6000]", y.bad("✕"));
+                eprintln!(" {} neri night [on|off|toggle|always|schedule|temp 2500-6000]", y.bad("✕"));
                 return 2;
             }
             send(&y, &cmd)
         }
-        // кофе: не гасить экран и не засыпать — nemo caffeine [on|off|toggle|МИНУТЫ|Nh]
+        // кофе: не гасить экран и не засыпать — neri caffeine [on|off|toggle|МИНУТЫ|Nh]
         Some("caffeine") => {
             let cmd = if a.len() == 1 { "caffeine".to_string() } else { format!("caffeine {}", a[1..].join(" ")) };
             if !msg_ok(&cmd) {
-                eprintln!(" {} nemo caffeine [on|off|toggle|{}|Nh]", y.bad("✕"), crate::tf!("МИНУТЫ", "MINUTES", "MINUTOS"));
+                eprintln!(" {} neri caffeine [on|off|toggle|{}|Nh]", y.bad("✕"), crate::tf!("МИНУТЫ", "MINUTES", "MINUTOS"));
                 return 2;
             }
             send(&y, &cmd)
@@ -622,11 +622,11 @@ pub fn run(args: &[String], me: &str) -> i32 {
         Some("report") => crate::report::run(&y, &a[1..]),
         // первая настройка — окно самого шелла: язык, вид, бар, клавиши, niri, модули
         Some("setup") => send(&y, &a.get(1).map_or("welcome".to_string(), |s| format!("welcome {s}"))),
-        // распознавание живёт в модуле nemo-shot
-        Some("ocr") => match std::process::Command::new("nemo-shot").arg("ocr").args(&a[1..]).status() {
+        // распознавание живёт в модуле neri-shot
+        Some("ocr") => match std::process::Command::new("neri-shot").arg("ocr").args(&a[1..]).status() {
             Ok(s) => s.code().unwrap_or(1),
             Err(_) => {
-                eprintln!(" {} {}", y.bad("✕"), crate::tf!("нужен модуль nemo-shot", "the nemo-shot module is needed", "o módulo nemo-shot é necessário"));
+                eprintln!(" {} {}", y.bad("✕"), crate::tf!("нужен модуль neri-shot", "the neri-shot module is needed", "o módulo neri-shot é necessário"));
                 1
             }
         },
@@ -658,7 +658,7 @@ pub fn run(args: &[String], me: &str) -> i32 {
         Some("niri") => crate::niricfg::cli(&y, &a[1..]),
         Some("session") => crate::svcunits::cli(&y, &a[1..]),
         Some(c) => {
-            eprintln!(" {} {}", y.bad("✕"), crate::tf!("нет такой команды: {} (nemo help)", "no such command: {} (nemo help)", "comando inexistente: {} (nemo help)", c));
+            eprintln!(" {} {}", y.bad("✕"), crate::tf!("нет такой команды: {} (neri help)", "no such command: {} (neri help)", "comando inexistente: {} (neri help)", c));
             2
         }
     }
@@ -694,7 +694,7 @@ mod version_tests {
     fn one_release_has_one_number() {
         assert!(same_release("3.3.0", "3.3.0"));
         assert!(same_release("v3.3.0", "3.3.0"));
-        assert!(same_release("3.3.0-nemo.1", "3.3.0"));
+        assert!(same_release("3.3.0-neri.1", "3.3.0"));
         assert!(!same_release("3.2.2", "3.3.0"));
         assert!(!same_release("", "3.3.0"));
         assert!(!same_release("3.3", "3.3.0"));

@@ -816,7 +816,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-agents"
+name = "neri-agents"
 version = "3.3.1"
 dependencies = [
  "async-channel",
@@ -825,7 +825,7 @@ dependencies = [
  "calloop-wayland-source",
  "image",
  "libc",
- "nemo-px",
+ "neri-px",
  "serde",
  "serde_json",
  "smithay-client-toolkit",
@@ -835,7 +835,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-dev"
+name = "neri-dev"
 version = "3.3.1"
 dependencies = [
  "ab_glyph",
@@ -845,26 +845,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-game"
+name = "neri-game"
 version = "3.3.1"
 dependencies = [
  "libc",
- "nemo-gpu",
- "nemo-px",
+ "neri-gpu",
+ "neri-px",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "nemo-gpu"
+name = "neri-gpu"
 version = "3.3.1"
 dependencies = [
- "nemo-px",
+ "neri-px",
  "serde_json",
 ]
 
 [[package]]
-name = "nemo-px"
+name = "neri-px"
 version = "3.3.0"
 dependencies = [
  "ab_glyph",
@@ -881,7 +881,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-shell"
+name = "neri-shell"
 version = "3.3.1"
 dependencies = [
  "blocking",
@@ -889,9 +889,9 @@ dependencies = [
  "calloop-wayland-source",
  "image",
  "libc",
- "nemo-gpu",
- "nemo-px",
- "nemo-updates",
+ "neri-gpu",
+ "neri-px",
+ "neri-updates",
  "proptest",
  "serde",
  "serde_json",
@@ -902,7 +902,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-updates"
+name = "neri-updates"
 version = "3.3.1"
 dependencies = [
  "serde",

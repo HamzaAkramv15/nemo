@@ -59,7 +59,7 @@ pub enum Modal {
     Walls,
     /// шпаргалка по клавишам (cheat.rs)
     Cheat,
-    /// галерея компонентов (gallery.rs): `nemo open gallery`
+    /// галерея компонентов (gallery.rs): `neri open gallery`
     Gallery,
     /// режимы экранов (displaymode.rs): Super+P
     Displays,
@@ -153,8 +153,8 @@ pub struct LockSurf {
 pub enum Msg {
     /// итог проверки обновлений дистрибутива (sysupd.rs)
     SysUpd(crate::sysupd::Found),
-    /// ответ nemo-updates (updpage.rs): что ждёт обновления, или почему не вышло спросить
-    Ups(Result<nemo_updates::model::UpdState, String>),
+    /// ответ neri-updates (updpage.rs): что ждёт обновления, или почему не вышло спросить
+    Ups(Result<neri_updates::model::UpdState, String>),
     /// what the health service found (health.rs): every five minutes and on request
     Health(Vec<crate::health::Finding>),
     /// список устройств KDE Connect (phone.rs)
@@ -208,7 +208,7 @@ pub enum Msg {
     Weather(crate::weather::Weather),
     /// свои темы (themetab.rs): список, что сделано, применена ли тема (перечитать настройки)
     Themes(Vec<crate::bundle::Card>, String, bool),
-    /// nemo подключён к конфигу niri или убран из него (нить кнопки во вкладке «система»)
+    /// neri подключён к конфигу niri или убран из него (нить кнопки во вкладке «система»)
     NiriLink(crate::niricfg::Status, String),
     /// ход установки модулей из первой настройки (wizinst.rs)
     Install(crate::wizinst::Ev),
@@ -227,7 +227,7 @@ pub enum Msg {
     WallsListed(u64, std::path::PathBuf, Vec<std::path::PathBuf>, usize),
     /// миниатюра для выбора обоев (walls.rs): номер открытия, клетка, картинка
     WallThumb(u64, usize, Option<crate::gfx::Img>),
-    /// ответ окна выбора nemo-files из выбора обоев: папка ли, что выбрано, вернуться ли в настройки
+    /// ответ окна выбора neri-files из выбора обоев: папка ли, что выбрано, вернуться ли в настройки
     WallsAsked(bool, Option<String>, bool),
     /// папка обоев из окна выбора, открытого из настроек (None — отменили)
     WallDir(Option<String>),
@@ -308,7 +308,7 @@ pub struct State {
     pub health: Vec<crate::health::Finding>,
     /// телефон через KDE Connect (phone.rs)
     pub phone: crate::phone::Phone,
-    /// страница «обновлений»: 0 — рабочий стол (сам Nemo), 1 — софт (пакеты дистрибутива)
+    /// страница «обновлений»: 0 — рабочий стол (сам Neri), 1 — софт (пакеты дистрибутива)
     pub upd_page: u8,
     /// шпаргалка по клавишам: поиск и прокрутка
     pub cheat: crate::cheat::Cheat,
@@ -331,11 +331,11 @@ pub struct State {
     pub notif_open: Option<String>,
     /// «не беспокоить» на прошлой проверке (с учётом расписания): сменилось — перерисовать значки
     pub dnd_shown: bool,
-    /// дерево доступности последней отрисовки окна настроек (nemo_px::a11y) и выбранный клавишей Tab узел; кольцо фокуса рисует settings.rs
-    pub a11y_nodes: std::cell::RefCell<Vec<nemo_px::a11y::Node>>,
+    /// дерево доступности последней отрисовки окна настроек (neri_px::a11y) и выбранный клавишей Tab узел; кольцо фокуса рисует settings.rs
+    pub a11y_nodes: std::cell::RefCell<Vec<neri_px::a11y::Node>>,
     pub a11y_focus: Option<usize>,
     /// где кольцо фокуса нарисовано в этом кадре: расходится с рамкой узла (прокрутка) — нужен ещё кадр
-    pub a11y_ring: std::cell::Cell<Option<nemo_px::gfx::R>>,
+    pub a11y_ring: std::cell::Cell<Option<neri_px::gfx::R>>,
     /// снимки настроек до каждого изменения, последний — перед самым свежим (отмена в окне настроек, Ctrl+Z); в памяти, до 40
     pub set_history: Vec<String>,
     /// доля яркости экрана (ноутбук; None — подсветки нет или ещё не менялась)
@@ -407,11 +407,11 @@ pub struct State {
     pub game: crate::games::GameMode,
     /// что есть для игр (проверяется при открытии вкладки «игры»)
     pub game_probe: crate::gameboost::Probe,
-    /// the games of the list (nemo-game), read when the games page opens
+    /// the games of the list (neri-game), read when the games page opens
     pub game_list: Vec<crate::games::GameRow>,
     /// the game whose settings are open on the page (its id) and the settings: (key, value)
     pub game_open: Option<(String, Vec<(String, String)>)>,
-    /// конфиг niri: подключён ли nemo (вкладка «система» открылась — tab_probe) и что вышло из кнопки
+    /// конфиг niri: подключён ли neri (вкладка «система» открылась — tab_probe) и что вышло из кнопки
     pub niri_link: crate::niricfg::Status,
     /// первая настройка открыта (окно настроек в виде шагов) и пора ли её открыть (первый вход)
     pub welcome: Option<crate::welcome::Welcome>,
@@ -423,7 +423,7 @@ pub struct State {
     pub niri_note: String,
     pub night: crate::night::Night,
     pub caffeine: crate::caffeine::Caffeine,
-    /// модули бара из скриптов (~/.config/nemo/scripts)
+    /// модули бара из скриптов (~/.config/neri/scripts)
     pub plugins: crate::plugins::Plugins,
     pub session: crate::session::Session,
     /// skwd-wall: что выбрано, его палитра, где рисует сам (skwd.rs)
@@ -447,7 +447,7 @@ pub struct State {
     pub search_scroll: i32,
     /// «сбросить страницу» нажата один раз: вкладка и когда (второй щелчок в течение пяти секунд сбрасывает)
     pub reset_armed: Option<(&'static str, Instant)>,
-    /// настройки nemo-shot (вкладка «скриншоты»)
+    /// настройки neri-shot (вкладка «скриншоты»)
     pub shot_cfg: crate::shotcfg::ShotCfg,
     pub shot_field: Field,
     pub rec_field: Field,
@@ -470,7 +470,7 @@ pub struct State {
     pub dock_hov: std::cell::Cell<(Option<usize>, Option<usize>, Instant)>,
     pub trash_full: bool,
     pub upd: crate::update::Upd,
-    /// новая страница обновлений (updpage.rs): ответ nemo-updates, раскрытая группа
+    /// новая страница обновлений (updpage.rs): ответ neri-updates, раскрытая группа
     pub ups: crate::updpage::Ups,
     /// выбор обоев: папка, клетки, миниатюры видимых строк
     pub walls: crate::walls::Walls,
@@ -515,13 +515,13 @@ pub struct App {
     pub(crate) frac_mgr: Option<frac_mgr::WpFractionalScaleManagerV1>,
     /// логический холст перед увеличением (HiDPI); большой — освобождается сразу
     pub(crate) scratch: Vec<u32>,
-    /// когда отдать ядру код, который больше не исполняется (nemo_px::shed_code): через 30 с после
+    /// когда отдать ядру код, который больше не исполняется (neri_px::shed_code): через 30 с после
     /// старта и после закрытия настроек или выбора обоев (их код велик, а нужен изредка)
     pub(crate) shed_at: Option<Instant>,
-    /// когда в последний раз проверяли, жива ли служба nemo-agents
+    /// когда в последний раз проверяли, жива ли служба neri-agents
     pub(crate) agents_seen: Instant,
-    /// копилка шагов колеса и тачпада (nemo_px::wheel)
-    pub(crate) wheel: nemo_px::wheel::Steps,
+    /// копилка шагов колеса и тачпада (neri_px::wheel)
+    pub(crate) wheel: neri_px::wheel::Steps,
     /// нить сна ждёт здесь «заперто», чтобы отпустить сон (sleep.rs)
     pub(crate) sleep_ack: Option<std::sync::mpsc::Sender<()>>,
     pub(crate) lock_state: SessionLockState,
@@ -546,7 +546,7 @@ pub struct App {
     pub set_saved: String,
     /// мост к экранному диктору (a11y.rs, feature `a11y`)
     #[cfg(feature = "a11y")]
-    pub a11y: nemo_px::a11y_bridge::Sync,
+    pub a11y: neri_px::a11y_bridge::Sync,
     /// следующая запись настроек — это сама отмена: её состояние в историю не кладём
     pub(crate) set_undoing: bool,
     /// настройки на момент последней сверки с файлом: пока они те же, JSON не собирается
@@ -585,7 +585,7 @@ pub(crate) const LOCK_BASE: u32 = u32::MAX - 64;
 
 impl State {
     pub fn new(set: Settings, niri: Niri) -> State {
-        let _ = nemo_px::look::Look::from_json(&set.style_value(), Some(set.light));
+        let _ = neri_px::look::Look::from_json(&set.style_value(), Some(set.light));
         State {
             t: set.theme().apply(),
             niri,
@@ -751,22 +751,22 @@ pub fn run() {
     crate::proc::note_inherited();
     // настроек ещё нет совсем (шелл поставлен пакетом, установщик не запускался): первый вход —
     // с первой настройкой, как после install.sh
-    if !nemo_px::paths::shell_settings().exists() && !crate::config::state_dir().join("install.json").exists() {
+    if !neri_px::paths::shell_settings().exists() && !crate::config::state_dir().join("install.json").exists() {
         let _ = std::fs::create_dir_all(crate::config::state_dir());
         let _ = std::fs::write(crate::config::state_dir().join("first-run"), "");
     }
-    // файлы старых версий — в ~/.config/nemo (dirs.rs); команды читают и старые, пока шелл их не перенёс
+    // файлы старых версий — в ~/.config/neri (dirs.rs); команды читают и старые, пока шелл их не перенёс
     crate::dirs::migrate();
     // из TTY или по ssh: понятная строка вместо паники
     // No compositor to run in (a TTY, ssh, or a logout that left the socket FILE behind with nobody listening) is not a crash: the shell
     // ends cleanly, so niri's start loop stops and nothing is recorded that would later start the next session in safe mode.
     let Ok(conn) = Connection::connect_to_env() else {
-        eprintln!("nemo-shell: no Wayland display (start it inside niri, or set WAYLAND_DISPLAY)");
+        eprintln!("neri-shell: no Wayland display (start it inside niri, or set WAYLAND_DISPLAY)");
         std::process::exit(0);
     };
     // the compositor can also go away between the connection and the first answer
     let Ok((globals, mut queue)) = registry_queue_init::<App>(&conn) else {
-        eprintln!("nemo-shell: the compositor went away");
+        eprintln!("neri-shell: the compositor went away");
         std::process::exit(0);
     };
     let qh = queue.handle();
@@ -794,9 +794,9 @@ pub fn run() {
 
     let set = Settings::load();
     crate::i18n::set(&set.lang);
-    nemo_px::rtl::set_digits(set.arabic_digits);
-    nemo_px::time::set_hour12(set.clock12);
-    nemo_px::gfx::set_vector_icons(set.vector_icons());
+    neri_px::rtl::set_digits(set.arabic_digits);
+    neri_px::time::set_hour12(set.clock12);
+    neri_px::gfx::set_vector_icons(set.vector_icons());
     let iset = icon_set(&set.icon_theme);
     let mut icons = Icons::new(&iset);
     icons.set_style(set.theme().icon_ramp(), set.icon_pixel, set.icon_tint);
@@ -889,8 +889,8 @@ pub fn run() {
     // только есть экран; закрытие снимает метку)
     app.st.welcome_due = crate::config::state_dir().join("first-run").exists();
     // окна паролей, показ экрана и автоподключение — отдельная служба; второй экземпляр выйдет сам
-    if crate::proc::have("nemo-agents") {
-        App::spawn(&["nemo-agents".to_string()]);
+    if crate::proc::have("neri-agents") {
+        App::spawn(&["neri-agents".to_string()]);
     }
     crate::profile::refresh(None, tx.clone());
     audio::spawn(tx.clone());
@@ -924,8 +924,8 @@ pub fn run() {
     // how long the shell took from its first line to a loop that serves the screen; kept for the problem report and the soak script
     if let Some(t) = crate::STARTED.get() {
         let ms = t.elapsed().as_millis();
-        eprintln!("nemo-shell: ready in {ms} ms");
-        let d = nemo_px::paths::cache_dir().join("nemo");
+        eprintln!("neri-shell: ready in {ms} ms");
+        let d = neri_px::paths::cache_dir().join("neri");
         let _ = std::fs::create_dir_all(&d);
         let _ = std::fs::write(d.join("startup-ms"), ms.to_string());
     }
@@ -965,7 +965,7 @@ pub fn run() {
     if crate::lock::was_locked() {
         app.lock_now();
     } else {
-        // метки нет или она от прошлого niri (шелл упал под замком, потом новый вход): nemo-agents не должен
+        // метки нет или она от прошлого niri (шелл упал под замком, потом новый вход): neri-agents не должен
         // считать этот сеанс запертым
         crate::lock::flag(false);
     }
@@ -985,7 +985,7 @@ pub fn run() {
         use std::os::unix::process::CommandExt;
         let args: Vec<String> = std::env::args().skip(1).collect();
         drop(app);
-        let e = std::process::Command::new(nemo_px::paths::self_exe()).args(args).exec();
+        let e = std::process::Command::new(neri_px::paths::self_exe()).args(args).exec();
         eprintln!("restart: {e}");
         std::process::exit(1);
     }
@@ -1177,7 +1177,7 @@ impl App {
         }
         for n in names {
             if self.find_on(&SKind::Wall, &n).is_none() && !self.skwd_draws(&n) {
-                let id = self.mk(SKind::Wall, &n, Layer::Background, "nemo-wall", Anchor::all(), (0, 0), (0, 0, 0, 0), -1, KeyboardInteractivity::None);
+                let id = self.mk(SKind::Wall, &n, Layer::Background, "neri-wall", Anchor::all(), (0, 0), (0, 0, 0, 0), -1, KeyboardInteractivity::None);
                 // мышь сквозь обои: щёлкать на них нечего, а вход и выход курсора перерисовывали
                 // бы всю картинку
                 if let Some(s) = self.surfs.get_mut(&id) {

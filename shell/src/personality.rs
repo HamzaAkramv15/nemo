@@ -1,4 +1,4 @@
-// Характер Nemo: рыбка иногда говорит, одной строкой, и только о событиях, которые шелл и так видит
+// Характер Neri: рыбка иногда говорит, одной строкой, и только о событиях, которые шелл и так видит
 // (зарядка, кофе, обновление). Без опроса по таймеру, без сети, без фоновой работы: функция
 // вызывается из мест, где событие уже случилось. Настройка `personality`: off — ни слова, quiet (по
 // умолчанию) — только эти системные события, playful — ещё пустые панели. Сообщения на английском,
@@ -121,11 +121,11 @@ impl crate::app::App {
         } else if b.plugged && b.pct >= 95 && !self.st.full_said {
             self.st.full_said = true;
             if let Some(q) = self.quip_for(Event::BatteryFull) {
-                self.toast_note("Nemo", &q);
+                self.toast_note("Neri", &q);
             }
         }
         if let Some(q) = ev.and_then(|e| self.quip_for(e)) {
-            self.toast_note("Nemo", &q);
+            self.toast_note("Neri", &q);
         }
     }
 }

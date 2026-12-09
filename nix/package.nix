@@ -1,7 +1,7 @@
-# nemo: the shell and its modules, each built from its own Cargo.lock (the modules are flake inputs, their
+# neri: the shell and its modules, each built from its own Cargo.lock (the modules are flake inputs, their
 # versions follow modules.lock). Updates belong to Nix: the `package-managed` feature turns the built-in
 # updater off. Fonts and the per-user configs go to share/, every module's .desktop, portal and D-Bus
-# files next to it, the login screen's session script to libexec/nemo (it finds bin/nemo-greet from there).
+# files next to it, the login screen's session script to libexec/neri (it finds bin/neri-greet from there).
 {
   lib,
   rustPlatform,
@@ -17,7 +17,7 @@
 }:
 
 let
-  # each Cargo.lock pins its crates; the modules take the drawing library nemo-px by a tag of this
+  # each Cargo.lock pins its crates; the modules take the drawing library neri-px by a tag of this
   # repository (px-vX.Y.Z), the shell has it in its own tree (shell/px)
   lockOf = dir: {
     lockFile = "${dir}/Cargo.lock";
@@ -33,7 +33,7 @@ let
       wayland
     ];
     meta = {
-      homepage = "https://github.com/HamzaAkramv15/nemo";
+      homepage = "https://github.com/HamzaAkramv15/neri";
       license = lib.licenses.mit;
       platforms = lib.platforms.linux;
     };
@@ -42,37 +42,37 @@ let
   shell = rustPlatform.buildRustPackage (
     common
     // {
-      pname = "nemo-shell";
+      pname = "neri-shell";
       inherit src;
       cargoRoot = "shell";
       buildAndTestSubdir = "shell";
       cargoLock = lockOf "${src}/shell";
-      buildFeatures = [ "nemo-shell/package-managed" ];
+      buildFeatures = [ "neri-shell/package-managed" ];
       # the shell and its services (polkit window, screen sharing, automount) from the same workspace
       cargoBuildFlags = [
         "-p"
-        "nemo-shell"
+        "neri-shell"
         "-p"
-        "nemo-agents"
+        "neri-agents"
         "-p"
-        "nemo-game"
+        "neri-game"
       ];
       buildInputs = common.buildInputs ++ [ linux-pam ];
       postInstall = ''
-        # `nemo <command>`: the same binary, help instead of the shell without a command
-        ln -s nemo-shell $out/bin/nemo
-        install -Dm644 config/autostart/nemo-shell.desktop $out/etc/xdg/autostart/nemo-shell.desktop
+        # `neri <command>`: the same binary, help instead of the shell without a command
+        ln -s neri-shell $out/bin/neri
+        install -Dm644 config/autostart/neri-shell.desktop $out/etc/xdg/autostart/neri-shell.desktop
         # per-user configs the Home Manager module links or seeds into ~/.config
-        install -Dm644 -t $out/share/nemo config/niri/config.kdl config/kitty/nemo.conf \
-          config/portal/niri-portals.conf config/fontconfig/50-nemo-pixel.conf
-        install -Dm644 -t $out/share/fonts/truetype/nemo fonts/*.ttf
-        install -Dm644 -t $out/share/licenses/nemo fonts/OFL-*.txt LICENSE
-        install -Dm644 shell/agents/config/nemo-agents.portal $out/share/xdg-desktop-portal/portals/nemo-agents.portal
+        install -Dm644 -t $out/share/neri config/niri/config.kdl config/kitty/neri.conf \
+          config/portal/niri-portals.conf config/fontconfig/50-neri-pixel.conf
+        install -Dm644 -t $out/share/fonts/truetype/neri fonts/*.ttf
+        install -Dm644 -t $out/share/licenses/neri fonts/OFL-*.txt LICENSE
+        install -Dm644 shell/agents/config/neri-agents.portal $out/share/xdg-desktop-portal/portals/neri-agents.portal
       ''
-      + service "shell/agents/config" "org.freedesktop.impl.portal.desktop.nemoagents.service" "nemo-agents";
+      + service "shell/agents/config" "org.freedesktop.impl.portal.desktop.neriagents.service" "neri-agents";
       meta = common.meta // {
         description = "Lightweight pixel-art Wayland shell for the niri compositor";
-        mainProgram = "nemo";
+        mainProgram = "neri";
       };
     }
   );
@@ -99,34 +99,34 @@ let
     substituteInPlace $out/share/dbus-1/services/${name} --replace-fail @BIN@ $out/bin/${bin}
   '';
 
-  files = module "nemo-files" {
+  files = module "neri-files" {
     postInstall =
-      desktop "nemo-files"
+      desktop "neri-files"
       + ''
-        install -Dm644 config/nemo.portal $out/share/xdg-desktop-portal/portals/nemo.portal
+        install -Dm644 config/neri.portal $out/share/xdg-desktop-portal/portals/neri.portal
       ''
-      + service "config" "org.freedesktop.impl.portal.desktop.nemo.service" "nemo-files"
-      + service "config" "org.freedesktop.FileManager1.service" "nemo-files";
+      + service "config" "org.freedesktop.impl.portal.desktop.neri.service" "neri-files"
+      + service "config" "org.freedesktop.FileManager1.service" "neri-files";
   };
-  view = module "nemo-view" { postInstall = desktop "nemo-view"; };
-  play = module "nemo-play" {
-    postInstall = desktop "nemo-play";
-    # nemo-play loads libmpv with dlopen; the binary's RUNPATH lets it find the store copy
+  view = module "neri-view" { postInstall = desktop "neri-view"; };
+  play = module "neri-play" {
+    postInstall = desktop "neri-play";
+    # neri-play loads libmpv with dlopen; the binary's RUNPATH lets it find the store copy
     postFixup = ''
-      patchelf --add-rpath ${lib.makeLibraryPath [ mpv-unwrapped ]} $out/bin/nemo-play
+      patchelf --add-rpath ${lib.makeLibraryPath [ mpv-unwrapped ]} $out/bin/neri-play
     '';
   };
-  shot = module "nemo-shot" { };
-  greet = module "nemo-greet" {
+  shot = module "neri-shot" { };
+  greet = module "neri-greet" {
     postInstall = ''
       # the login screen: its session script and its two fonts
-      install -Dm755 greet-session $out/libexec/nemo/greet-session
-      install -Dm644 -t $out/share/nemo-greet/fonts fonts/Tiny5.ttf fonts/DotGothic16-Regular.ttf
+      install -Dm755 greet-session $out/libexec/neri/greet-session
+      install -Dm644 -t $out/share/neri-greet/fonts fonts/Tiny5.ttf fonts/DotGothic16-Regular.ttf
     '';
   };
 in
 symlinkJoin {
-  name = "nemo-${version}";
+  name = "neri-${version}";
   paths = [
     shell
     files

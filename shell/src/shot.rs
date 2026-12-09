@@ -1,7 +1,7 @@
 // Снимки панелей без Wayland: рисует в память и пишет PNG. Чтобы проверить вид и перевод,
 // не трогая экран пользователя (и не открывая ничего поверх его игры).
 //
-//   nemo-shell shot [ЦЕЛЬ…] [--lang ru|en] [--theme dark|light] [--defaults] [--transparent] [-o ПАПКА]
+//   neri-shell shot [ЦЕЛЬ…] [--lang ru|en] [--theme dark|light] [--defaults] [--transparent] [-o ПАПКА]
 //
 // Без цели — все панели. При --lang en печатает надписи, оставшиеся русскими, и выходит с 1.
 // Окна, программы и уведомление — мок-овые (снимок не зависит от машины), датчики — настоящие.
@@ -263,13 +263,13 @@ pub fn run(args: &[String]) -> i32 {
             "--theme" => mode = it.next().map(|m| m == "light"),
             "--transparent" => CLEAR.store(true, std::sync::atomic::Ordering::Relaxed),
             "-h" | "--help" | "list" => {
-                println!("nemo-shell shot [TARGET…] [--lang CODE] [--defaults] [--fit] [--transparent] [-o DIR]\ntargets: {}", TARGETS.join(" "));
+                println!("neri-shell shot [TARGET…] [--lang CODE] [--defaults] [--fit] [--transparent] [-o DIR]\ntargets: {}", TARGETS.join(" "));
                 return 0;
             }
             // widget:КИНД-СУФФИКС — любой вид любого размера (s, m, l) с подложкой (f): `widget:graph-lf`; для проверки всех видов подряд
             t if TARGETS.contains(&t) || t.strip_prefix("widget:").is_some_and(|r| crate::widgetkind::get(r.split('-').next().unwrap_or("")).is_some()) => targets.push(t.to_string()),
             t => {
-                eprintln!("shot: unknown target {t}; `nemo-shell shot list`");
+                eprintln!("shot: unknown target {t}; `neri-shell shot list`");
                 return 2;
             }
         }
@@ -285,9 +285,9 @@ pub fn run(args: &[String]) -> i32 {
         set.light = l;
     }
     crate::i18n::set(&set.lang);
-    nemo_px::rtl::set_digits(set.arabic_digits);
-    nemo_px::time::set_hour12(set.clock12);
-    nemo_px::gfx::set_vector_icons(set.vector_icons());
+    neri_px::rtl::set_digits(set.arabic_digits);
+    neri_px::time::set_hour12(set.clock12);
+    neri_px::gfx::set_vector_icons(set.vector_icons());
     let mut res = Res { icons: Icons::new(&set.icon_theme), fonts: Fonts::with(&set.font_family()), font: set.font_family(), iset: crate::app::icon_set(&set.icon_theme) };
     res.icons.set_style(crate::theme::Theme::new(set.accent_rgb(), set.tint, set.glass, set.lift, set.inner, set.light).icon_ramp(), set.icon_pixel, set.icon_tint);
     let mut st = State::new(set, mock_niri());
@@ -300,7 +300,7 @@ pub fn run(args: &[String]) -> i32 {
         return 2;
     }
     crate::i18n::audit(crate::i18n::translated());
-    nemo_px::gfx::watch_text(fit);
+    neri_px::gfx::watch_text(fit);
     let (mut bad, mut loose) = (0, 0);
     for t in &targets {
         let path = out.join(format!("{}.png", t.replace(':', "-")));
@@ -316,7 +316,7 @@ pub fn run(args: &[String]) -> i32 {
         }
         if fit {
             // эти снимки и проверяют тесноту: там многоточие — задуманное
-            let p: Vec<String> = nemo_px::gfx::fit_report().into_iter().filter(|p| !(CROWD.contains(&t.as_str()) && p.starts_with("cut "))).collect();
+            let p: Vec<String> = neri_px::gfx::fit_report().into_iter().filter(|p| !(CROWD.contains(&t.as_str()) && p.starts_with("cut "))).collect();
             loose += p.len();
             for s in p {
                 println!("{}  layout: {s}", path.display());
@@ -400,9 +400,9 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             // UPD шаг 7: обновления ждут — точка на шестерёнке
             st.set.bar_width_pc = 100;
             st.set.bar_right = v(&["net", "vol", "sep", "clock", "sep", "settings", "power"]);
-            let mut sm = nemo_updates::model::Summary::default();
+            let mut sm = neri_updates::model::Summary::default();
             sm.total = 5;
-            st.ups.state = Some(nemo_updates::model::UpdState { summary: sm, ..Default::default() });
+            st.ups.state = Some(neri_updates::model::UpdState { summary: sm, ..Default::default() });
         } else if arg == "compact" {
             // #11: трей стрелкой и короткая температура
             st.set.bar_width_pc = 100;
@@ -509,16 +509,16 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "diag" {
                 // образец: не процессы этой машины
                 st.diag = Some(crate::diagtab::Diag {
-                    procs: vec![("nemo-shell".into(), 10.4, 20), ("nemo-agents".into(), 2.6, 5), ("nemo-files --portal".into(), 0.8, 3)],
+                    procs: vec![("neri-shell".into(), 10.4, 20), ("neri-agents".into(), 2.6, 5), ("neri-files --portal".into(), 0.8, 3)],
                     present: 22,
                     missing: vec![("wlsunset", "ночной свет", false), ("tesseract", "текст со скриншота", false)], // i18n-ok
-                    niri: "niri 26.04-nemo.6".into(),
+                    niri: "niri 26.04-neri.6".into(),
                     overrides: 1,
                     last_override: "2026-11-20 14:02 · 3.2.1 · unsigned".into(),
                     // a sample of the health section: a few findings of different weight
                     findings: crate::health::evaluate(&crate::health::Probe {
                         disk_free: Some(8),
-                        mismatched: vec![("nemo-files".into(), "3.2.0".into())],
+                        mismatched: vec![("neri-files".into(), "3.2.0".into())],
                         failed_units: vec!["app-picom@autostart.service".into()],
                         battery_health: Some(52),
                         ..Default::default()
@@ -537,7 +537,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "games" || arg == "games-open" || arg.starts_with("games-eco") {
                 st.game_list = vec![
                     crate::games::GameRow { id: "being-a-dik".into(), name: "Being a DIK".into(), preset: "balanced".into(), gpu: String::new(), problem: None },
-                    crate::games::GameRow { id: "win-game".into(), name: "Windows game".into(), preset: "performance".into(), gpu: "discrete".into(), problem: Some("«runner»: no Proton runner: nemo-game prepare".into()) },
+                    crate::games::GameRow { id: "win-game".into(), name: "Windows game".into(), preset: "performance".into(), gpu: "discrete".into(), problem: Some("«runner»: no Proton runner: neri-game prepare".into()) },
                 ];
                 // the settings of the first game open (the values of the balanced preset)
                 if arg == "games-open" {
@@ -583,15 +583,15 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 let tpl = |file: &str, output: &str, state: &str, keys: &[&str]| crate::restyle::Tpl { file: file.into(), output: output.into(), state: state.into(), keys: keys.iter().map(|k| k.to_string()).collect() };
                 st.set.templates_off = vec!["dunst".into()];
                 st.restyle = crate::restyle::Status {
-                    fetch: Some("~/.config/fastfetch/nemo.jsonc".into()),
+                    fetch: Some("~/.config/fastfetch/neri.jsonc".into()),
                     starship: Some("catppuccin_mocha".into()),
                     tpls: vec![
-                        tpl("equibop.css", "~/.config/equibop/themes/nemo.css", "ok", &[]),
+                        tpl("equibop.css", "~/.config/equibop/themes/neri.css", "ok", &[]),
                         tpl("waybar.css", "~/.config/waybar/colors.css", "hand", &[]),
-                        tpl("rofi.rasi", "~/.config/rofi/nemo.rasi", "unknown", &["acccent"]),
-                        tpl("vesktop-a-very-long-template-name.css", "~/.config/vesktop/themes/a/very/deep/folder/with/a/long/name/nemo.theme.css", "ok", &[]),
-                        tpl("dunst", "~/.config/dunst/dunstrc.d/nemo.conf", "off", &[]),
-                        tpl("helix", "~/.config/helix/themes/nemo.toml", "ok", &[]),
+                        tpl("rofi.rasi", "~/.config/rofi/neri.rasi", "unknown", &["acccent"]),
+                        tpl("vesktop-a-very-long-template-name.css", "~/.config/vesktop/themes/a/very/deep/folder/with/a/long/name/neri.theme.css", "ok", &[]),
+                        tpl("dunst", "~/.config/dunst/dunstrc.d/neri.conf", "off", &[]),
+                        tpl("helix", "~/.config/helix/themes/neri.toml", "ok", &[]),
                     ],
                 };
             }
@@ -737,8 +737,8 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.stab = "updates";
                 st.upd = crate::update::Upd::mock(arg);
                 // новая страница (updpage.rs): «updates» — всё свежее; «updates-software» — система, приложения, защита;
-                // остальные образцы — про выпуски самого Nemo: «дополнительно» раскрыто и страница прокручена к нему
-                use nemo_updates::model::{summarize, Group, Item, Kind, UpdState};
+                // остальные образцы — про выпуски самого Neri: «дополнительно» раскрыто и страница прокручена к нему
+                use neri_updates::model::{summarize, Group, Item, Kind, UpdState};
                 let it = |g: Group, n: &str, v: &str, k: Kind| Item { group: g, name: n.into(), version: v.into(), kind: k, from: "updates".into(), id: String::new() };
                 let items = if arg == "updates-software" {
                     vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security), it(Group::System, "mesa-dri-drivers", "26.1", Kind::Bugfix), it(Group::System, "libtsm", "4.8.1", Kind::Normal), it(Group::Apps, "Discord", "0.0.90", Kind::Normal), it(Group::Apps, "Android Studio", "2026.2", Kind::Normal)]
@@ -746,13 +746,13 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     vec![]
                 };
                 let summary = summarize(&items);
-                st.ups = crate::updpage::Ups { state: Some(UpdState { checked: nemo_px::time::unix_now() - 600, summary, items, ..Default::default() }), ..Default::default() };
+                st.ups = crate::updpage::Ups { state: Some(UpdState { checked: neri_px::time::unix_now() - 600, summary, items, ..Default::default() }), ..Default::default() };
                 if arg == "updates-software" {
                     st.ups.open = Some(Group::System);
                 } else if arg == "updates-prepared" || arg == "updates-scheduled" {
                     // UPD шаг 4: скачано и ждёт перезапуска / уже поставлено на перезапуск
                     let items = vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security)];
-                    st.ups.state = Some(UpdState { checked: nemo_px::time::unix_now() - 60, summary: summarize(&items), items, prepared: true, scheduled: arg == "updates-scheduled", ..Default::default() });
+                    st.ups.state = Some(UpdState { checked: neri_px::time::unix_now() - 60, summary: summarize(&items), items, prepared: true, scheduled: arg == "updates-scheduled", ..Default::default() });
                 } else if arg != "updates" {
                     st.ups.advanced = true;
                     st.sscroll = (330, "updates");
@@ -784,7 +784,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if kind == "clipboard" {
                 // свой буфер, не владельца: текст, картинка с миниатюрой и картинка, что ещё декодируется
                 st.launcher.pins = vec![];
-                st.launcher.clip_lines = ["13\t/home/user/Projects/nemo/README.md", "12\thttps://github.com/Trendorin/yami", "11\t[[ binary data 812 KiB png 1920x1080 ]]", "10\tcargo build --release", "9\t[[ binary data 40 KiB jpeg 640x480 ]]", "8\tniri msg focused-window"].map(String::from).to_vec();
+                st.launcher.clip_lines = ["13\t/home/user/Projects/neri/README.md", "12\thttps://github.com/Trendorin/yami", "11\t[[ binary data 812 KiB png 1920x1080 ]]", "10\tcargo build --release", "9\t[[ binary data 40 KiB jpeg 640x480 ]]", "8\tniri msg focused-window"].map(String::from).to_vec();
                 let px = (0..48 * 24).map(|i| { let (x, y) = (i % 48, i / 48); 0xff000000 | ((x * 5) as u32) << 16 | ((y * 8) as u32) << 8 | 0x60 }).collect();
                 st.launcher.thumbs.insert("11".into(), Some(crate::gfx::Img { w: 48, h: 24, px }));
                 st.launcher.refresh(&st.apps, &st.niri.wins);
@@ -1082,7 +1082,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "island-mix" {
                 let mut short = mock_note();
                 short.id = 2;
-                short.app = "nemo".into();
+                short.app = "neri".into();
                 short.summary = "Plugged in".into();
                 short.body = String::new();
                 short.count = 3;
@@ -1107,7 +1107,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 let img = image::RgbaImage::from_fn(w, h, |x, y| image::Rgba([(x * 255 / w) as u8, 40, (y * 255 / h) as u8, 255]));
                 let mut n = mock_note();
                 n.id = i as u32 + 1;
-                n.app = "nemo-screenshot".into();
+                n.app = "neri-screenshot".into();
                 n.summary = "скриншот сохранён и скопирован".into();
                 n.body = "~/Pictures/Screenshots/shot-1200.png".into();
                 n.actions = vec![("default".into(), "открыть".into()), ("folder".into(), "в папке".into())];
@@ -1185,14 +1185,14 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         }
         let st = &*st;
         // как в render.rs: интерфейс зеркалится в языках с письмом справа налево
-        ui.cv.mirror = nemo_px::i18n::rtl() && !matches!(kind, "widget" | "wall" | "curtain" | "curtain-badge");
+        ui.cv.mirror = neri_px::i18n::rtl() && !matches!(kind, "widget" | "wall" | "curtain" | "curtain-badge");
         match kind {
             "bar" => {
                 // боковой — столбец уже обоев: под ним просто стол, без кандзи обоев
                 if !crate::bar::vert(&st.set) {
                     crate::wall::draw(&mut ui, st, w, h);
                 }
-                nemo_px::gfx::text_layer();
+                neri_px::gfx::text_layer();
                 if crate::bar::vert(&st.set) {
                     let (m, side, th) = crate::bar::geo(&st.set, h);
                     ui.cv.ox = if st.set.bar_pos == "right" { w - m - th } else { m };
@@ -1214,7 +1214,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             "displays" => crate::displaymode::draw(&mut ui, st, w, h),
             "walls" | "walls-accent" | "walls-1080" => {
                 // показ на своих обоях: сначала слой обоев (передняя карта), потом колода поверх
-                if std::env::var_os("NEMO_SHOT_WALLDIR").is_some() {
+                if std::env::var_os("NERI_SHOT_WALLDIR").is_some() {
                     crate::wall::draw(&mut ui, st, w, h);
                 }
                 crate::walls::draw(&mut ui, st, w, h)
@@ -1232,7 +1232,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
             "grid" => {
                 crate::wall::draw(&mut ui, st, w, h);
-                nemo_px::gfx::text_layer();
+                neri_px::gfx::text_layer();
                 crate::widgets::draw_grid(&mut ui, st, w, h);
                 ui.cv.ox = (w - crate::widgets::EDITBAR_W) / 2;
                 ui.cv.oy = 40;
@@ -1254,7 +1254,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
     save_png(&buf, w, h, path);
 }
 
-const ICON_APPS: &[&str] = &["librewolf", "firefox", "kitty", "org.telegram.desktop", "steam", "discord", "chromium", "spotify", "obs", "code", "gimp", "vlc", "nemo-files", "nemo-view", "nemo-play", "no-such-app"];
+const ICON_APPS: &[&str] = &["librewolf", "firefox", "kitty", "org.telegram.desktop", "steam", "discord", "chromium", "spotify", "obs", "code", "gimp", "vlc", "neri-files", "neri-view", "neri-play", "no-such-app"];
 
 /// сетка `shot icons`: ряды — вид (как есть / пиксельные / в тонах палитры) × размер (48, 40, 24)
 fn icons_grid(ui: &mut Ui, st: &State) {
@@ -1298,7 +1298,7 @@ fn mock_niri() -> Niri {
     for i in 1..=3u64 {
         n.ws.push(Ws { id: i, idx: i as u32, output: String::new(), active: i == 1, focused: i == 1, ..Default::default() });
     }
-    for (id, app, title) in [(1u64, "kitty", "~/projects/nemo"), (2, "firefox", "niri wiki — Firefox")] {
+    for (id, app, title) in [(1u64, "kitty", "~/projects/neri"), (2, "firefox", "niri wiki — Firefox")] {
         n.wins.push(Win { id, app_id: app.into(), title: title.into(), ws: Some(1), focused: id == 1, ..Default::default() });
     }
     n.kb_names = vec!["English (US)".into()];
@@ -1442,7 +1442,7 @@ fn mock_privacy(st: &mut State) {
     st.camera = vec!["obs".into()];
     st.audio.ready = true;
     st.niri.cast_only = true;
-    st.niri.wins.push(Win { id: 77, app_id: "kitty".into(), title: "~/src/nemo".into(), ws: Some(1), ..Default::default() });
+    st.niri.wins.push(Win { id: 77, app_id: "kitty".into(), title: "~/src/neri".into(), ws: Some(1), ..Default::default() });
     st.niri.casts = vec![
         Cast { stream: 1, session: 1, pipewire: true, active: true, output: "DP-2".into(), pw_node: Some(90), who: "OBS Studio".into(), ..Default::default() },
         Cast { stream: 2, session: 2, pipewire: true, active: false, window: Some(77), ..Default::default() },

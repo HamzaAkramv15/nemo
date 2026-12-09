@@ -94,14 +94,14 @@ impl App {
                 self.theme_rerun();
                 return true;
             }
-            // части nemo-agents: их файл настроек, не настройки шелла
+            // части neri-agents: их файл настроек, не настройки шелла
             Act::SBool(k) if matches!(*k, "agent_polkit" | "agent_cast" | "automount" | "automount_open") => {
                 crate::agents::AgentsCfg::flip(k);
                 crate::agents::write_portals(&self.st.set);
                 self.dirty(&SKind::Modal);
             }
             Act::SBool(k) if k.starts_with("shot_") => {
-                // настройки скриншотов — файл nemo-shot, а не настройки шелла
+                // настройки скриншотов — файл neri-shot, а не настройки шелла
                 self.st.shot_cfg.fresh();
                 let c = &mut self.st.shot_cfg;
                 match *k {
@@ -196,7 +196,7 @@ impl App {
                     "session_restore" => s.session_restore = !s.session_restore,
                     "update_check" => s.update_check = !s.update_check,
                     "terminal_fish" => {
-                        // recolor читает настройки с диска: сохранить, потом переписать kitty/nemo-shell.conf
+                        // recolor читает настройки с диска: сохранить, потом переписать kitty/neri-shell.conf
                         s.terminal_fish = !s.terminal_fish;
                         self.settings_changed();
                         self.save_now();
@@ -354,7 +354,7 @@ impl App {
                 }
                 "theme_rerun" => self.theme_rerun(),
                 "templates_open" => {
-                    let d = crate::config::config_dir().join("nemo/templates");
+                    let d = crate::config::config_dir().join("neri/templates");
                     crate::prefs::templates_example(&d);
                     App::open_dir(d.display().to_string());
                 }
@@ -386,7 +386,7 @@ impl App {
                 // стиль тянет за собой то, что без него выглядит чужим: проявление, значки, матовость
                 "preset" => {
                     let plain = s.preset != "plain";
-                    s.preset = if plain { "plain" } else { "nemo" }.into();
+                    s.preset = if plain { "plain" } else { "neri" }.into();
                     s.reveal = if plain { "fade" } else { "dither" }.into();
                     s.icon_pixel = !plain;
                     s.glass = if plain { 1.0 } else { 0.55 };
@@ -456,7 +456,7 @@ impl App {
                     self.dirty(&SKind::Modal);
                 }
                 "ups_now" => {
-                    // приложения — сразу (Flatpak, без перезапуска); есть выпуск Nemo — его тоже, тем же путём, что раньше
+                    // приложения — сразу (Flatpak, без перезапуска); есть выпуск Neri — его тоже, тем же путём, что раньше
                     let tx = self.tx.clone();
                     crate::updpage::apply_apps(&mut self.st, tx);
                     if self.st.upd.info.as_ref().is_some_and(|i| i.available && i.err.is_empty() && i.sig_ok(&self.st.set.update_verify)) {
@@ -489,7 +489,7 @@ impl App {
                     self.dirty(&SKind::Modal);
                 }
                 "ups_open_desktop" | "ups_open_apps" | "ups_open_system" | "ups_open_firmware" => {
-                    use nemo_updates::model::Group;
+                    use neri_updates::model::Group;
                     let g = match *k {
                         "ups_open_desktop" => Group::Desktop,
                         "ups_open_apps" => Group::Apps,
@@ -524,31 +524,31 @@ impl App {
                     }
                 }
                 "diag_refresh" => self.st.diag = Some(crate::diagtab::collect()),
-                "diag_open_cfg" => App::spawn(&["xdg-open".to_string(), nemo_px::paths::nemo_dir().to_string_lossy().to_string()]),
-                "diag_open_state" => App::spawn(&["xdg-open".to_string(), nemo_px::paths::state_dir().to_string_lossy().to_string()]),
+                "diag_open_cfg" => App::spawn(&["xdg-open".to_string(), neri_px::paths::neri_dir().to_string_lossy().to_string()]),
+                "diag_open_state" => App::spawn(&["xdg-open".to_string(), neri_px::paths::state_dir().to_string_lossy().to_string()]),
                 "diag_report" => {
-                    // архив для issue в домашней папке; команда та же, что в терминале: nemo report
-                    let tm = nemo_px::time::local_now();
-                    let file = nemo_px::paths::home().join(format!("nemo-report-{:04}{:02}{:02}-{:02}{:02}.tar.gz", tm.year, tm.mon, tm.day, tm.hour, tm.min));
-                    App::spawn(&[nemo_px::paths::self_exe().to_string_lossy().to_string(), "report".into(), "-o".into(), file.to_string_lossy().to_string()]);
-                    self.toast_note("состояние", &crate::tf!("отчёт: {}", "report: {}", "relatório: {}", nemo_px::paths::pretty(&file)));
+                    // архив для issue в домашней папке; команда та же, что в терминале: neri report
+                    let tm = neri_px::time::local_now();
+                    let file = neri_px::paths::home().join(format!("neri-report-{:04}{:02}{:02}-{:02}{:02}.tar.gz", tm.year, tm.mon, tm.day, tm.hour, tm.min));
+                    App::spawn(&[neri_px::paths::self_exe().to_string_lossy().to_string(), "report".into(), "-o".into(), file.to_string_lossy().to_string()]);
+                    self.toast_note("состояние", &crate::tf!("отчёт: {}", "report: {}", "relatório: {}", neri_px::paths::pretty(&file)));
                 }
                 "sysupd_run_safe" => {
                     // решает сам скрипт: что поставит, что отложит и почему; терминал остаётся открытым, пока читаешь итог
-                    let line = "nemo-fedora-update --when-safe; printf '\\n[Enter]'; read _".to_string();
+                    let line = "neri-fedora-update --when-safe; printf '\\n[Enter]'; read _".to_string();
                     App::spawn(&crate::launcher::in_term(vec!["sh".into(), "-c".into(), line]));
                     self.st.sys_upd.found = None;
                 }
                 "safe_timer" => {
                     // таймер — юнит systemd пользователя; включает и выключает сам скрипт, шелл только смотрит, есть ли файл
                     let arg = if crate::sysupd::safe_timer_on() { "off" } else { "on" };
-                    App::spawn(&["nemo-fedora-update".to_string(), "--timer".to_string(), arg.to_string()]);
+                    App::spawn(&["neri-fedora-update".to_string(), "--timer".to_string(), arg.to_string()]);
                     self.toast_note("обновления", if arg == "on" { "раз в день: ставится то, что безопасно" } else { "таймер выключен" });
                     self.dirty(&SKind::Modal);
                 }
                 "sysupd_run_all" => {
                     // всё, включая удержанное (ядро, драйверы, основа): человек уверен; терминал переспросит, снимок делается
-                    let line = "nemo-fedora-update --apply --include-held; printf '\\n[Enter]'; read _".to_string();
+                    let line = "neri-fedora-update --apply --include-held; printf '\\n[Enter]'; read _".to_string();
                     App::spawn(&crate::launcher::in_term(vec!["sh".into(), "-c".into(), line]));
                     self.st.sys_upd.found = None;
                 }
@@ -660,7 +660,7 @@ impl App {
                     self.settings_changed();
                 }
                 "lang" => {
-                    s.lang = nemo_px::i18n::next(&s.lang).into();
+                    s.lang = neri_px::i18n::next(&s.lang).into();
                     self.settings_changed();
                 }
                 "wall_apply" => {
@@ -925,7 +925,7 @@ impl App {
                 if let Some((id, _)) = self.st.game_open.clone() {
                     let (tx, key) = (self.tx.clone(), key.to_string());
                     std::thread::spawn(move || {
-                        let _ = std::process::Command::new("nemo-game").args(["next", &id, &key]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                        let _ = std::process::Command::new("neri-game").args(["next", &id, &key]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
                         let _ = tx.send(crate::app::Msg::GameItems(id.clone(), crate::games::load_items(&id)));
                         let _ = tx.send(crate::app::Msg::GameList(crate::games::load_list()));
                     });
@@ -933,7 +933,7 @@ impl App {
             }
             Act::GamePlay(i) => {
                 if let Some(g) = self.st.game_list.get(*i) {
-                    crate::app::App::spawn(&["nemo-game".to_string(), "run".to_string(), g.id.clone()]);
+                    crate::app::App::spawn(&["neri-game".to_string(), "run".to_string(), g.id.clone()]);
                 }
             }
             Act::GamePreset(i) | Act::GameCard(i) => {
@@ -943,7 +943,7 @@ impl App {
                     let cmd = crate::games::next_setting(g, card);
                     let tx = self.tx.clone();
                     std::thread::spawn(move || {
-                        let _ = std::process::Command::new("nemo-game").args(&cmd).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                        let _ = std::process::Command::new("neri-game").args(&cmd).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
                         let _ = tx.send(crate::app::Msg::GameList(crate::games::load_list()));
                     });
                 }

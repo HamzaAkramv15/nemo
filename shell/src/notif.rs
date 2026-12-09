@@ -139,7 +139,7 @@ pub fn groups(history: &[Note]) -> Vec<(String, Vec<usize>)> {
 
 /// «не беспокоить» в этот момент (переключатель или расписание): то, что показывают значки и по чему решают, всплывать ли карточке
 pub fn dnd_on(s: &crate::config::Settings) -> bool {
-    s.dnd_at(nemo_px::time::local_now().hour)
+    s.dnd_at(neri_px::time::local_now().hour)
 }
 
 pub fn leave_s(s: &crate::config::Settings) -> f32 {
@@ -287,7 +287,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, _h: i32) {
             draw_card(ui, n, R::new(r.x + 14, r.y + 8, r.w - 24, r.h - 16), true);
         }
         if pixel && k < 1.0 && !island {
-            ui.cv.dissolve_rect_as(R::new(r.x - 4, r.y - 4, r.w + 12, r.h + 12), k, 2, nemo_px::gfx::Reveal::from_id(style), st.set.reveal_grain);
+            ui.cv.dissolve_rect_as(R::new(r.x - 4, r.y - 4, r.w + 12, r.h + 12), k, 2, neri_px::gfx::Reveal::from_id(style), st.set.reveal_grain);
         }
         // уходящая карточка уже не ловит нажатий
         if leaving.is_some() {
@@ -390,11 +390,11 @@ fn island_w(f: &mut font::Fonts, n: &Note) -> i32 {
 }
 
 /// плашка с разными радиусами сверху (`rt`) и снизу (`rb`): строки с отступом по окружности (ступени в пиксель, как всё
-/// в Nemo), заливка и тонкая кромка. Радиус 0 со стороны бара — плоский край, кромки там нет
+/// в Neri), заливка и тонкая кромка. Радиус 0 со стороны бара — плоский край, кромки там нет
 pub fn pill2(ui: &mut Ui, r: R, rt: i32, rb: i32, fill: crate::gfx::C, edge: crate::gfx::C) {
     // форма углов — из темы, как у всех панелей: скругление — капсула, фаска — пиксельная лесенка (до 5 px), прямые — коробка.
     // Остров раньше всегда был гладкой капсулой и выбивался из пиксельного вида
-    use nemo_px::style::Corners;
+    use neri_px::style::Corners;
     let spans = match ui.cv.style.corners {
         Corners::Round => round_spans(r.h, rt, rb),
         Corners::Notch => chamfer_spans(r.h, rt.min(CHAMFER), rb.min(CHAMFER)),
@@ -627,7 +627,7 @@ impl App {
         if ids.is_empty() {
             let out = self.focus_out();
             let (anchor, margin) = self.notif_place(&out, w);
-            self.mk(SKind::Notifs, &out, Layer::Overlay, "nemo-notif", anchor, (w, h), margin, 0, KeyboardInteractivity::None);
+            self.mk(SKind::Notifs, &out, Layer::Overlay, "neri-notif", anchor, (w, h), margin, 0, KeyboardInteractivity::None);
         } else {
             for id in ids {
                 if let Some(s) = self.surfs.get_mut(&id) {
@@ -656,7 +656,7 @@ impl App {
         // свои номера по кругу 9 500 000…9 999 999: не совпадают друг с другом и с карточкой обновления (update.rs NOTE_ID)
         static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let id = 9_500_000 + NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 500_000;
-        let n = crate::dbus::Incoming { id, app: "nemo".into(), icon: String::new(), summary: crate::i18n::tr(summary).into(), body: match quip { Some(q) => format!("{}\n{q}", crate::i18n::tr(body)), None => crate::i18n::tr(body).into() }, actions: vec![], urgency: 1, image: None, timeout: -1 };
+        let n = crate::dbus::Incoming { id, app: "neri".into(), icon: String::new(), summary: crate::i18n::tr(summary).into(), body: match quip { Some(q) => format!("{}\n{q}", crate::i18n::tr(body)), None => crate::i18n::tr(body).into() }, actions: vec![], urgency: 1, image: None, timeout: -1 };
         self.on_notif(n);
     }
 
@@ -726,7 +726,7 @@ impl App {
                 mr = br + 12;
             }
             let margin = (mt, mr, mb, ml);
-            let id = self.mk(SKind::Osd, &out, Layer::Overlay, "nemo-osd", anchor, (308, 64 + 8), margin, -1, KeyboardInteractivity::None);
+            let id = self.mk(SKind::Osd, &out, Layer::Overlay, "neri-osd", anchor, (308, 64 + 8), margin, -1, KeyboardInteractivity::None);
             if let Some(s) = self.surfs.get(&id) {
                 if let Ok(r) = smithay_client_toolkit::compositor::Region::new(&self.compositor) {
                     s.layer.wl_surface().set_input_region(Some(r.wl_region()));

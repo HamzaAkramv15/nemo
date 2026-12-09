@@ -1,7 +1,7 @@
 // A log of the shell's own panics, and the safe mode that follows repeated ones. A crash that leaves a report is the cheap case:
 // Rust prints a message, the shell dies, niri restarts it. If it does that three times in ten minutes the cause is probably something
 // the person added (a script, a widget), so the next start leaves their scripts out and says so, and the desktop stays usable.
-// (A crash by signal leaves no line here: `nemo health` also asks coredumpctl.)
+// (A crash by signal leaves no line here: `neri health` also asks coredumpctl.)
 // i18n: none (log lines are for developers)
 
 use std::path::PathBuf;
@@ -48,7 +48,7 @@ pub fn crashes_within(window: u64) -> u32 {
     p.max(e)
 }
 
-/// a marker the running shell keeps while it is in safe mode, so a command line (`nemo health`) can see it too
+/// a marker the running shell keeps while it is in safe mode, so a command line (`neri health`) can see it too
 pub fn marker_path() -> PathBuf {
     crate::config::state_dir().join("safe-mode")
 }
@@ -71,7 +71,7 @@ pub fn start() {
         SAFE.store(true, Ordering::Relaxed);
         let _ = std::fs::create_dir_all(marker_path().parent().unwrap_or(std::path::Path::new(".")));
         let _ = std::fs::write(marker_path(), now().to_string());
-        eprintln!("nemo: the shell panicked {LIMIT} times in the last {} minutes: starting in safe mode (your scripts are left out)", WINDOW / 60);
+        eprintln!("neri: the shell panicked {LIMIT} times in the last {} minutes: starting in safe mode (your scripts are left out)", WINDOW / 60);
     }
     if !safe() {
         let _ = std::fs::remove_file(marker_path());

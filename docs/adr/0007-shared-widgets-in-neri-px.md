@@ -1,4 +1,4 @@
-# 0007 Shared widgets live in `nemo-px`, and a gallery proves them
+# 0007 Shared widgets live in `neri-px`, and a gallery proves them
 Status: accepted
 Date: 2026-11-30
 
@@ -8,7 +8,7 @@ settings search and each app. They looked and behaved a little differently each 
 
 ## Decision
 Components (List, Match, TextField, states for empty/loading/error, key hint, alerts, later table/chart/scroll/tabs/tree) are written once in
-`nemo-px` with design tokens (colour, spacing, radii, borders, shadows, icon grid, type scale, motion). A gallery window shows every
+`neri-px` with design tokens (colour, spacing, radii, borders, shadows, icon grid, type scale, motion). A gallery window shows every
 component in every state in both themes, right-to-left and three accents; it is a golden picture, so a visual change anywhere changes one picture.
 
 ## Consequences

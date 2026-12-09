@@ -4,7 +4,7 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(data) {
-        let _ = nemo_px::look::Look::from_json(&v, None);
-        let _ = nemo_px::look::Look::from_json(&v, Some(true));
+        let _ = neri_px::look::Look::from_json(&v, None);
+        let _ = neri_px::look::Look::from_json(&v, Some(true));
     }
 });

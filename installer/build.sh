@@ -15,9 +15,9 @@ plan_build() {
   # каждый модуль — своя строка: видно, что сейчас собирается
   local id
   for id in files view play shot; do
-    on "$id" && add "$(t "сборка:" "build:" "compilar:") nemo-$id" do_build_module "$id"
+    on "$id" && add "$(t "сборка:" "build:" "compilar:") neri-$id" do_build_module "$id"
   done
-  wants login && add "$(t "сборка:" "build:" "compilar:") nemo-greet" do_build_greet
+  wants login && add "$(t "сборка:" "build:" "compilar:") neri-greet" do_build_greet
   add "$(t "ставлю собранное" "installing what was built" "instalando o que foi compilado")" do_install_bins
   return 0
 }
@@ -73,15 +73,15 @@ built_mark() { # binary source-tree
   printf '%s\n' "${rev:--}" >"$CACHE/built-$1"
 }
 do_build_shell() {
-  rm -f "$CACHE/built-nemo-shell" "$CACHE/built-nemo-agents" "$CACHE/built-nemo-game" "$CACHE/built-nemo-updates"
-  # the services (nemo-agents) are part of the shell: built from the same tree, with it
-  src_installed nemo-shell "$ROOT" && src_installed nemo-agents "$ROOT" && src_installed nemo-game "$ROOT" && src_installed nemo-updates "$ROOT" && return 99
+  rm -f "$CACHE/built-neri-shell" "$CACHE/built-neri-agents" "$CACHE/built-neri-game" "$CACHE/built-neri-updates"
+  # the services (neri-agents) are part of the shell: built from the same tree, with it
+  src_installed neri-shell "$ROOT" && src_installed neri-agents "$ROOT" && src_installed neri-game "$ROOT" && src_installed neri-updates "$ROOT" && return 99
   need_rust || return 1
-  cargo_build "$ROOT/shell/Cargo.toml" -p nemo-shell -p nemo-agents -p nemo-game -p nemo-updates || return 1
-  built_mark nemo-shell "$ROOT"
-  built_mark nemo-agents "$ROOT"
-  built_mark nemo-game "$ROOT"
-  built_mark nemo-updates "$ROOT"
+  cargo_build "$ROOT/shell/Cargo.toml" -p neri-shell -p neri-agents -p neri-game -p neri-updates || return 1
+  built_mark neri-shell "$ROOT"
+  built_mark neri-agents "$ROOT"
+  built_mark neri-game "$ROOT"
+  built_mark neri-updates "$ROOT"
 }
 do_build_module() {
   local repo src
@@ -96,37 +96,37 @@ do_build_module() {
 # every build has passed: all at once. A record per binary says which source it came from
 do_install_bins() {
   local b rev any=0
-  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game nemo-updates; do
+  for b in neri-shell neri-files neri-view neri-play neri-shot neri-agents neri-game neri-updates; do
     [[ -f $CACHE/built-$b ]] || continue
     put_bin "$b" || return 1
     any=1
   done
   ((any)) || return 99
-  # ready binaries: nothing worth keeping in the cache (nemo-greet is taken after this step, login.sh)
-  ((PREBUILT)) && for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game nemo-updates; do rm -f "$CACHE/target/release/$b"; done
-  # Windows programs (.exe, .msi) open with Nemo's launcher from the file manager and the browser; only a type with no program chosen is taken
-  [[ -x $BIN/nemo-game ]] && "$BIN/nemo-game" register >/dev/null 2>&1
-  # the separate setup program of the development tree is part of the shell now (`nemo setup`)
-  rm -f "$BIN/nemo-setup" "$STATE/built/nemo-setup"
-  # `nemo <command>`: the same binary, help instead of the shell when started without a command. Another program
-  # may already own the name (Cinnamon's file manager is called nemo too): ours would come first in PATH and
-  # shadow it, so then only `nemo-shell` is ours
+  # ready binaries: nothing worth keeping in the cache (neri-greet is taken after this step, login.sh)
+  ((PREBUILT)) && for b in neri-shell neri-files neri-view neri-play neri-shot neri-agents neri-game neri-updates; do rm -f "$CACHE/target/release/$b"; done
+  # Windows programs (.exe, .msi) open with Neri's launcher from the file manager and the browser; only a type with no program chosen is taken
+  [[ -x $BIN/neri-game ]] && "$BIN/neri-game" register >/dev/null 2>&1
+  # the separate setup program of the development tree is part of the shell now (`neri setup`)
+  rm -f "$BIN/neri-setup" "$STATE/built/neri-setup"
+  # `neri <command>`: the same binary, help instead of the shell when started without a command. Another program
+  # may already own the name (Cinnamon's file manager is called neri too): ours would come first in PATH and
+  # shadow it, so then only `neri-shell` is ours
   local taken=0 p
-  while read -r p; do [[ $p == "$BIN/nemo" ]] || taken=1; done < <(type -ap nemo 2>/dev/null)
-  if [[ -x $BIN/nemo-shell ]]; then
+  while read -r p; do [[ $p == "$BIN/neri" ]] || taken=1; done < <(type -ap neri 2>/dev/null)
+  if [[ -x $BIN/neri-shell ]]; then
     if ((taken)); then
-      [[ $(readlink "$BIN/nemo" 2>/dev/null) == nemo-shell ]] && rm -f "$BIN/nemo"
-      note "$(t "команда nemo уже занята другой программой: наша — nemo-shell (то же самое)" "the command nemo belongs to another program: ours is nemo-shell (the same thing)" "o comando nemo já é de outro programa: o nosso é nemo-shell (o mesmo)")"
+      [[ $(readlink "$BIN/neri" 2>/dev/null) == neri-shell ]] && rm -f "$BIN/neri"
+      note "$(t "команда neri уже занята другой программой: наша — neri-shell (то же самое)" "the command neri belongs to another program: ours is neri-shell (the same thing)" "o comando neri já é de outro programa: o nosso é neri-shell (o mesmo)")"
     else
-      ln -sfn nemo-shell "$BIN/nemo"
+      ln -sfn neri-shell "$BIN/neri"
     fi
   fi
-  # on Fedora: the update helper that applies only the updates that cannot hurt (tools/nemo-fedora-update)
-  if [[ $FAM == fedora && ! $ATOMIC == 1 && -f $ROOT/tools/nemo-fedora-update ]]; then
-    install -Dm755 "$ROOT/tools/nemo-fedora-update" "$BIN/nemo-fedora-update"
+  # on Fedora: the update helper that applies only the updates that cannot hurt (tools/neri-fedora-update)
+  if [[ $FAM == fedora && ! $ATOMIC == 1 && -f $ROOT/tools/neri-fedora-update ]]; then
+    install -Dm755 "$ROOT/tools/neri-fedora-update" "$BIN/neri-fedora-update"
   fi
   mkdir -p "$STATE/built"
-  for b in nemo-shell nemo-files nemo-view nemo-play nemo-shot nemo-agents nemo-game nemo-updates; do
+  for b in neri-shell neri-files neri-view neri-play neri-shot neri-agents neri-game neri-updates; do
     [[ -f $CACHE/built-$b ]] || continue
     rev="$(cat "$CACHE/built-$b")"
     if [[ $rev == - ]]; then rm -f "$STATE/built/$b"; else printf '%s\n' "$rev" >"$STATE/built/$b"; fi
@@ -136,6 +136,6 @@ do_install_bins() {
 do_build_greet() {
   need_rust || return 1
   local src
-  src="$(m_src nemo-greet)" || return 1
+  src="$(m_src neri-greet)" || return 1
   cargo_build "$src/Cargo.toml"
 }

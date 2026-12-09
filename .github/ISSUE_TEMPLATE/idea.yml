@@ -1,5 +1,5 @@
 name: An idea
-description: Something Nemo could do, or do better
+description: Something Neri could do, or do better
 labels: [idea]
 body:
   - type: textarea

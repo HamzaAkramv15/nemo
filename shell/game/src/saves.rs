@@ -1,4 +1,4 @@
-// Game saves (GX7): Ludusavi knows where thousands of games keep their saves; Nemo only asks it to copy them. Nothing is installed here: with no
+// Game saves (GX7): Ludusavi knows where thousands of games keep their saves; Neri only asks it to copy them. Nothing is installed here: with no
 // Ludusavi the row in doctor says how to get it (the Flathub package or the program itself).
 
 use std::path::Path;
@@ -34,7 +34,7 @@ pub fn command(tool: &[String], op: Op, name: &str, dir: &Path) -> Vec<String> {
 }
 
 pub fn dir(home: &Path) -> std::path::PathBuf {
-    home.join(".local/share/nemo/saves")
+    home.join(".local/share/neri/saves")
 }
 
 /// the Flatpak is installed (one `flatpak info` call; false without flatpak)
@@ -60,7 +60,7 @@ mod tests {
     fn the_commands_name_the_game_and_keep_the_backups_in_our_folder() {
         let t = vec!["ludusavi".to_string()];
         let d = dir(Path::new("/home/me"));
-        assert_eq!(command(&t, Op::Backup, "Being a DIK", &d).join(" "), "ludusavi backup --force --path /home/me/.local/share/nemo/saves Being a DIK".replace("Being a DIK", "Being a DIK"));
+        assert_eq!(command(&t, Op::Backup, "Being a DIK", &d).join(" "), "ludusavi backup --force --path /home/me/.local/share/neri/saves Being a DIK".replace("Being a DIK", "Being a DIK"));
         assert_eq!(command(&t, Op::Backup, "Being a DIK", &d).last().unwrap(), "Being a DIK", "the name is one argument, not split");
         assert_eq!(command(&t, Op::Restore, "G", &d)[1], "restore");
         assert_eq!(command(&t, Op::List, "G", &d)[1], "backups");

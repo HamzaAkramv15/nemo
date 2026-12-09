@@ -143,7 +143,7 @@ pub(crate) fn civil(z: i64) -> (i64, u32, u32) {
     (era * 400 + yoe + i64::from(m <= 2), m, d)
 }
 
-/// обновления: наверху переключатель «рабочий стол» (сам Nemo) и «софт» (пакеты дистрибутива)
+/// обновления: наверху переключатель «рабочий стол» (сам Neri) и «софт» (пакеты дистрибутива)
 /// что человеку нужно знать перед «обновить»: что за изменения, нужен ли перезапуск, что будет, если не ставить, и что
 /// известно о проблемах с этой версией; второе число — 1, если строка предупреждает
 fn facts(st: &State, i: &crate::update::Info) -> Vec<(String, u8)> {
@@ -208,7 +208,7 @@ fn facts(st: &State, i: &crate::update::Info) -> Vec<(String, u8)> {
     v
 }
 
-/// «дополнительно» новой страницы обновлений (updpage.rs): прежняя страница самого Nemo целиком
+/// «дополнительно» новой страницы обновлений (updpage.rs): прежняя страница самого Neri целиком
 pub(crate) fn advanced(ui: &mut Ui, st: &State, b: R) {
     desktop_tab(ui, st, b)
 }
@@ -350,5 +350,5 @@ fn desktop_tab(ui: &mut Ui, st: &State, b: R) {
     ui.button(R::new(b.x + bw + 6, by, bw, 28), "обновить", "down", Tone::Primary, false, can && !busy, Act::SCycle("update_apply"));
     let any = u.rollback || u.info.as_ref().map(|i| !i.releases.is_empty()).unwrap_or(true);
     ui.button(R::new(b.x + 2 * (bw + 6), by, bw, 28), "откатить", "redo", Tone::Plain, u.pick, any && !busy, Act::SCycle("update_rollback"));
-    ui.text_in(px, R::new(b.x, by + 36, b.w, 20), "или в терминале: nemo update", t.text_faint);
+    ui.text_in(px, R::new(b.x, by + 36, b.w, 20), "или в терминале: neri update", t.text_faint);
 }

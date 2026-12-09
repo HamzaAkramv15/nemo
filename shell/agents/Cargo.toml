@@ -1,17 +1,17 @@
 [package]
-name = "nemo-agents"
+name = "neri-agents"
 version = "3.3.1"
 edition = "2021"
-description = "The nemo desktop's services: polkit password window, screen-share picker and portal, drive and phone automount"
+description = "The neri desktop's services: polkit password window, screen-share picker and portal, drive and phone automount"
 license = "MIT"
 publish = false
 
 [[bin]]
-name = "nemo-agents"
+name = "neri-agents"
 path = "src/main.rs"
 
 [dependencies]
-nemo-px = { path = "../px" }
+neri-px = { path = "../px" }
 smithay-client-toolkit = "0.20"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }

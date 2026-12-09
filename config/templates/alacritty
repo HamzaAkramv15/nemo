@@ -1,5 +1,5 @@
-# nemo-output: ~/.config/alacritty/nemo.toml
-# nemo: the palette for alacritty; in alacritty.toml: [general] import = ["~/.config/alacritty/nemo.toml"]
+# neri-output: ~/.config/alacritty/neri.toml
+# neri: the palette for alacritty; in alacritty.toml: [general] import = ["~/.config/alacritty/neri.toml"]
 
 [colors.primary]
 background = "{{bg}}"

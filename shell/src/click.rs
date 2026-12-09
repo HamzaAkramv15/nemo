@@ -283,7 +283,7 @@ impl App {
                 self.sync_notifs();
                 self.resize_popup();
                 if let Some(q) = self.quip_for(crate::personality::Event::NotifsCleared) {
-                    self.toast_note("Nemo", &q);
+                    self.toast_note("Neri", &q);
                 }
             }
             Act::NotifGroup(k) => {

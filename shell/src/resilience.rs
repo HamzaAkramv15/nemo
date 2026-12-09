@@ -1,6 +1,6 @@
-// `nemo resilience`: how the desktop has been holding up: the shell's exits and panics, safe mode, the configuration snapshots, the last start time. The
+// `neri resilience`: how the desktop has been holding up: the shell's exits and panics, safe mode, the configuration snapshots, the last start time. The
 // same facts the health service reads, as one list a person (or the monitor, with --json) can look at. Reading only: restoring a snapshot is
-// `nemo config restore`, which the monitor asks for with a confirmation that names what changes.
+// `neri config restore`, which the monitor asks for with a confirmation that names what changes.
 // i18n: tf!
 
 use std::path::Path;
@@ -68,7 +68,7 @@ fn read(p: &Path) -> String {
 
 /// the state of the opt-in systemd unit: "not installed" | active | inactive | failed …
 fn units() -> String {
-    let o = std::process::Command::new("systemctl").args(["--user", "is-active", "nemo-shell.service"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+    let o = std::process::Command::new("systemctl").args(["--user", "is-active", "neri-shell.service"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
     let s = o.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
     if s.is_empty() || s == "unknown" {
         "not installed".into()
@@ -82,7 +82,7 @@ pub fn cli(args: &[&str]) -> i32 {
     let exits = parse_exits(&read(&crate::crashlog::exits_path()), 50);
     let panics = parse_panics(&read(&crate::crashlog::path()), 50);
     let snaps: Vec<(u64, String)> = crate::cfgsnap::list_in(&crate::cfgsnap::dir()).into_iter().map(|(t, r, _)| (t, r)).collect();
-    let startup = read(&nemo_px::paths::cache_dir().join("nemo/startup-ms")).trim().parse::<u64>().ok();
+    let startup = read(&neri_px::paths::cache_dir().join("neri/startup-ms")).trim().parse::<u64>().ok();
     let broken: Vec<String> = crate::cfgsnap::broken_files().iter().map(|p| p.display().to_string()).collect();
     let last_good = crate::cfgsnap::last_good_path().exists();
     let safe = crate::crashlog::safe_marker();
@@ -92,7 +92,7 @@ pub fn cli(args: &[&str]) -> i32 {
         return 0;
     }
     let when = |t: u64| {
-        let tm = nemo_px::time::local_tm(t as i64);
+        let tm = neri_px::time::local_tm(t as i64);
         format!("{:04}-{:02}-{:02} {:02}:{:02}", tm.year, tm.mon, tm.day, tm.hour, tm.min)
     };
     println!("{}: {}", crate::tf!("безопасный режим", "safe mode", "modo seguro"), if safe { crate::tf!("включён", "on", "ligado") } else { crate::tf!("нет", "no", "não") });
@@ -132,7 +132,7 @@ mod tests {
         assert_eq!((j["schema"].as_u64(), j["safe_mode"].as_bool(), j["startup_ms"].as_u64()), (Some(1), Some(true), Some(76)));
         assert_eq!(j["exits"][0]["clean"], true);
         assert_eq!(j["exits"][1]["clean"], false);
-        assert_eq!(j["snapshots"][0]["n"], 1, "snapshots are numbered the way `nemo config restore N` takes them");
+        assert_eq!(j["snapshots"][0]["n"], 1, "snapshots are numbered the way `neri config restore N` takes them");
         assert_eq!((j["last_good"].as_bool(), j["session_units"].as_str(), j["broken_files"][0].as_str()), (Some(true), Some("active"), Some("/x/shell.json")));
         // nothing known: nulls and empty lists, not missing fields
         let e = to_json(1, false, None, &[], &[], &[], false, &[], "not installed");

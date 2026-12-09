@@ -3,7 +3,7 @@ Status: accepted
 Date: 2026-11-30
 
 ## Context
-Nemo updates itself from a git clone at `~/.local/share/nemo/src`. Anything that can move a ref could make an install run different code.
+Neri updates itself from a git clone at `~/.local/share/neri/src`. Anything that can move a ref could make an install run different code.
 An unforced fetch of every tag broke the update check once (a tag that was not a release moved); the fix had to keep the safety.
 
 ## Decision

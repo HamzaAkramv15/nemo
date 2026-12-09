@@ -1,10 +1,10 @@
-// Запись экрана, которую начал `nemo-shot record` (его wf-recorder): шелл только смотрит, идёт ли она, показывает красную точку в баре
-// (privacy.rs) и останавливает запись при блокировке. Состояние — файл $XDG_RUNTIME_DIR/nemo-record.pid «pid путь»; проверка — раз в тик.
+// Запись экрана, которую начал `neri-shot record` (его wf-recorder): шелл только смотрит, идёт ли она, показывает красную точку в баре
+// (privacy.rs) и останавливает запись при блокировке. Состояние — файл $XDG_RUNTIME_DIR/neri-record.pid «pid путь»; проверка — раз в тик.
 
 use std::path::PathBuf;
 
 fn state_file() -> PathBuf {
-    PathBuf::from(std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into())).join("nemo-record.pid")
+    PathBuf::from(std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into())).join("neri-record.pid")
 }
 
 /// файл идущей записи, если она идёт (процесс жив)
@@ -19,6 +19,6 @@ pub fn running() -> Option<String> {
 /// остановить запись тем же вызовом, что и кнопка в оверлее (он дописывает файл и говорит «сохранена»)
 pub fn stop() {
     if running().is_some() {
-        crate::app::App::spawn(&["nemo-shot".to_string(), "record".to_string(), "stop".to_string()]);
+        crate::app::App::spawn(&["neri-shot".to_string(), "record".to_string(), "stop".to_string()]);
     }
 }

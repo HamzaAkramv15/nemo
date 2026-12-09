@@ -1,21 +1,21 @@
 // Обновления — одна страница (план UPD, шаг 3, specs/UPDATES-REBUILD.md): медуза и одна фраза сверху, одна главная кнопка,
-// ниже четыре свёрнутые группы (Nemo, приложения, система, прошивки), ещё ниже — «дополнительно» (канал, подписи, откат).
-// Что ждёт обновления, знает отдельная программа nemo-updates (PackageKit, Flatpak, fwupd): шелл запускает её в нити и
+// ниже четыре свёрнутые группы (Neri, приложения, система, прошивки), ещё ниже — «дополнительно» (канал, подписи, откат).
+// Что ждёт обновления, знает отдельная программа neri-updates (PackageKit, Flatpak, fwupd): шелл запускает её в нити и
 // читает её ответ, сам с менеджером пакетов не говорит — транзакция может идти минутами, а бар не должен ждать.
 
 use crate::app::{App, Msg, SKind, State};
 use crate::font::{self, PX};
 use crate::gfx::R;
 use crate::ui::{Act, Cur, Tone, Ui};
-use nemo_updates::model::{Group, Kind, UpdState};
+use neri_updates::model::{Group, Kind, UpdState};
 use calloop::channel::Sender;
 
 #[derive(Default)]
 pub struct Ups {
-    /// последний ответ nemo-updates
+    /// последний ответ neri-updates
     pub state: Option<UpdState>,
     pub checking: bool,
-    /// nemo-updates не запустился (нет программы, сломанный ответ)
+    /// neri-updates не запустился (нет программы, сломанный ответ)
     pub err: Option<String>,
     /// раскрытая группа
     pub open: Option<Group>,
@@ -29,7 +29,7 @@ pub struct Ups {
     pub confirm_reboot: Option<std::time::Instant>,
 }
 
-/// одна команда nemo-updates в нити (скачать, поставить на перезапуск, отменить), потом новый ответ для страницы
+/// одна команда neri-updates в нити (скачать, поставить на перезапуск, отменить), потом новый ответ для страницы
 pub fn run(st: &mut State, tx: Sender<Msg>, args: &'static [&'static str]) {
     if st.ups.applying {
         return;
@@ -43,9 +43,9 @@ pub fn run(st: &mut State, tx: Sender<Msg>, args: &'static [&'static str]) {
     });
 }
 
-/// спросить nemo-updates в нити; refresh — сначала освежить списки пакетов (кнопка «проверить»)
+/// спросить neri-updates в нити; refresh — сначала освежить списки пакетов (кнопка «проверить»)
 pub fn start(st: &mut State, tx: Sender<Msg>, refresh: bool) {
-    let now = nemo_px::time::unix_now();
+    let now = neri_px::time::unix_now();
     let u = &mut st.ups;
     if u.checking || (!refresh && u.state.is_some() && now.saturating_sub(u.asked) < 600) {
         return;
@@ -58,12 +58,12 @@ pub fn start(st: &mut State, tx: Sender<Msg>, refresh: bool) {
 }
 
 fn exe() -> Option<std::path::PathBuf> {
-    nemo_px::paths::find_exe("nemo-updates")
+    neri_px::paths::find_exe("neri-updates")
 }
 
-/// один запуск nemo-updates; его JSON — и при ошибке проверки (тогда в нём error)
+/// один запуск neri-updates; его JSON — и при ошибке проверки (тогда в нём error)
 fn ask(refresh: bool) -> Result<UpdState, String> {
-    let Some(e) = exe() else { return Err(crate::i18n::tr("nemo-updates не установлен").to_string()) };
+    let Some(e) = exe() else { return Err(crate::i18n::tr("neri-updates не установлен").to_string()) };
     let mut args = vec!["check", "--json"];
     if !refresh {
         args.push("--no-refresh");
@@ -86,12 +86,12 @@ pub fn apply_apps(st: &mut State, tx: Sender<Msg>) {
     });
 }
 
-/// карточка «готовы обновления» (своя, не карточка выпуска Nemo)
+/// карточка «готовы обновления» (своя, не карточка выпуска Neri)
 pub const NOTE_ID: u32 = 9_400_002;
 
 /// когда была последняя карточка (секунды): не чаще раза в сутки, и это переживает перезапуск шелла
 fn noted_path() -> std::path::PathBuf {
-    nemo_px::paths::state_dir().join("updates-noted")
+    neri_px::paths::state_dir().join("updates-noted")
 }
 
 /// стоит ли сказать карточкой: что-то новое (стало больше или есть защита) и сутки с прошлой карточки
@@ -113,16 +113,16 @@ impl App {
         match r {
             Ok(s) => {
                 let last: u64 = std::fs::read_to_string(noted_path()).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(0);
-                let t = nemo_px::time::unix_now();
+                let t = neri_px::time::unix_now();
                 // страница открыта — человек и так видит; иначе одна карточка в сутки
                 let page_open = self.st.modal == Some(crate::app::Modal::Settings) && self.st.stab == "updates";
                 if !page_open && worth_a_note(before.as_ref(), &s, last, t) {
-                    let _ = std::fs::create_dir_all(nemo_px::paths::state_dir());
+                    let _ = std::fs::create_dir_all(neri_px::paths::state_dir());
                     let _ = std::fs::write(noted_path(), t.to_string());
                     let body = if s.summary.security > 0 { crate::tf!("исправлений защиты: {}", "security fixes: {}", "correções de segurança: {}", s.summary.security) } else { String::new() };
                     let n = crate::dbus::Incoming {
                         id: NOTE_ID,
-                        app: "nemo-update".into(),
+                        app: "neri-update".into(),
                         icon: String::new(),
                         summary: crate::tf!("готово обновлений: {}", "{} updates are ready", "{} atualizações prontas", s.summary.total),
                         body,
@@ -149,7 +149,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nemo_updates::model::{summarize, Item};
+    use neri_updates::model::{summarize, Item};
 
     fn st(n: usize, security: bool) -> UpdState {
         let items: Vec<Item> = (0..n).map(|i| Item { group: Group::System, name: format!("p{i}"), version: "1".into(), kind: if security && i == 0 { Kind::Security } else { Kind::Normal }, from: String::new(), id: String::new() }).collect();
@@ -168,7 +168,7 @@ mod tests {
     }
 }
 
-/// медуза (знак Nemo, своя, из пикселей): купол и щупальца, 12×12 клеток; «#» — акцент, «+» — свечение, «.» — темнее
+/// медуза (знак Neri, своя, из пикселей): купол и щупальца, 12×12 клеток; «#» — акцент, «+» — свечение, «.» — темнее
 const JELLY: [&str; 12] = ["   ######   ", "  #++++++#  ", " #++++++++# ", " #+.++++.+# ", " ########## ", "  # #  # #  ", "  # #  # #  ", "  #  # #  # ", "   # #  #   ", "   #  # #   ", "  #   #  #  ", "      #     "];
 
 fn jelly(ui: &mut Ui, x: i32, y: i32, k: i32) {
@@ -186,9 +186,9 @@ fn jelly(ui: &mut Ui, x: i32, y: i32, k: i32) {
     }
 }
 
-const GROUPS: [(Group, &str, &str, &str); 4] = [(Group::Desktop, "Nemo", "grid", "ups_open_desktop"), (Group::Apps, "программы", "tile", "ups_open_apps"), (Group::System, "система", "gear", "ups_open_system"), (Group::Firmware, "прошивки", "cpu", "ups_open_firmware")];
+const GROUPS: [(Group, &str, &str, &str); 4] = [(Group::Desktop, "Neri", "grid", "ups_open_desktop"), (Group::Apps, "программы", "tile", "ups_open_apps"), (Group::System, "система", "gear", "ups_open_system"), (Group::Firmware, "прошивки", "cpu", "ups_open_firmware")];
 
-/// сколько в группе и коротко кто: «Firefox, Discord +3»; Nemo — из своего обновителя (подписанные выпуски)
+/// сколько в группе и коротко кто: «Firefox, Discord +3»; Neri — из своего обновителя (подписанные выпуски)
 fn group_line(st: &State, g: Group) -> (usize, String) {
     if g == Group::Desktop {
         return match st.upd.info.as_ref().filter(|i| i.available && i.err.is_empty()) {
@@ -252,7 +252,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let bw = (b.w - 12) / 2;
     let (prepared, scheduled) = u.state.as_ref().map(|s| (s.prepared, s.scheduled)).unwrap_or((false, false));
     if scheduled {
-        // всё готово: ставится при следующем перезапуске; перезапуск — только вторым щелчком, сам Nemo не перезапускает
+        // всё готово: ставится при следующем перезапуске; перезапуск — только вторым щелчком, сам Neri не перезапускает
         let sure = u.confirm_reboot.is_some_and(|t| t.elapsed().as_secs() < 5);
         ui.button(R::new(b.x, by, bw, 30), if sure { "точно перезапустить?" } else { "перезапустить сейчас" }, "reboot", Tone::Primary, sure, !busy, Act::SCycle("ups_reboot"));
     } else if prepared && (has(Group::System) || has(Group::Firmware)) {

@@ -1,0 +1,2 @@
+{ "api": 1, "id": "neri-view", "name": "Neri View", "requires": "neri-view",
+  "actions": [ { "title": "просмотр картинок", "keywords": "images viewer pictures photos", "icon": "image", "command": ["neri-view"] } ] }

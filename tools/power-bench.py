@@ -8,7 +8,7 @@ Every window samples BAT*/power_now once a second, CPU idle-state residency, iGP
 (wakeups). A result is the mean of the window means with their spread; a difference between two results that is smaller than the spread is
 reported as noise, not as a saving. One reading of power_now is an instantaneous value that swings by several watts with a live browser:
 never quote one. Alternate A/B/A/B legs of at least five minutes with a quiet system and the same brightness.
-Results are written to ~/.local/state/nemo/power-bench/<time>-<label>.json (never into the repository).
+Results are written to ~/.local/state/neri/power-bench/<time>-<label>.json (never into the repository).
 """
 import argparse, glob, json, os, statistics, subprocess, sys, time
 
@@ -129,7 +129,7 @@ def context(bat):
         "profile": sh(["powerprofilesctl", "get"]),
         "governor": read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
         "epp": read("/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference"),
-        "nemo_shell": sh(["pgrep", "-x", "nemo-shell"]).split("\n")[0],
+        "neri_shell": sh(["pgrep", "-x", "neri-shell"]).split("\n")[0],
     }
 
 
@@ -208,7 +208,7 @@ def main():
         print(f"  window {i + 1}/{a.windows} ...", file=sys.stderr, flush=True)
         wins.append(window(a.seconds, bat))
     res = {"label": a.label, "seconds": a.seconds, "context": ctx, "windows": wins, "summary": summarize(wins)}
-    d = os.path.expanduser("~/.local/state/nemo/power-bench")
+    d = os.path.expanduser("~/.local/state/neri/power-bench")
     os.makedirs(d, exist_ok=True)
     path = f"{d}/{time.strftime('%Y%m%d-%H%M%S')}-{a.label}.json"
     with open(path, "w") as f:

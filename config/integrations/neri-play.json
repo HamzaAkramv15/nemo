@@ -1,0 +1,2 @@
+{ "api": 1, "id": "neri-play", "name": "Neri Play", "requires": "neri-play",
+  "actions": [ { "title": "плеер видео и музыки", "keywords": "player video music media audio", "icon": "play", "command": ["neri-play"] } ] }

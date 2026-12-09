@@ -55,7 +55,7 @@ impl App {
             self.dirty(&SKind::Bar);
             self.dirty(&SKind::Popup);
         }
-        // запись экрана началась или кончилась (nemo-shot record): точка в баре
+        // запись экрана началась или кончилась (neri-shot record): точка в баре
         let rec = crate::recording::running().is_some();
         if rec != self.st.recording {
             self.st.recording = rec;
@@ -65,8 +65,8 @@ impl App {
         // служба с окнами паролей, показом экрана и дисками упала — поднять заново (ей никто больше не следит)
         if now.duration_since(self.agents_seen) >= Duration::from_secs(20) {
             self.agents_seen = now;
-            if crate::proc::have("nemo-agents") && !crate::agents::alive() {
-                App::spawn(&["nemo-agents".to_string()]);
+            if crate::proc::have("neri-agents") && !crate::agents::alive() {
+                App::spawn(&["neri-agents".to_string()]);
             }
         }
         // старт позади (конфиги, темы значков, шрифты, все модули) или окно закрыто полминуты
@@ -78,8 +78,8 @@ impl App {
             let idle = self.tick_interval() >= Duration::from_millis(1000);
             self.shed_at = Some(now + Duration::from_secs(if idle { 180 } else { 20 }));
             if idle {
-                nemo_px::shed_code();
-                nemo_px::trim_heap();
+                neri_px::shed_code();
+                neri_px::trim_heap();
             }
         }
         // текст песни: звучит следующая строка — перерисовать
@@ -117,7 +117,7 @@ impl App {
             if self.st.modal == Some(Modal::Settings) || self.st.rss == 0.0 {
                 self.st.rss = crate::sys::self_mem_mb();
             }
-            // вкладка скриншотов показывает файл nemo-shot: он мог поменять его сам
+            // вкладка скриншотов показывает файл neri-shot: он мог поменять его сам
             if self.st.modal == Some(Modal::Settings) && self.st.shot_cfg.fresh() {
                 self.dirty(&SKind::Modal);
             }

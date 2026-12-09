@@ -1,17 +1,17 @@
-// `nemo clean`: кеш сборки — исходники nemo-niri и target шелла. Это гигабайты, которые нужны
-// только следующей сборке: установленные бинарники и форк им не нужны, `nemo update` соберёт заново.
-// Размер показывает и `nemo doctor`.
+// `neri clean`: кеш сборки — исходники neri-niri и target шелла. Это гигабайты, которые нужны
+// только следующей сборке: установленные бинарники и форк им не нужны, `neri update` соберёт заново.
+// Размер показывает и `neri doctor`.
 
 use crate::cmd::Sty;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// что считается кешем сборки: (подпись, путь, это дерево nemo-niri)
+/// что считается кешем сборки: (подпись, путь, это дерево neri-niri)
 fn targets() -> Vec<(String, PathBuf, bool)> {
-    let base = nemo_px::paths::cache_dir().join("nemo");
-    let src = nemo_px::paths::env_os("NEMO_NIRI_SRC").map(PathBuf::from).unwrap_or_else(|| base.join("niri-src"));
-    vec![(crate::tf!("исходники nemo-niri", "nemo-niri sources", "código-fonte do nemo-niri"), src, true), (crate::tf!("сборка шелла", "shell build", "compilação do shell"), base.join("target"), false)]
+    let base = neri_px::paths::cache_dir().join("neri");
+    let src = neri_px::paths::env_os("NERI_NIRI_SRC").map(PathBuf::from).unwrap_or_else(|| base.join("niri-src"));
+    vec![(crate::tf!("исходники neri-niri", "neri-niri sources", "código-fonte do neri-niri"), src, true), (crate::tf!("сборка шелла", "shell build", "compilação do shell"), base.join("target"), false)]
 }
 
 /// занято на диске (блоки, как у du); ссылки не разворачиваются
@@ -42,26 +42,26 @@ pub fn total() -> u64 {
     targets().iter().filter(|t| t.1.exists()).map(|t| size(&t.1)).sum()
 }
 
-/// папка исходников форка: в ней только nemo-niri и nemo-smithay. NEMO_NIRI_SRC, указавший по ошибке
+/// папка исходников форка: в ней только neri-niri и neri-smithay. NERI_NIRI_SRC, указавший по ошибке
 /// на дом или другую папку, не удаляется целиком
 fn niri_src(p: &Path) -> bool {
     let Ok(rd) = std::fs::read_dir(p) else { return false };
     let names: Vec<_> = rd.flatten().map(|e| e.file_name()).collect();
-    names.iter().all(|n| n == "nemo-niri" || n == "nemo-smithay")
+    names.iter().all(|n| n == "neri-niri" || n == "neri-smithay")
 }
 
-/// дерево nemo-niri с работой над патчами: правки или коммиты не из серии (их делает не nemo@localhost)
+/// дерево neri-niri с работой над патчами: правки или коммиты не из серии (их делает не neri@localhost)
 fn dev_tree(src: &Path) -> bool {
     let git = |d: &Path, a: &[&str]| Command::new("git").arg("-C").arg(d).args(a).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
-    ["nemo-niri", "nemo-smithay"].iter().map(|n| src.join(n)).filter(|d| d.join(".git").exists()).any(|d| {
-        !git(&d, &["status", "--porcelain"]).trim().is_empty() || git(&d, &["log", "--format=%ce", "HEAD", "--not", "--remotes"]).lines().any(|l| l != "nemo@localhost")
+    ["neri-niri", "neri-smithay"].iter().map(|n| src.join(n)).filter(|d| d.join(".git").exists()).any(|d| {
+        !git(&d, &["status", "--porcelain"]).trim().is_empty() || git(&d, &["log", "--format=%ce", "HEAD", "--not", "--remotes"]).lines().any(|l| l != "neri@localhost")
     })
 }
 
 pub fn run(y: &Sty, a: &[&str]) -> i32 {
     let (dry, force) = (a.contains(&"--dry-run") || a.contains(&"-n"), a.contains(&"--force"));
     if let Some(bad) = a.iter().find(|x| !["--dry-run", "-n", "--force"].contains(x)) {
-        eprintln!(" {} {}", y.bad("✕"), crate::tf!("не понял: {} (nemo clean [--dry-run] [--force])", "unknown option: {} (nemo clean [--dry-run] [--force])", "opção desconhecida: {} (nemo clean [--dry-run] [--force])", bad));
+        eprintln!(" {} {}", y.bad("✕"), crate::tf!("не понял: {} (neri clean [--dry-run] [--force])", "unknown option: {} (neri clean [--dry-run] [--force])", "opção desconhecida: {} (neri clean [--dry-run] [--force])", bad));
         return 2;
     }
     // обновление собирает прямо в этих папках
@@ -79,7 +79,7 @@ pub fn run(y: &Sty, a: &[&str]) -> i32 {
         let sz = size(&p);
         let line = |mark: String, note: &str| println!("   {mark} {:<22}{:>9}  {}", what, human(sz), y.dim(note));
         if niri && !niri_src(&p) {
-            line(y.bad("✕"), &crate::tf!("это не папка исходников nemo-niri (NEMO_NIRI_SRC?): не трогаю", "not a nemo-niri source folder (NEMO_NIRI_SRC?): left alone", "não é uma pasta de código-fonte do nemo-niri (NEMO_NIRI_SRC?): preservada"));
+            line(y.bad("✕"), &crate::tf!("это не папка исходников neri-niri (NERI_NIRI_SRC?): не трогаю", "not a neri-niri source folder (NERI_NIRI_SRC?): left alone", "não é uma pasta de código-fonte do neri-niri (NERI_NIRI_SRC?): preservada"));
         } else if niri && !force && dev_tree(&p) {
             line(y.warn("·"), &crate::tf!("в дереве твоя работа над патчами: оставлено (--force — всё равно)", "your patch work is in the tree: kept (--force to remove anyway)", "seus patches estão na árvore: preservados (--force para remover mesmo assim)"));
         } else if dry {
@@ -97,7 +97,7 @@ pub fn run(y: &Sty, a: &[&str]) -> i32 {
     if !found {
         println!("   {} {}", y.ok("✓"), crate::tf!("кеша нет, чистить нечего", "no cache, nothing to clean", "sem cache, nada para limpar"));
     } else if !dry && freed > 0 {
-        println!("\n {} {}", y.ok("✓"), crate::tf!("освобождено {}; следующее обновление соберёт заново (nemo-niri уже стоит и этим не затронут)", "freed {}; the next update rebuilds (the installed nemo-niri is untouched)", "{} liberados; a próxima atualização recompila (o nemo-niri instalado é preservado)", human(freed)));
+        println!("\n {} {}", y.ok("✓"), crate::tf!("освобождено {}; следующее обновление соберёт заново (neri-niri уже стоит и этим не затронут)", "freed {}; the next update rebuilds (the installed neri-niri is untouched)", "{} liberados; a próxima atualização recompila (o neri-niri instalado é preservado)", human(freed)));
     }
     println!();
     0

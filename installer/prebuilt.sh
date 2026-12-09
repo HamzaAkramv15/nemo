@@ -9,7 +9,7 @@ PREBUILT=0 PREBUILT_DIR="" PREBUILT_ASSET=""
 # the newest glibc the archive asks for
 GLIBC_NEED=2.34
 
-prebuilt_where() { printf '%s' "${PREBUILT_FROM:-${NEMO_PREBUILT_URL:-https://github.com/HamzaAkramv15/nemo/releases/download/v$(cat "$ROOT/VERSION")}}"; }
+prebuilt_where() { printf '%s' "${PREBUILT_FROM:-${NERI_PREBUILT_URL:-https://github.com/HamzaAkramv15/neri/releases/download/v$(cat "$ROOT/VERSION")}}"; }
 glibc_ok() {
   local v
   v="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
@@ -41,7 +41,7 @@ prebuilt_init() {
   local asked=0
   [[ -n $PREBUILT_FROM ]] && asked=1
   # checkouts of the modules next to this tree are built from what is in them
-  ((asked)) || [[ -z ${NEMO_MODULES_DIR:-} ]] || return 0
+  ((asked)) || [[ -z ${NERI_MODULES_DIR:-} ]] || return 0
   if [[ "$(uname -m)" != x86_64 ]] || ! glibc_ok; then
     ((asked)) && { echo "--prebuilt: needs x86_64 and glibc $GLIBC_NEED or newer" >&2; exit 2; }
     return 0
@@ -52,7 +52,7 @@ prebuilt_init() {
   if ((!asked)); then
     [[ "$(git -C "$ROOT" describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null)" == "v$ver" && -n "$(src_rev "$ROOT")" ]] || return 0
   fi
-  PREBUILT_ASSET="nemo-$ver-x86_64-linux.tar.gz"
+  PREBUILT_ASSET="neri-$ver-x86_64-linux.tar.gz"
   if ! prebuilt_has "$PREBUILT_ASSET"; then
     ((asked)) && { echo "--prebuilt: no $PREBUILT_ASSET at $(prebuilt_where)" >&2; exit 2; }
     return 0
@@ -61,7 +61,7 @@ prebuilt_init() {
   # known up front: the steps run in subshells and share nothing but files
   PREBUILT_DIR="$CACHE/prebuilt/${PREBUILT_ASSET%.tar.gz}"
 }
-# the compiler is still wanted for nemo-niri, or for niri itself when the packaged one is too old
+# the compiler is still wanted for neri-niri, or for niri itself when the packaged one is too old
 needs_compiler() { ((!PREBUILT)) || on fork || { ((!APPLY)) && on core && ! niri_will_do && ((!DRY)); }; }
 
 # the checksum file signed by a release key, then the archive against it. Keys in the tree: no signature, no install
@@ -93,16 +93,16 @@ prebuilt_fetch() {
   prebuilt_verify "$dl" || return 1
   tar -xzf "$dl/$PREBUILT_ASSET" --no-same-owner -C "$ex" || return 1
   rm -rf -- "$dl"
-  [[ -x $PREBUILT_DIR/bin/nemo-shell ]] || { echo "the archive holds no nemo-shell"; return 1; }
+  [[ -x $PREBUILT_DIR/bin/neri-shell ]] || { echo "the archive holds no neri-shell"; return 1; }
 }
 # a module's files (.desktop, portals, the login screen's scripts) stay where a git checkout of it would:
 # settings → updates runs the login screen's script later from there
 prebuilt_module() { # repository
-  local dest="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/modules/$1"
+  local dest="${XDG_DATA_HOME:-$HOME/.local/share}/neri/modules/$1"
   rm -rf -- "$dest"
   mkdir -p "${dest%/*}"
   cp -a -- "$PREBUILT_DIR/modules/$1" "$dest" || return 1
-  [[ $1 != nemo-greet ]] || install -m755 "$PREBUILT_DIR/bin/nemo-greet" "$dest/nemo-greet" || return 1
+  [[ $1 != neri-greet ]] || install -m755 "$PREBUILT_DIR/bin/neri-greet" "$dest/neri-greet" || return 1
   printf '%s\n' "$dest" >"$CACHE/src-$1"
 }
 # the chosen binaries go to the same place a build leaves them; do_install_bins swaps them in
@@ -113,15 +113,15 @@ prebuilt_take() { # binary
 do_prebuilt_bins() {
   local id repo
   # the services come with the shell
-  ((APPLY)) || { prebuilt_take nemo-shell && prebuilt_take nemo-agents; } || return 1
+  ((APPLY)) || { prebuilt_take neri-shell && prebuilt_take neri-agents; } || return 1
   # the game launcher came after 3.3.0: an older archive has none, and that is not an error
-  ((APPLY)) || [[ ! -f $PREBUILT_DIR/bin/nemo-game ]] || prebuilt_take nemo-game || return 1
-  ((APPLY)) || [[ ! -f $PREBUILT_DIR/bin/nemo-updates ]] || prebuilt_take nemo-updates || return 1
+  ((APPLY)) || [[ ! -f $PREBUILT_DIR/bin/neri-game ]] || prebuilt_take neri-game || return 1
+  ((APPLY)) || [[ ! -f $PREBUILT_DIR/bin/neri-updates ]] || prebuilt_take neri-updates || return 1
   for id in files view play shot; do
     on "$id" || continue
     repo="$(m_repo "$id")" && prebuilt_take "$repo" || return 1
   done
-  if wants login; then install -Dm755 "$PREBUILT_DIR/bin/nemo-greet" "$CACHE/target/release/nemo-greet" || return 1; fi
+  if wants login; then install -Dm755 "$PREBUILT_DIR/bin/neri-greet" "$CACHE/target/release/neri-greet" || return 1; fi
   rm -rf -- "$CACHE/prebuilt"
   return 0
 }

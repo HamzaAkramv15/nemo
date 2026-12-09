@@ -1,7 +1,7 @@
-# NixOS: programs.nemo. The system half of what install.sh does: niri, the services the shell talks
+# NixOS: programs.neri. The system half of what install.sh does: niri, the services the shell talks
 # to (NetworkManager, BlueZ, udisks, gvfs, polkit, power profiles, the keyring), the portals with
-# nemo's file dialog and screen-share picker, fonts, the commands the shell runs, and the login
-# screen: greetd starting nemo-greet inside niri. The home half (niri's config, settings) is the
+# neri's file dialog and screen-share picker, fonts, the commands the shell runs, and the login
+# screen: greetd starting neri-greet inside niri. The home half (niri's config, settings) is the
 # Home Manager module.
 self:
 {
@@ -12,12 +12,12 @@ self:
 }:
 
 let
-  cfg = config.programs.nemo;
+  cfg = config.programs.neri;
   run = import ./runtime.nix pkgs;
   niri = config.programs.niri.package;
   # greetd's environment is bare: the session script gets niri, the tools it calls and the folder
   # with the sessions NixOS knows (niri's among them)
-  session = pkgs.writeShellScript "nemo-greet-session" ''
+  session = pkgs.writeShellScript "neri-greet-session" ''
     export PATH=${
       lib.makeBinPath [
         niri
@@ -27,18 +27,18 @@ let
       ]
     }:$PATH
     export XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share
-    exec ${cfg.package}/libexec/nemo/greet-session
+    exec ${cfg.package}/libexec/neri/greet-session
   '';
 in
 {
-  options.programs.nemo = {
-    enable = lib.mkEnableOption "nemo, the pixel-art desktop on niri";
+  options.programs.neri = {
+    enable = lib.mkEnableOption "neri, the pixel-art desktop on niri";
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.nemo;
-      defaultText = lib.literalExpression "nemo.packages.\${system}.nemo";
-      description = "The nemo package (built with updates handed to Nix).";
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.neri;
+      defaultText = lib.literalExpression "neri.packages.\${system}.neri";
+      description = "The neri package (built with updates handed to Nix).";
     };
 
     loginScreen = {
@@ -46,7 +46,7 @@ in
         type = lib.types.bool;
         default = true;
         description = ''
-          nemo's login screen: greetd starts nemo-greet inside niri, with the lock screen's look.
+          neri's login screen: greetd starts neri-greet inside niri, with the lock screen's look.
           Turn it off to keep another display manager.
         '';
       };
@@ -56,7 +56,7 @@ in
         example = "alice";
         description = ''
           Whose shell publishes the look of the login screen (palette, wallpaper, language, screens
-          and keyboard layouts) into {file}`/var/lib/nemo-greet/look`. Without it the login screen
+          and keyboard layouts) into {file}`/var/lib/neri-greet/look`. Without it the login screen
           keeps its own default look.
         '';
       };
@@ -77,7 +77,7 @@ in
     appTheme = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "qt6ct and adw-gtk3: Qt and GTK apps in the palette (`nemo-shell recolor` writes their configs).";
+      description = "qt6ct and adw-gtk3: Qt and GTK apps in the palette (`neri-shell recolor` writes their configs).";
     };
   };
 
@@ -103,7 +103,7 @@ in
         networking.networkmanager.enable = lib.mkDefault true;
         hardware.bluetooth.enable = lib.mkDefault true;
 
-        # FileChooser from nemo-files, ScreenCast from nemo-agents, the rest from GNOME's and GTK's portals; the
+        # FileChooser from neri-files, ScreenCast from neri-agents, the rest from GNOME's and GTK's portals; the
         # shell rewrites ~/.config/xdg-desktop-portal/niri-portals.conf (settings → services)
         xdg.portal = {
           enable = true;
@@ -121,16 +121,16 @@ in
             "org.freedesktop.impl.portal.Notification" = lib.mkDefault [ "gtk" ];
             "org.freedesktop.impl.portal.Secret" = lib.mkDefault [ "gnome-keyring" ];
             "org.freedesktop.impl.portal.FileChooser" = lib.mkDefault [
-              "nemo"
+              "neri"
               "gtk"
             ];
             "org.freedesktop.impl.portal.ScreenCast" = lib.mkDefault [
-              "nemo-agents"
+              "neri-agents"
               "gnome"
             ];
           };
         };
-        # «show in folder» (org.freedesktop.FileManager1) starts nemo-files
+        # «show in folder» (org.freedesktop.FileManager1) starts neri-files
         services.dbus.packages = [ cfg.package ];
       }
 
@@ -142,16 +142,16 @@ in
             user = "greeter";
           };
         };
-        # what nemo-greet reads: the look (the user's shell writes it), its memory and its log
+        # what neri-greet reads: the look (the user's shell writes it), its memory and its log
         systemd.tmpfiles.rules =
           [
-            "d /var/lib/nemo-greet 0755 root root -"
-            "d /var/lib/nemo-greet/state 0700 greeter greeter -"
-            "d /var/lib/nemo-greet/log 0755 greeter greeter -"
+            "d /var/lib/neri-greet 0755 root root -"
+            "d /var/lib/neri-greet/state 0700 greeter greeter -"
+            "d /var/lib/neri-greet/log 0755 greeter greeter -"
           ]
           ++ lib.optional (
             cfg.loginScreen.user != null
-          ) "d /var/lib/nemo-greet/look 0755 ${cfg.loginScreen.user} - -";
+          ) "d /var/lib/neri-greet/look 0755 ${cfg.loginScreen.user} - -";
       })
     ]
   );

@@ -1,6 +1,6 @@
 // Шпаргалка по клавишам: окно со всеми биндами (свои и встроенные, с текущими сочетаниями из настроек),
 // строка поиска вверху — печатай «обои», «mod+t», «скриншот», остаётся подходящее. Открывается
-// командой `nemo msg cheat` (и клавишей Mod+F1 по умолчанию), закрывается Esc. Вкладка «клавиши» в
+// командой `neri msg cheat` (и клавишей Mod+F1 по умолчанию), закрывается Esc. Вкладка «клавиши» в
 // настройках остаётся для переназначения; здесь — только посмотреть быстро.
 
 use crate::app::{App, SKind, State};
@@ -28,7 +28,7 @@ pub enum Row {
 /// все строки: категории по порядку, внутри — бинды с сочетанием; свои команды — в конце
 pub fn rows(st: &State, query: &str) -> Vec<Row> {
     let words: Vec<String> = query.to_lowercase().split_whitespace().map(str::to_string).collect();
-    let hit = |hay: &str| words.is_empty() || nemo_px::matchx::all_words_in(&hay.to_lowercase(), &words); // no query: everything
+    let hit = |hay: &str| words.is_empty() || neri_px::matchx::all_words_in(&hay.to_lowercase(), &words); // no query: everything
     let mut out = vec![];
     for (id, ru, en) in CATS {
         let cat_name = crate::i18n::select(ru, en).to_string();
@@ -66,7 +66,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let list = R::new(14, 78, fr.w - 28, fr.h - 78 - 38);
     let all = rows(st, &st.cheat.field.text);
     if all.is_empty() {
-        nemo_px::states::empty_state(ui, R::new(list.x, list.y, list.w, list.h.min(170)), "search", "ничего не нашлось", "попробуй другое слово или Esc, чтобы стереть запрос", None);
+        neri_px::states::empty_state(ui, R::new(list.x, list.y, list.w, list.h.min(170)), "search", "ничего не нашлось", "попробуй другое слово или Esc, чтобы стереть запрос", None);
     }
     // две колонки: сначала первая половина, потом вторая
     let per = (all.len() as i32 + 1) / 2;

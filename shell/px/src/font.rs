@@ -146,11 +146,11 @@ fn load(file: &str, idx: u32) -> Option<FontRef<'static>> {
     FontRef::try_from_slice_and_index(data, idx).ok()
 }
 
-/// где лежат шрифты набора: $NEMO_FONTS (проверка и CI берут их прямо из репозитория), иначе папка установки
+/// где лежат шрифты набора: $NERI_FONTS (проверка и CI берут их прямо из репозитория), иначе папка установки
 fn bundled_dir() -> std::path::PathBuf {
-    match crate::paths::env_os("NEMO_FONTS") {
+    match crate::paths::env_os("NERI_FONTS") {
         Some(d) if !d.is_empty() => d.into(),
-        _ => crate::paths::home().join(".local/share/fonts/nemo"),
+        _ => crate::paths::home().join(".local/share/fonts/neri"),
     }
 }
 
@@ -201,7 +201,7 @@ impl Fonts {
         let dot = add("DotGothic16", Some("dotgothic"), true, &mut srcs);
         let mono = add("Monocraft", Some("monocraft"), true, &mut srcs)
             .or_else(|| add("Terminess Nerd Font Mono", Some("terminess"), true, &mut srcs));
-        // основной не-пиксельный: Noto Sans из набора Nemo (одинаковый у всех, на нём проверяется вёрстка),
+        // основной не-пиксельный: Noto Sans из набора Neri (одинаковый у всех, на нём проверяется вёрстка),
         // а если его нет (модуль в чужой системе) — что fontconfig даст как sans-serif
         let arabic = bundled_file("NotoSansArabic.ttf", &mut srcs);
         // чёрно-белые эмодзи и знаки: движок рисует контуры, а цветной шрифт эмодзи (bitmap/COLR) он не умеет

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # The README pictures (.github/assets), made without touching your desktop: every picture is the real drawing code of the shell and
 # the apps (`shot` in each program) with made-up data, so no window, title or file of yours gets in. The desktop picture is
-# those panels placed on a plain pixel wallpaper. English and Russian. Needs the release builds of nemo-shell, nemo-files and
-# the modules next to this tree (NEMO_MODULES_DIR, default ../nemo-modules).
+# those panels placed on a plain pixel wallpaper. English and Russian. Needs the release builds of neri-shell, neri-files and
+# the modules next to this tree (NERI_MODULES_DIR, default ../neri-modules).
 #   tools/readme-shots-offline.sh
 # (tools/readme-shots.sh does the same from a live session and needs the ash palette; this one does not.)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MODS="${NEMO_MODULES_DIR:-$ROOT/../nemo-modules}"
-SH="$ROOT/shell/target/release/nemo-shell"
-FILES="${NEMO_FILES_BIN:-$ROOT/../nemo-files/target/release/nemo-files}"
+MODS="${NERI_MODULES_DIR:-$ROOT/../neri-modules}"
+SH="$ROOT/shell/target/release/neri-shell"
+FILES="${NERI_FILES_BIN:-$ROOT/../neri-files/target/release/neri-files}"
 bin() { local m=$1; local p="$MODS/$m/target/release/$m"; [[ -x $p ]] || p="$ROOT/../$m/target/release/$m"; [[ -x $p ]] && printf '%s' "$p" || { echo "readme-shots-offline: no $m binary: build it first" >&2; exit 1; }; }
 for b in "$SH" "$FILES"; do [[ -x $b ]] || { echo "readme-shots-offline: no $b: build it first" >&2; exit 1; }; done
-VIEW="$(bin nemo-view)" SHOT="$(bin nemo-shot)" GREET="$(bin nemo-greet)"
+VIEW="$(bin neri-view)" SHOT="$(bin neri-shot)" GREET="$(bin neri-greet)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/home"

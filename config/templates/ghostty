@@ -1,6 +1,6 @@
-# nemo-output: ~/.config/ghostty/themes/nemo
-# nemo-reload: USR2 ghostty
-# nemo: the palette as a ghostty theme; in ~/.config/ghostty/config: theme = nemo
+# neri-output: ~/.config/ghostty/themes/neri
+# neri-reload: USR2 ghostty
+# neri: the palette as a ghostty theme; in ~/.config/ghostty/config: theme = neri
 background = {{bg}}
 foreground = {{text}}
 cursor-color = {{accent}}

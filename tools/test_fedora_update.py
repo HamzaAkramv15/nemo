@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of the decision logic of nemo-fedora-update --when-safe: no dnf, no root, no network; the machine's readings are plain data."""
+"""Tests of the decision logic of neri-fedora-update --when-safe: no dnf, no root, no network; the machine's readings are plain data."""
 import importlib.machinery
 import importlib.util
 import os
@@ -7,7 +7,7 @@ import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-loader = importlib.machinery.SourceFileLoader("nfu", os.path.join(HERE, "nemo-fedora-update"))
+loader = importlib.machinery.SourceFileLoader("nfu", os.path.join(HERE, "neri-fedora-update"))
 spec = importlib.util.spec_from_loader("nfu", loader)
 nfu = importlib.util.module_from_spec(spec)
 loader.exec_module(nfu)

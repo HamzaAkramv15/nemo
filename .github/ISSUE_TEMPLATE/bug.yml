@@ -1,5 +1,5 @@
 name: Something is broken
-description: Nemo did something wrong, or an error did not explain itself
+description: Neri did something wrong, or an error did not explain itself
 labels: [bug]
 body:
   - type: textarea
@@ -15,9 +15,9 @@ body:
   - type: textarea
     id: report
     attributes:
-      label: "The output of `nemo doctor` (it says which parts are involved; nothing private in it)"
+      label: "The output of `neri doctor` (it says which parts are involved; nothing private in it)"
       render: text
   - type: input
     id: version
     attributes:
-      label: Version (`nemo --version`)
+      label: Version (`neri --version`)

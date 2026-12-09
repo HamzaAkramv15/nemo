@@ -14,5 +14,5 @@ nearest neighbour so pixel art stays crisp. A surface is redrawn only when somet
 - Idle cost is measurable and tested (`tools/budget.sh`: PSS, wakeups per second, CPU, thread count).
 - Heavy per-frame effects (blur, large animations) are not the shell's job: blur and shadows come from the compositor
   (`ext-background-effect`).
-- Pictures can be rendered without a display (`nemo-shell shot`), which is what makes the golden pictures and the offscreen checks possible.
-- A scene that needs the GPU (a game, a video) is another program's surface, not Nemo's.
+- Pictures can be rendered without a display (`neri-shell shot`), which is what makes the golden pictures and the offscreen checks possible.
+- A scene that needs the GPU (a game, a video) is another program's surface, not Neri's.

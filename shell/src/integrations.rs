@@ -2,12 +2,12 @@
 // действия для поиска в лаунчере (то, что у Unity было «HUD», а у KRunner — «runner»); следующие поля (индикаторы, страницы настроек) встанут
 // рядом в тот же файл. Нет демона и нет разбора на каждом кадре: манифесты читаются при открытии лаунчера.
 //
-// Манифест — JSON в `~/.config/nemo/integrations/*.json` (и в `$XDG_DATA_DIRS/nemo/integrations`); свои действия шелла и приложений Nemo
+// Манифест — JSON в `~/.config/neri/integrations/*.json` (и в `$XDG_DATA_DIRS/neri/integrations`); свои действия шелла и приложений Neri
 // лежат в config/integrations и вшиты в бинарь тем же форматом:
 //   { "api": 1, "id": "my-tool", "name": "My Tool", "requires": "my-tool",
 //     "actions": [ { "title": "Do it", "keywords": "word word", "icon": "gear", "command": ["my-tool", "--do-it"] } ] }
 // `command` — список аргументов, без оболочки: ничто из набранного в поиске в него не попадает. `requires` — программа в PATH, без которой
-// манифест молчит. Лишние поля игнорируются (манифест новее шелла не ломает его). Проверка: `nemo integrations check`.
+// манифест молчит. Лишние поля игнорируются (манифест новее шелла не ломает его). Проверка: `neri integrations check`.
 
 use std::path::PathBuf;
 
@@ -27,7 +27,7 @@ pub struct Action {
     pub keywords: String,
     pub icon: String,
     pub command: Vec<String>,
-    /// свои действия Nemo: названия по-русски, переводятся при показе (чужие — как написал автор)
+    /// свои действия Neri: названия по-русски, переводятся при показе (чужие — как написал автор)
     pub builtin: bool,
 }
 
@@ -40,9 +40,9 @@ pub struct Registry {
 
 /// папки с манифестами в порядке приоритета (своя — первой)
 pub fn dirs() -> Vec<PathBuf> {
-    let mut v = vec![nemo_px::paths::config_dir().join("nemo/integrations")];
+    let mut v = vec![neri_px::paths::config_dir().join("neri/integrations")];
     let data = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
-    v.extend(data.split(':').filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("nemo/integrations")));
+    v.extend(data.split(':').filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("neri/integrations")));
     v
 }
 
@@ -88,11 +88,11 @@ pub fn parse(text: &str, builtin: bool) -> Result<(String, Option<String>, Vec<A
 }
 
 const BUILTIN: &[(&str, &str)] = &[
-    ("nemo-shell.json", include_str!("../../config/integrations/nemo-shell.json")),
-    ("nemo-shot.json", include_str!("../../config/integrations/nemo-shot.json")),
-    ("nemo-files.json", include_str!("../../config/integrations/nemo-files.json")),
-    ("nemo-view.json", include_str!("../../config/integrations/nemo-view.json")),
-    ("nemo-play.json", include_str!("../../config/integrations/nemo-play.json")),
+    ("neri-shell.json", include_str!("../../config/integrations/neri-shell.json")),
+    ("neri-shot.json", include_str!("../../config/integrations/neri-shot.json")),
+    ("neri-files.json", include_str!("../../config/integrations/neri-files.json")),
+    ("neri-view.json", include_str!("../../config/integrations/neri-view.json")),
+    ("neri-play.json", include_str!("../../config/integrations/neri-play.json")),
 ];
 
 /// все манифесты: вшитые, потом из папок; повтор id пропускается (первый побеждает, свой — раньше системного); `have` — есть ли программа
@@ -141,7 +141,7 @@ pub fn load() -> Registry {
     load_with(&dirs(), &|p| crate::proc::have(p))
 }
 
-/// `nemo integrations check`: что нашлось и что не так
+/// `neri integrations check`: что нашлось и что не так
 pub fn check_cli() -> i32 {
     let reg = load();
     let mine = reg.actions.iter().filter(|a| !a.builtin).count();
@@ -202,31 +202,31 @@ mod tests {
         }
         let none = load_with(&[], &|_| false);
         assert!(none.problems.is_empty());
-        assert!(none.actions.iter().all(|a| a.from == "nemo-shell"), "without the apps only the shell's own actions remain");
+        assert!(none.actions.iter().all(|a| a.from == "neri-shell"), "without the apps only the shell's own actions remain");
         let all = load_with(&[], &|_| true);
         assert!(all.actions.len() > none.actions.len());
-        assert!(all.actions.iter().any(|a| a.from == "nemo-shot" && a.command.last().map(|s| s.as_str()) == Some("record")));
+        assert!(all.actions.iter().any(|a| a.from == "neri-shot" && a.command.last().map(|s| s.as_str()) == Some("record")));
     }
 
     #[test]
     fn your_own_folder_loads_and_wins_over_a_builtin_with_the_same_id() {
-        let d = std::env::temp_dir().join(format!("nemo-integ-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neri-integ-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("mine.json"), OK).unwrap();
         std::fs::write(d.join("broken.json"), "{").unwrap();
-        std::fs::write(d.join("override.json"), r#"{"api":1,"id":"nemo-view","name":"x","actions":[{"title":"my viewer","command":["imv"]}]}"#).unwrap();
+        std::fs::write(d.join("override.json"), r#"{"api":1,"id":"neri-view","name":"x","actions":[{"title":"my viewer","command":["imv"]}]}"#).unwrap();
         std::fs::write(d.join("notes.txt"), "ignored").unwrap();
         let r = load_with(&[d.clone()], &|_| true);
         assert!(r.actions.iter().any(|a| a.title == "Do it" && !a.builtin));
         assert!(r.problems.iter().any(|p| p.starts_with("broken.json")), "{:?}", r.problems);
         assert!(r.actions.iter().any(|a| a.title == "my viewer"));
-        assert!(!r.actions.iter().any(|a| a.from == "nemo-view" && a.builtin), "the user's manifest replaced the built-in one");
+        assert!(!r.actions.iter().any(|a| a.from == "neri-view" && a.builtin), "the user's manifest replaced the built-in one");
         let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
     fn an_oversized_manifest_is_refused_not_read() {
-        let d = std::env::temp_dir().join(format!("nemo-integ-big-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neri-integ-big-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("big.json"), vec![b' '; 70000]).unwrap();
         let r = load_with(&[d.clone()], &|_| true);

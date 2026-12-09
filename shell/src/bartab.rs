@@ -168,7 +168,7 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     ui.text_in(PX, R::new(b.x, y, b.w, 20), "добавить — тащи в бар или кликни:", t.text_dim);
     y += 22;
     let all: Vec<&String> = s.bar_left.iter().chain(&s.bar_center).chain(&s.bar_right).collect();
-    // и модули-скрипты из ~/.config/nemo/scripts
+    // и модули-скрипты из ~/.config/neri/scripts
     let plugs = crate::plugins::available();
     let mut free: Vec<&str> = crate::barmods::ids().collect();
     free.extend(plugs.iter().map(|p| p.as_str()));
@@ -182,7 +182,7 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     }
     // фишка в руке — поверх всего
     if let Some(d) = drag {
-        nemo_px::gfx::text_layer();
+        neri_px::gfx::text_layer();
         let w = chip_w(ui, &d.name);
         chip(ui, R::new(d.x - d.off.0, d.y - d.off.1 - 2, w, 24), &d.name, true);
     }

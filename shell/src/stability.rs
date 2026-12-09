@@ -122,7 +122,7 @@ pub fn read_advisories(json: &str) -> Option<Vec<String>> {
 
 fn get(url: &str) -> Result<String, String> {
     let o = std::process::Command::new("curl")
-        .args(["-sS", "-m", "12", "--fail", "-H", "Accept: application/vnd.github+json", "-H", "User-Agent: nemo-shell", url])
+        .args(["-sS", "-m", "12", "--fail", "-H", "Accept: application/vnd.github+json", "-H", "User-Agent: neri-shell", url])
         .output()
         .map_err(|e| e.to_string())?;
     if o.status.success() {
@@ -172,7 +172,7 @@ pub fn check(repo: &str, version: &str, since: &str) -> Report {
 }
 
 pub fn path() -> std::path::PathBuf {
-    nemo_px::paths::state_dir().join("update-reports.json")
+    neri_px::paths::state_dir().join("update-reports.json")
 }
 
 pub fn load() -> Option<Report> {
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn a_github_address_gives_owner_and_name() {
-        assert_eq!(repo_of("https://github.com/HamzaAkramv15/nemo.git"), Some(("HamzaAkramv15".into(), "nemo".into())));
+        assert_eq!(repo_of("https://github.com/HamzaAkramv15/neri.git"), Some(("HamzaAkramv15".into(), "neri".into())));
         assert_eq!(repo_of("git@github.com:a/b"), Some(("a".into(), "b".into())));
         assert_eq!(repo_of("https://example.org/a/b"), None);
         assert_eq!(repo_of("https://github.com/a"), None);

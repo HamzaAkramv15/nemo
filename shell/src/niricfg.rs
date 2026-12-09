@@ -1,9 +1,9 @@
-// Часть nemo в конфиге niri. Конфиг niri — твой: nemo его не переписывает, а подключается одной
-// строкой include в начале (`nemo niri connect`, первая настройка, установщик), так что всё, что
-// написано в нём ниже, главнее. Своего конфига нет или это стартовый конфиг самого niri — nemo
-// кладёт свой стартовый (прежний — в копию рядом). Сама часть — файлы в ~/.config/nemo/niri:
-//   nemo.kdl      его включает config.kdl: запуск шелла и те части ниже, что включены в настройках
-//   base.kdl      вид niri от nemo: ввод, раскладка окон, анимации, правила, окружение (niriLook)
+// Часть neri в конфиге niri. Конфиг niri — твой: neri его не переписывает, а подключается одной
+// строкой include в начале (`neri niri connect`, первая настройка, установщик), так что всё, что
+// написано в нём ниже, главнее. Своего конфига нет или это стартовый конфиг самого niri — neri
+// кладёт свой стартовый (прежний — в копию рядом). Сама часть — файлы в ~/.config/neri/niri:
+//   neri.kdl      его включает config.kdl: запуск шелла и те части ниже, что включены в настройках
+//   base.kdl      вид niri от neri: ввод, раскладка окон, анимации, правила, окружение (niriLook)
 //   colors.kdl cursor.kdl   цвета палитры и курсор, их пишет recolor (niriColors)
 //   rules.kdl     размытие, игры, плавающие окна: Settings::fx_kdl (niriRules)
 //   binds.kdl     клавиши и раскладки: keys.rs (niriKeys)
@@ -37,15 +37,15 @@ fn part_on(s: &Settings, part: &str) -> bool {
 pub fn config_path() -> PathBuf {
     match std::env::var_os("NIRI_CONFIG") {
         Some(p) if !p.is_empty() => PathBuf::from(p),
-        _ => nemo_px::paths::config_dir().join("niri/config.kdl"),
+        _ => neri_px::paths::config_dir().join("niri/config.kdl"),
     }
 }
 
-/// версия niri из `niri --version` («niri 26.04-nemo.6 (…)», «niri 25.11 (…)»): (26, 4)
+/// версия niri из `niri --version` («niri 26.04-neri.6 (…)», «niri 25.11 (…)»): (26, 4)
 pub fn version() -> Option<(u32, u32)> {
     static V: OnceLock<Option<(u32, u32)>> = OnceLock::new();
     *V.get_or_init(|| {
-        if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+        if std::env::var_os("NERI_FROZEN_NOW").is_some() {
             return None; // pictures do not depend on the installed niri
         }
         let o = std::process::Command::new("niri").arg("--version").output().ok()?;
@@ -77,7 +77,7 @@ fn include(path: &str) -> String {
     }
 }
 
-/// путь от папки from до файла to («../nemo/niri/nemo.kdl»)
+/// путь от папки from до файла to («../neri/niri/neri.kdl»)
 fn relative(from: &Path, to: &Path) -> String {
     let (a, b): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
     let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
@@ -94,11 +94,11 @@ fn relative(from: &Path, to: &Path) -> String {
     p.display().to_string()
 }
 
-/// строка include части nemo для config.kdl
+/// строка include части neri для config.kdl
 fn our_include(cfg: &Path) -> String {
-    let target = niri_dir().join("nemo.kdl");
+    let target = niri_dir().join("neri.kdl");
     if modern() {
-        let p = match target.strip_prefix(nemo_px::paths::home()) {
+        let p = match target.strip_prefix(neri_px::paths::home()) {
             Ok(r) => format!("~/{}", r.display()),
             Err(_) => target.display().to_string(),
         };
@@ -112,14 +112,14 @@ fn our_include(cfg: &Path) -> String {
     }
 }
 
-const BLOCK_HEAD: &str = "// nemo: its niri look, keys, window rules, colours and screens (~/.config/nemo/niri).\n// What you write below wins. `nemo niri disconnect` takes these lines out.\n";
+const BLOCK_HEAD: &str = "// neri: its niri look, keys, window rules, colours and screens (~/.config/neri/niri).\n// What you write below wins. `neri niri disconnect` takes these lines out.\n";
 
 fn is_our_include(l: &str) -> bool {
     let t = l.trim_start();
-    t.starts_with("include") && t.contains("nemo/niri/nemo.kdl")
+    t.starts_with("include") && t.contains("neri/niri/neri.kdl")
 }
 
-/// nemo подключён: в конфиге есть include его nemo.kdl
+/// neri подключён: в конфиге есть include его neri.kdl
 pub fn connected(text: &str) -> bool {
     text.lines().any(is_our_include)
 }
@@ -166,17 +166,17 @@ fn real_config(cfg: &Path) -> Result<PathBuf, String> {
     }
     let real = std::fs::canonicalize(cfg).unwrap_or_else(|_| cfg.to_path_buf());
     if real.starts_with("/nix/store") {
-        return Err(crate::tf!("{} собран Nix: добавь в него сам строку\n  {}", "{} is built by Nix: add this line to it yourself\n  {}", "{} é gerado pelo Nix: adicione esta linha você mesmo\n  {}", nemo_px::paths::pretty(cfg), our_include(cfg)));
+        return Err(crate::tf!("{} собран Nix: добавь в него сам строку\n  {}", "{} is built by Nix: add this line to it yourself\n  {}", "{} é gerado pelo Nix: adicione esta linha você mesmo\n  {}", neri_px::paths::pretty(cfg), our_include(cfg)));
     }
     Ok(real)
 }
 
-/// метка «nemo убрали из конфига niri нарочно»: обновление не подключит его обратно
+/// метка «neri убрали из конфига niri нарочно»: обновление не подключит его обратно
 fn off_mark() -> PathBuf {
     crate::config::state_dir().join("niri-off")
 }
 
-/// программы, которые спорят с nemo, если конфиг niri их запускает: вид спора — для подписи
+/// программы, которые спорят с neri, если конфиг niri их запускает: вид спора — для подписи
 const OTHERS: &[(&str, &str)] = &[
     ("waybar", "bar"),
     ("ironbar", "bar"),
@@ -232,49 +232,49 @@ pub fn others() -> Vec<Other> {
     v
 }
 
-/// закомментировать запуск чужой программы (копия файла — рядом); вернуть — убрать «// nemo: »
+/// закомментировать запуск чужой программы (копия файла — рядом); вернуть — убрать «// neri: »
 pub fn comment_out(o: &Other) -> Result<String, String> {
     let cfg = real_config(&config_path())?;
     let text = std::fs::read_to_string(&cfg).map_err(|e| e.to_string())?;
     if !text.lines().any(|l| l == o.line) {
         return Err(crate::tf!("строки с {} в конфиге уже нет", "the {} line is no longer in the config", "a linha do {} já não está na configuração", o.prog));
     }
-    let new: Vec<String> = text.lines().map(|l| if l == o.line { format!("// nemo: {l}") } else { l.to_string() }).collect();
+    let new: Vec<String> = text.lines().map(|l| if l == o.line { format!("// neri: {l}") } else { l.to_string() }).collect();
     let saved = backup(&cfg, &text)?;
     crate::config::write_atomic(&cfg, &(new.join("\n") + "\n")).map_err(|e| e.to_string())?;
     if let Err(e) = validate(&cfg) {
         let _ = crate::config::write_atomic(&cfg, &text);
         return Err(e);
     }
-    Ok(crate::tf!("{} больше не запускается со входом (копия: {})", "{} no longer starts at login (a copy: {})", "{} não inicia mais com o login (cópia: {})", o.prog, nemo_px::paths::pretty(&saved)))
+    Ok(crate::tf!("{} больше не запускается со входом (копия: {})", "{} no longer starts at login (a copy: {})", "{} não inicia mais com o login (cópia: {})", o.prog, neri_px::paths::pretty(&saved)))
 }
 
-/// конфиг, который nemo до 3.0 писал целиком (его перезаписывало каждое обновление)
-fn old_nemo(text: &str) -> bool {
-    (text.contains("NEMO // niri") && text.contains("\"nemo-binds.kdl\"")) || (text.contains("YAMI // niri") && text.contains("\"yami-binds.kdl\""))
+/// конфиг, который neri до 3.0 писал целиком (его перезаписывало каждое обновление)
+fn old_neri(text: &str) -> bool {
+    (text.contains("NERI // niri") && text.contains("\"neri-binds.kdl\"")) || (text.contains("YAMI // niri") && text.contains("\"yami-binds.kdl\""))
 }
 
-/// the line of nemo.kdl that starts the shell. The default is a loop: the shell is started again when it ends with an error (a clean exit
+/// the line of neri.kdl that starts the shell. The default is a loop: the shell is started again when it ends with an error (a clean exit
 /// stays quit), at most ten times, and every exit status is written to `shell-exits.log` (time and status; 137 is a kill) so there is a reason
-/// on record. With `session_units` on, systemd starts it as a service instead (`nemo session enable`): the environment the shell needs is handed
+/// on record. With `session_units` on, systemd starts it as a service instead (`neri session enable`): the environment the shell needs is handed
 /// over first, because a service started from the user manager would not have niri's.
 pub fn shell_start_line(set: &Settings) -> String {
     if set.session_units {
-        return "spawn-sh-at-startup \"systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE DISPLAY; systemctl --user start nemo-session.target\"".into();
+        return "spawn-sh-at-startup \"systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE DISPLAY; systemctl --user start neri-session.target\"".into();
     }
-    "spawn-sh-at-startup \"n=0; until nemo-shell; do rc=$?; [ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ] || break; mkdir -p $HOME/.local/state/nemo; echo $(date +%s) $rc >> $HOME/.local/state/nemo/shell-exits.log; n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"".into()
+    "spawn-sh-at-startup \"n=0; until neri-shell; do rc=$?; [ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ] || break; mkdir -p $HOME/.local/state/neri; echo $(date +%s) $rc >> $HOME/.local/state/neri/shell-exits.log; n=$((n+1)); [ $n -ge 10 ] && break; sleep 1; done\"".into()
 }
 
-/// часть nemo: base.kdl из своей копии и nemo.kdl по настройкам. Пишется, только если другая:
+/// часть neri: base.kdl из своей копии и neri.kdl по настройкам. Пишется, только если другая:
 /// каждая запись — перечитывание конфига niri
-pub fn write_nemo(set: &Settings) {
+pub fn write_neri(set: &Settings) {
     let d = niri_dir();
     let _ = std::fs::create_dir_all(&d);
     put(&d.join("base.kdl"), BASE);
     let mut t = String::from(
-        "// nemo: written by nemo-shell at every start and when its settings change, do not edit.\n\
+        "// neri: written by neri-shell at every start and when its settings change, do not edit.\n\
          // Your niri config.kdl includes this file; what you write there after the include wins.\n\
-         // The parts are switched in nemo's settings → system → niri.\n",
+         // The parts are switched in neri's settings → system → niri.\n",
     );
     for p in PARTS {
         if part_on(set, p) {
@@ -287,13 +287,13 @@ pub fn write_nemo(set: &Settings) {
     t.push('\n');
     t.push_str("spawn-sh-at-startup \"wl-paste --type text --watch cliphist store\"\n");
     t.push_str("spawn-sh-at-startup \"wl-paste --type image --watch cliphist store\"\n");
-    put(&d.join("nemo.kdl"), &t);
+    put(&d.join("neri.kdl"), &t);
     // старый niri: include без optional — файл должен быть, хоть и пустой
     if !modern() {
         for p in PARTS {
             let f = d.join(p);
             if !f.exists() {
-                let _ = crate::config::write_atomic(&f, "// nemo: empty for now, the shell writes it\n");
+                let _ = crate::config::write_atomic(&f, "// neri: empty for now, the shell writes it\n");
             }
         }
     }
@@ -305,17 +305,17 @@ fn put(p: &Path, text: &str) {
     }
 }
 
-/// стартовый конфиг: свой, со строкой include под этот niri; от nemo до 3.0 остаётся user.kdl
+/// стартовый конфиг: свой, со строкой include под этот niri; от neri до 3.0 остаётся user.kdl
 fn start_config(cfg: &Path, old: Option<&str>) -> String {
     let line = our_include(cfg);
     let mut t: String = START.lines().map(|l| if is_our_include(l) { line.clone() } else { l.to_string() }).collect::<Vec<_>>().join("\n") + "\n";
-    if old.is_some_and(old_nemo) && cfg.with_file_name("user.kdl").exists() {
-        t.push_str(&format!("\n// your tweaks from before nemo 3.0\n{}\n", include("user.kdl")));
+    if old.is_some_and(old_neri) && cfg.with_file_name("user.kdl").exists() {
+        t.push_str(&format!("\n// your tweaks from before neri 3.0\n{}\n", include("user.kdl")));
     }
     t
 }
 
-/// свой конфиг: строки nemo — после шапки из комментариев, всё остальное ниже и главнее
+/// свой конфиг: строки neri — после шапки из комментариев, всё остальное ниже и главнее
 fn insert_block(text: &str, cfg: &Path) -> String {
     let lines: Vec<&str> = text.lines().collect();
     let at = lines.iter().position(|l| !(l.trim().is_empty() || l.trim_start().starts_with("//"))).unwrap_or(lines.len());
@@ -331,10 +331,10 @@ fn insert_block(text: &str, cfg: &Path) -> String {
     out
 }
 
-/// копия рядом с конфигом: config.kdl.bak-nemo-ГГГГММДД-ЧЧММСС
+/// копия рядом с конфигом: config.kdl.bak-neri-ГГГГММДД-ЧЧММСС
 fn backup(cfg: &Path, text: &str) -> Result<PathBuf, String> {
-    let t = nemo_px::time::local_now();
-    let name = format!("{}.bak-nemo-{:04}{:02}{:02}-{:02}{:02}{:02}", cfg.file_name().and_then(|n| n.to_str()).unwrap_or("config.kdl"), t.year, t.mon, t.day, t.hour, t.min, t.sec);
+    let t = neri_px::time::local_now();
+    let name = format!("{}.bak-neri-{:04}{:02}{:02}-{:02}{:02}{:02}", cfg.file_name().and_then(|n| n.to_str()).unwrap_or("config.kdl"), t.year, t.mon, t.day, t.hour, t.min, t.sec);
     let mut p = cfg.with_file_name(&name);
     let mut n = 2;
     while p.exists() {
@@ -358,7 +358,7 @@ fn validate(cfg: &Path) -> Result<(), String> {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Mode {
-    /// своего конфига нет, стартовый niri или старый nemo — свой стартовый; иначе строка в начало
+    /// своего конфига нет, стартовый niri или старый neri — свой стартовый; иначе строка в начало
     Auto,
     /// свой стартовый конфиг в любом случае (прежний — в копию)
     Replace,
@@ -381,29 +381,29 @@ pub fn status() -> Status {
     Status { exists: text.is_some(), connected: text.as_deref().is_some_and(connected), niri_default: text.as_deref().is_some_and(niri_default), path }
 }
 
-/// подключить nemo к конфигу niri; Ok — что сделано (для человека)
+/// подключить neri к конфигу niri; Ok — что сделано (для человека)
 pub fn connect(mode: Mode) -> Result<String, String> {
     if too_old() {
         let (a, b) = version().unwrap_or_default();
-        return Err(crate::tf!("niri {}.{:02} не умеет include: нужен niri 25.11 или новее", "niri {}.{:02} has no include: Nemo needs niri 25.11 or newer", "o niri {}.{:02} não tem include: o Nemo precisa do niri 25.11 ou mais novo", a, b));
+        return Err(crate::tf!("niri {}.{:02} не умеет include: нужен niri 25.11 или новее", "niri {}.{:02} has no include: Neri needs niri 25.11 or newer", "o niri {}.{:02} não tem include: o Neri precisa do niri 25.11 ou mais novo", a, b));
     }
     crate::dirs::migrate();
-    write_nemo(&Settings::load());
+    write_neri(&Settings::load());
     let cfg = real_config(&config_path())?;
     let old = std::fs::read_to_string(&cfg).ok();
     // заменить просили явно — заменяем; иначе подключённый конфиг трогать незачем
     if mode != Mode::Replace && old.as_deref().is_some_and(connected) {
         let _ = std::fs::remove_file(off_mark());
-        return Ok(crate::tf!("nemo уже подключён к {}", "nemo is already in {}", "o nemo já está em {}", nemo_px::paths::pretty(&cfg)));
+        return Ok(crate::tf!("neri уже подключён к {}", "neri is already in {}", "o neri já está em {}", neri_px::paths::pretty(&cfg)));
     }
     let fresh = match (&old, mode) {
         (None, _) | (Some(_), Mode::Replace) => true,
-        (Some(t), Mode::Auto) => niri_default(t) || old_nemo(t),
+        (Some(t), Mode::Auto) => niri_default(t) || old_neri(t),
         (Some(_), Mode::Insert) => false,
     };
     let text = if fresh { start_config(&cfg, old.as_deref()) } else { insert_block(old.as_deref().unwrap_or(""), &cfg) };
     let saved = match old.as_deref() {
-        Some(t) if !old_nemo(t) => Some(backup(&cfg, t)?),
+        Some(t) if !old_neri(t) => Some(backup(&cfg, t)?),
         _ => None,
     };
     if let Some(d) = cfg.parent() {
@@ -422,19 +422,19 @@ pub fn connect(mode: Mode) -> Result<String, String> {
         return Err(crate::tf!("niri не принял конфиг, всё как было:\n{}", "niri rejected the config, nothing changed:\n{}", "o niri recusou a configuração, nada mudou:\n{}", e));
     }
     let _ = std::fs::remove_file(off_mark());
-    let what = if fresh { crate::tf!("стартовый конфиг nemo: {}", "nemo's starting config: {}", "configuração inicial do nemo: {}", nemo_px::paths::pretty(&cfg)) } else { crate::tf!("одна строка nemo в начале {}", "one nemo line at the top of {}", "uma linha do nemo no início de {}", nemo_px::paths::pretty(&cfg)) };
+    let what = if fresh { crate::tf!("стартовый конфиг neri: {}", "neri's starting config: {}", "configuração inicial do neri: {}", neri_px::paths::pretty(&cfg)) } else { crate::tf!("одна строка neri в начале {}", "one neri line at the top of {}", "uma linha do neri no início de {}", neri_px::paths::pretty(&cfg)) };
     Ok(match saved {
-        Some(b) => format!("{what} ({} {})", crate::tf!("прежний —", "the previous one is", "o anterior está em"), nemo_px::paths::pretty(&b)),
+        Some(b) => format!("{what} ({} {})", crate::tf!("прежний —", "the previous one is", "o anterior está em"), neri_px::paths::pretty(&b)),
         None => what,
     })
 }
 
-/// убрать строки nemo из конфига niri (его вид, клавиши и правила уходят со следующим перечитыванием)
+/// убрать строки neri из конфига niri (его вид, клавиши и правила уходят со следующим перечитыванием)
 pub fn disconnect() -> Result<String, String> {
     let cfg = real_config(&config_path())?;
     let Ok(text) = std::fs::read_to_string(&cfg) else { return Ok(crate::tf!("конфига niri нет", "no niri config", "sem configuração do niri")) };
     if !connected(&text) {
-        return Ok(crate::tf!("nemo и так не подключён", "nemo is not connected", "o Nemo não está conectado"));
+        return Ok(crate::tf!("neri и так не подключён", "neri is not connected", "o Neri não está conectado"));
     }
     let lines: Vec<&str> = text.lines().collect();
     let mut drop = vec![false; lines.len()];
@@ -462,10 +462,10 @@ pub fn disconnect() -> Result<String, String> {
     })?;
     let _ = std::fs::create_dir_all(crate::config::state_dir());
     let _ = std::fs::write(off_mark(), "");
-    Ok(crate::tf!("строки nemo убраны из {}", "nemo's lines are out of {}", "as linhas do nemo saíram de {}", nemo_px::paths::pretty(&cfg)))
+    Ok(crate::tf!("строки neri убраны из {}", "neri's lines are out of {}", "as linhas do neri saíram de {}", neri_px::paths::pretty(&cfg)))
 }
 
-/// после переименования yami → nemo: include в config.kdl ведёт на ~/.config/nemo/niri/nemo.kdl, а не на yami.kdl,
+/// после переименования yami → neri: include в config.kdl ведёт на ~/.config/neri/niri/neri.kdl, а не на yami.kdl,
 /// который уже переехал вместе с папкой настроек. Правится только строка include и комментарии шапки
 pub fn migrate_renamed(niri: &Path) {
     let Ok(cfg) = real_config(&niri.join("config.kdl")) else { return };
@@ -478,27 +478,27 @@ pub fn migrate_renamed(niri: &Path) {
         .map(|l| {
             let t = l.trim_start();
             if (t.starts_with("include") && l.contains("yami/niri/yami.kdl")) || t.starts_with("//") {
-                l.replace("yami/niri/yami.kdl", "nemo/niri/nemo.kdl").replace("yami", "nemo")
+                l.replace("yami/niri/yami.kdl", "neri/niri/neri.kdl").replace("yami", "neri")
             } else {
                 l.to_string()
             }
         })
         .collect();
     // новая часть уже на месте: niri перечитывает config.kdl сразу после записи
-    write_nemo(&Settings::load());
+    write_neri(&Settings::load());
     let _ = crate::config::write_atomic(&cfg, &(fixed.join("\n") + "\n"));
     let _ = std::fs::remove_file(niri_dir().join("yami.kdl"));
 }
 
-/// конфиг до 3.0, который nemo писал целиком: теперь стартовый, со строкой include; свой config.kdl,
+/// конфиг до 3.0, который neri писал целиком: теперь стартовый, со строкой include; свой config.kdl,
 /// где кто-то включал наши старые файлы, — эти include заменяет одна строка
 pub fn migrate_old_config(niri: &Path) {
     let Ok(cfg) = real_config(&niri.join("config.kdl")) else { return };
     let Ok(text) = std::fs::read_to_string(&cfg) else { return };
-    let new = if old_nemo(&text) {
+    let new = if old_neri(&text) {
         start_config(&cfg, Some(&text))
     } else {
-        let olds: Vec<String> = crate::dirs::OLD_NIRI.iter().map(|(o, _)| format!("\"{o}\"")).chain(["\"nemo-local.kdl\"".to_string()]).collect();
+        let olds: Vec<String> = crate::dirs::OLD_NIRI.iter().map(|(o, _)| format!("\"{o}\"")).chain(["\"neri-local.kdl\"".to_string()]).collect();
         if !text.lines().any(|l| l.trim_start().starts_with("include") && olds.iter().any(|o| l.contains(o.as_str()))) {
             return;
         }
@@ -515,11 +515,11 @@ pub fn migrate_old_config(niri: &Path) {
     }
 }
 
-/// всё, что шелл пишет сам при старте, — для установщика и терминала (`nemo niri write`)
+/// всё, что шелл пишет сам при старте, — для установщика и терминала (`neri niri write`)
 pub fn write_all() {
     crate::dirs::migrate();
     let set = Settings::load();
-    write_nemo(&set);
+    write_neri(&set);
     crate::keys::write(&set);
     let lvl = crate::niri::config_level(crate::niri::fork_level());
     let p = niri_dir().join("rules.kdl");
@@ -532,15 +532,15 @@ pub fn cli(y: &crate::cmd::Sty, args: &[&str]) -> i32 {
             let s = status();
             let v = version().map(|(a, b)| format!("{a}.{b:02}")).unwrap_or_else(|| "?".into());
             println!("{} {}", y.dim("niri"), v);
-            println!("{} {}", y.dim(&crate::tf!("конфиг", "config", "configuração")), nemo_px::paths::pretty(&s.path));
+            println!("{} {}", y.dim(&crate::tf!("конфиг", "config", "configuração")), neri_px::paths::pretty(&s.path));
             let state = if !s.exists {
-                crate::tf!("нет: `nemo niri connect` положит стартовый", "missing: `nemo niri connect` writes a starting one", "ausente: `nemo niri connect` cria uma inicial")
+                crate::tf!("нет: `neri niri connect` положит стартовый", "missing: `neri niri connect` writes a starting one", "ausente: `neri niri connect` cria uma inicial")
             } else if s.connected {
-                crate::tf!("nemo подключён", "nemo is connected", "o Nemo está conectado")
+                crate::tf!("neri подключён", "neri is connected", "o Neri está conectado")
             } else if s.niri_default {
-                crate::tf!("стартовый конфиг niri, Nemo не подключён: `nemo niri connect`", "niri's starting config, Nemo not connected: `nemo niri connect`", "configuração inicial do niri, o Nemo não está conectado: `nemo niri connect`")
+                crate::tf!("стартовый конфиг niri, Neri не подключён: `neri niri connect`", "niri's starting config, Neri not connected: `neri niri connect`", "configuração inicial do niri, o Neri não está conectado: `neri niri connect`")
             } else {
-                crate::tf!("твой конфиг, Nemo не подключён: `nemo niri connect` добавит одну строку", "your config, Nemo not connected: `nemo niri connect` adds one line", "sua configuração, o Nemo não está conectado: `nemo niri connect` adiciona uma linha")
+                crate::tf!("твой конфиг, Neri не подключён: `neri niri connect` добавит одну строку", "your config, Neri not connected: `neri niri connect` adds one line", "sua configuração, o Neri não está conectado: `neri niri connect` adiciona uma linha")
             };
             println!("{} {}", y.dim(&crate::tf!("состояние", "state", "estado")), state);
             let set = Settings::load();
@@ -554,9 +554,9 @@ pub fn cli(y: &crate::cmd::Sty, args: &[&str]) -> i32 {
             0
         }
         "connect" => {
-            // обновление и починка (`--update`): если nemo убрали из конфига нарочно, так и остаётся
+            // обновление и починка (`--update`): если neri убрали из конфига нарочно, так и остаётся
             if args.contains(&"--unless-off") && off_mark().exists() {
-                println!("{}", crate::tf!("nemo убран из конфига niri, оставляю так (nemo niri connect вернёт)", "nemo was taken out of niri's config, leaving it so (nemo niri connect brings it back)", "o Nemo foi removido da configuração do niri, deixando assim (nemo niri connect o traz de volta)"));
+                println!("{}", crate::tf!("neri убран из конфига niri, оставляю так (neri niri connect вернёт)", "neri was taken out of niri's config, leaving it so (neri niri connect brings it back)", "o Neri foi removido da configuração do niri, deixando assim (neri niri connect o traz de volta)"));
                 return 0;
             }
             let mode = if args.contains(&"--replace") {
@@ -576,14 +576,14 @@ pub fn cli(y: &crate::cmd::Sty, args: &[&str]) -> i32 {
             let cfg = config_path();
             if status().connected {
                 if let Err(e) = validate(&cfg) {
-                    eprintln!("{} {}\n{e}", y.bad("✗"), crate::tf!("niri не принимает часть nemo", "niri rejects nemo's part", "o niri recusa a parte do nemo"));
+                    eprintln!("{} {}\n{e}", y.bad("✗"), crate::tf!("niri не принимает часть neri", "niri rejects neri's part", "o niri recusa a parte do neri"));
                     return 1;
                 }
             }
             0
         }
         _ => {
-            eprintln!("nemo niri status | connect [--replace|--insert|--unless-off] | disconnect | write");
+            eprintln!("neri niri status | connect [--replace|--insert|--unless-off] | disconnect | write");
             2
         }
     }
@@ -614,7 +614,7 @@ mod tests {
             ("QT_QPA_PLATFORMTHEME", "Qt apps take the palette from qt6ct"),
             ("QT_WAYLAND_DISABLE_WINDOWDECORATION", "the compositor and the apps draw the frame, not Qt"),
             ("MOZ_ENABLE_WAYLAND", "Firefox on Wayland (default in new versions, harmless)"),
-            ("GTK_USE_PORTAL", "file dialogs through the portal (nemo-files)"),
+            ("GTK_USE_PORTAL", "file dialogs through the portal (neri-files)"),
             ("GDK_DEBUG", "portals: GTK uses the portal for dialogs"),
             ("PLASMA_INTEGRATION_USE_PORTAL", "KDE apps use the portal for dialogs"),
             ("GDK_BACKEND", "a fallback list (wayland,x11) that GTK parses itself"),
@@ -635,14 +635,14 @@ mod tests {
 
     #[test]
     fn versions_and_paths() {
-        assert_eq!(parse_version("niri 26.04-nemo.6 (78cbb03a)"), Some((26, 4)));
+        assert_eq!(parse_version("niri 26.04-neri.6 (78cbb03a)"), Some((26, 4)));
         assert_eq!(parse_version("niri 25.11 (abc)"), Some((25, 11)));
-        assert_eq!(relative(Path::new("/h/.config/niri"), Path::new("/h/.config/nemo/niri/nemo.kdl")), "../nemo/niri/nemo.kdl");
+        assert_eq!(relative(Path::new("/h/.config/niri"), Path::new("/h/.config/neri/niri/neri.kdl")), "../neri/niri/neri.kdl");
     }
 
     #[test]
     fn a_text_inside_a_binary_is_found_whole() {
-        let d = nemo_px::paths::private_tmp("nemo-test-niri").unwrap();
+        let d = neri_px::paths::private_tmp("neri-test-niri").unwrap();
         let f = d.join("niri");
         std::fs::write(&f, b"\x7fELF\0\0// config\nbinds {}\n\0\0tail").unwrap();
         assert!(file_contains(&f, b"// config\nbinds {}\n"));

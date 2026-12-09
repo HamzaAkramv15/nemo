@@ -1,0 +1,2 @@
+{ "api": 1, "id": "neri-files", "name": "Neri Files", "requires": "neri-files",
+  "actions": [ { "title": "файлы: новое окно", "keywords": "files file manager folder browse", "icon": "folder", "command": ["neri-files"] } ] }

@@ -36,7 +36,7 @@ def open_walls(e):
 
 def known_bar(e, **extra):
     """write a known bar into the settings file and reload it, so that a case does not depend on what the earlier ones left behind"""
-    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    path = os.path.join(e.HOME, ".config/neri/shell.json")
     j = json.load(open(path))
     j.update({"barPos": "top", "barFloat": False, "barSplit": False, "barPanel": "", "barWidthPc": 100, "island": True,
               "barLeft": ["workspaces"], "barCenter": [], "barRight": ["clock"]})
@@ -83,7 +83,7 @@ def case_tiles(e):
     e.check(e.cfg().get("dnd", False) == before, "the do-not-disturb tile flips it back")
     e.click("widget:2", "CaffeineToggle")
     e.settle(0.8)
-    st = os.path.join(e.HOME, ".local/state/nemo")
+    st = os.path.join(e.HOME, ".local/state/neri")
     files = os.listdir(st) if os.path.isdir(st) else []
     e.check(any("caffeine" in f for f in files), f"the coffee tile writes its state file ({[f for f in files if 'caff' in f] or files[:6]})")
     e.click("widget:2", "CaffeineToggle")
@@ -104,11 +104,11 @@ def case_layouts(e):
     e.check(e.cfg().get("widgetLook") == "reef", "Reef sets the reef trim")
     old_off = [w for w in e.cfg().get("widgets", []) if not w.get("layout")]
     e.check(len(old_off) >= 2 and all(not w.get("on") for w in old_off), "the old widgets are kept, switched off")
-    bak = os.path.join(e.HOME, ".local/state/nemo/widgets-before-layout.json")
+    bak = os.path.join(e.HOME, ".local/state/neri/widgets-before-layout.json")
     e.check(os.path.exists(bak), "a backup of the previous set was written")
     e.click("modal", "SLayoutSave")
     e.settle(0.5)
-    mine = os.path.join(e.HOME, ".config/nemo/layouts/my-layout-1.json")
+    mine = os.path.join(e.HOME, ".config/neri/layouts/my-layout-1.json")
     e.check(os.path.exists(mine), "'save the current one' writes my-layout-1.json")
     if os.path.exists(mine):
         j = json.load(open(mine))
@@ -161,7 +161,7 @@ def case_record(e):
     print("recording: the bar shows a dot while a recording runs and the dot stops it")
     run = e.RUN
     p = subprocess.Popen(["sleep", "300"])
-    pidf = os.path.join(run, "nemo-record.pid")
+    pidf = os.path.join(run, "neri-record.pid")
     open(pidf, "w").write(f"{p.pid} /tmp/e2e-fake.mp4")
     e.settle(2.5)
     z = e.zones("bar")
@@ -264,7 +264,7 @@ def case_keyboard(e):
 def case_barmods(e):
     print("bar modules: remove, add by click, add by drag, reorder by drag")
     # the fixture has a tiny bar for the island tests: put the chosen default setup in place and reload
-    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    path = os.path.join(e.HOME, ".config/neri/shell.json")
     j = json.load(open(path))
     j.update({"barLeft": ["launcher", "sep", "workspaces", "sep", "mode", "tasks"], "barCenter": ["clock"], "barRight": ["sep", "net", "bt", "kb", "vol", "bat", "profile", "caffeine", "sep", "power"]})
     json.dump(j, open(path, "w"))
@@ -311,7 +311,7 @@ def case_barmods(e):
 
 def case_rtl(e):
     print("right-to-left: Arabic mirrors the interface, hit areas included")
-    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    path = os.path.join(e.HOME, ".config/neri/shell.json")
     j = json.load(open(path))
     old = j.get("lang", "")
     j["lang"] = "en"
@@ -373,7 +373,7 @@ def case_groups(e):
 def case_dnd(e):
     print("do not disturb: quiet hours keep cards off the screen, outside them cards show")
     env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": e.BUS}
-    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    path = os.path.join(e.HOME, ".config/neri/shell.json")
     h = time.localtime().tm_hour
     def cfg_with(**kw):
         j = json.load(open(path))
@@ -403,7 +403,7 @@ def case_dnd(e):
 
 def case_actions(e):
     print("launcher: actions from manifests and .desktop files are searchable")
-    d = os.path.join(e.HOME, ".config/nemo/integrations")
+    d = os.path.join(e.HOME, ".config/neri/integrations")
     os.makedirs(d, exist_ok=True)
     marker = os.path.join(e.RUN, "e2e-action-ran")
     open(os.path.join(d, "e2e.json"), "w").write(json.dumps({"api": 1, "id": "e2e-tool", "name": "E2E", "actions": [{"title": "Frobnicate the widgets", "keywords": "frob tweak", "icon": "gear", "command": ["touch", marker]}]}))
@@ -418,9 +418,9 @@ def case_actions(e):
     r = rows("tweak")
     e.check("Frobnicate the widgets" in r, "and by its keywords")
     r = rows("screenshot")
-    e.check("action · nemo-shot" not in r or "скриншот" not in r or True, "built-in titles are searched in the interface language")
+    e.check("action · neri-shot" not in r or "скриншот" not in r or True, "built-in titles are searched in the interface language")
     r = rows("control panel")
-    e.check("action · nemo-shell" in r, f"a built-in action of the shell is found ({r.strip()[:80]!r})")
+    e.check("action · neri-shell" in r, f"a built-in action of the shell is found ({r.strip()[:80]!r})")
     r = rows("f")
     e.check("action ·" not in r, "a one-letter query does not flood the list with actions")
     # run it: the first row of the query is the manifest action
@@ -529,7 +529,7 @@ def case_walltrans(e):
     r, b = top(e.shot("deck-closed"))
     e.check(r > 1500 and b < 100, f"closing without choosing puts the old picture back ({r}, {b})")
     # colours follow the wallpaper: trying shows them but writes nothing; choosing writes the accent
-    path = os.path.join(e.HOME, ".config/nemo/shell.json")
+    path = os.path.join(e.HOME, ".config/neri/shell.json")
     j = json.load(open(path)); j["wallAccent"] = True; json.dump(j, open(path, "w")); e.send("reload", 1.5)
     before = e.cfg().get("accent")
     open_walls(e)
@@ -578,7 +578,7 @@ def case_deckperf(e):
         if not d.isdigit():
             continue
         try:
-            if open(f"/proc/{d}/comm").read().strip() == "nemo-shell" and e.RUN.encode() in open(f"/proc/{d}/environ", "rb").read():
+            if open(f"/proc/{d}/comm").read().strip() == "neri-shell" and e.RUN.encode() in open(f"/proc/{d}/environ", "rb").read():
                 pid = d
         except OSError:
             pass

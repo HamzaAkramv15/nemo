@@ -206,7 +206,7 @@ mod tests {
         assert!(crate::setindex::tab_has_hit("games", "proton"), "and its tab lights up");
     }
 
-    /// a default changes on purpose or not at all: `shell/data/defaults.json` is the record (nemo-shell config example | grep -v '^\s*//')
+    /// a default changes on purpose or not at all: `shell/data/defaults.json` is the record (neri-shell config example | grep -v '^\s*//')
     #[test]
     fn a_default_changes_only_when_the_record_does() {
         let text = include_str!("../data/defaults.json");
@@ -227,11 +227,11 @@ mod tests {
                 changed.push(format!("{k} (removed)"));
             }
         }
-        assert!(changed.is_empty(), "defaults differ from shell/data/defaults.json: {changed:?}. If it is on purpose: nemo-shell config example | grep -v '^\\s*//' > shell/data/defaults.json");
+        assert!(changed.is_empty(), "defaults differ from shell/data/defaults.json: {changed:?}. If it is on purpose: neri-shell config example | grep -v '^\\s*//' > shell/data/defaults.json");
     }
 }
 
-/// the schema as JSON, with the default and the current value of each row: what `nemo-shell config schema` prints
+/// the schema as JSON, with the default and the current value of each row: what `neri-shell config schema` prints
 pub fn export_json(cur: &Settings) -> String {
     let def = Settings::default();
     let rows: Vec<serde_json::Value> = ROWS

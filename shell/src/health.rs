@@ -1,5 +1,5 @@
 // The health service: what is wrong on this machine, what it means, what to do. One list of findings that the command line
-// (`nemo health`), the diagnostics page and, later, the bar indicator and the persistent alerts all read. A finding says
+// (`neri health`), the diagnostics page and, later, the bar indicator and the persistent alerts all read. A finding says
 // what happened, why, and what to do (project rule 1). `evaluate` is pure (a probe in, findings out) so every rule is tested;
 // `probe` is the only part that reads the machine.
 // i18n: tf! (ru, en, pt)
@@ -36,7 +36,7 @@ pub struct Probe {
     pub battery_health: Option<u8>,
     /// the last update check said this (empty: fine)
     pub update_error: String,
-    /// crashes of nemo-shell in the last day
+    /// crashes of neri-shell in the last day
     pub shell_crashes: u32,
     /// the shell started in safe mode (repeated panics): scripts are left out
     pub safe_mode: bool,
@@ -54,7 +54,7 @@ pub struct Probe {
     pub script_hits: Vec<String>,
     /// system units that failed
     pub system_failed: Vec<String>,
-    /// the compositor is not nemo-niri (tearing and the privacy curtain need it)
+    /// the compositor is not neri-niri (tearing and the privacy curtain need it)
     pub plain_niri: bool,
 }
 
@@ -63,7 +63,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
     if let Some(g) = &p.gpu {
         if let Some((bad, text)) = crate::gpu::message(g, p.asusctl, p.gpu_eco_ok) {
             if bad {
-                v.push(Finding { id: "gpu", sev: Sev::Warning, what: crate::tf!("Видеокарта: есть проблема", "Graphics: there is a problem", "Placa de vídeo: há um problema"), why: text, fix: crate::tf!("nemo doctor games покажет, что делать", "nemo doctor games shows what to do", "nemo doctor games mostra o que fazer") });
+                v.push(Finding { id: "gpu", sev: Sev::Warning, what: crate::tf!("Видеокарта: есть проблема", "Graphics: there is a problem", "Placa de vídeo: há um problema"), why: text, fix: crate::tf!("neri doctor games покажет, что делать", "neri doctor games shows what to do", "neri doctor games mostra o que fazer") });
             }
         }
     }
@@ -72,9 +72,9 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
         v.push(Finding {
             id: "versions",
             sev: Sev::Warning,
-            what: crate::tf!("Части Nemo разных выпусков", "Parts of Nemo are of different releases", "Partes do Nemo de versões diferentes"),
+            what: crate::tf!("Части Neri разных выпусков", "Parts of Neri are of different releases", "Partes do Neri de versões diferentes"),
             why: crate::tf!("Обновление, видимо, не дошло до конца: {}", "An update seems not to have finished: {}", "Parece que uma atualização não terminou: {}", names.join(", ")),
-            fix: "nemo update".into(),
+            fix: "neri update".into(),
         });
     }
     if !p.failed_units.is_empty() {
@@ -88,9 +88,9 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
     }
     if let Some(f) = p.disk_free {
         if f < 5 {
-            v.push(Finding { id: "disk", sev: Sev::Error, what: crate::tf!("Почти нет места на диске", "The disk is almost full", "O disco está quase cheio"), why: crate::tf!("Свободно {}%: обновления и игры не поместятся", "{}% is free: updates and games will not fit", "{}% livre: atualizações e jogos não cabem", f), fix: crate::tf!("Освободите место: nemo clean", "Free some space: nemo clean", "Libere espaço: nemo clean") });
+            v.push(Finding { id: "disk", sev: Sev::Error, what: crate::tf!("Почти нет места на диске", "The disk is almost full", "O disco está quase cheio"), why: crate::tf!("Свободно {}%: обновления и игры не поместятся", "{}% is free: updates and games will not fit", "{}% livre: atualizações e jogos não cabem", f), fix: crate::tf!("Освободите место: neri clean", "Free some space: neri clean", "Libere espaço: neri clean") });
         } else if f < 10 {
-            v.push(Finding { id: "disk", sev: Sev::Warning, what: crate::tf!("Мало места на диске", "The disk is getting full", "O disco está ficando cheio"), why: crate::tf!("Свободно {}%", "{}% is free", "{}% livre", f), fix: crate::tf!("Освободите место: nemo clean", "Free some space: nemo clean", "Libere espaço: nemo clean") });
+            v.push(Finding { id: "disk", sev: Sev::Warning, what: crate::tf!("Мало места на диске", "The disk is getting full", "O disco está ficando cheio"), why: crate::tf!("Свободно {}%", "{}% is free", "{}% livre", f), fix: crate::tf!("Освободите место: neri clean", "Free some space: neri clean", "Libere espaço: neri clean") });
         }
     }
     if let Some(h) = p.battery_health {
@@ -99,7 +99,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
         }
     }
     if !p.update_error.is_empty() {
-        v.push(Finding { id: "update", sev: Sev::Warning, what: crate::tf!("Проверка обновлений не прошла", "The update check failed", "A verificação de atualizações falhou"), why: p.update_error.clone(), fix: "nemo update check".into() });
+        v.push(Finding { id: "update", sev: Sev::Warning, what: crate::tf!("Проверка обновлений не прошла", "The update check failed", "A verificação de atualizações falhou"), why: p.update_error.clone(), fix: "neri update check".into() });
     }
     if p.shell_crashes > 0 {
         v.push(Finding {
@@ -107,7 +107,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             sev: if p.shell_crashes >= 3 { Sev::Error } else { Sev::Warning },
             what: crate::tf!("Шелл падал за последние сутки", "The shell crashed in the last day", "O shell travou no último dia"),
             why: crate::tf!("Раз: {}", "Times: {}", "Vezes: {}", p.shell_crashes),
-            fix: crate::tf!("nemo report соберёт всё для issue", "nemo report gathers everything for an issue", "nemo report reúne tudo para uma issue"),
+            fix: crate::tf!("neri report соберёт всё для issue", "neri report gathers everything for an issue", "neri report reúne tudo para uma issue"),
         });
     }
     if p.safe_mode {
@@ -116,7 +116,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             sev: Sev::Error,
             what: crate::tf!("Шелл запущен в безопасном режиме", "The shell started in safe mode", "O shell iniciou em modo seguro"),
             why: crate::tf!("Он несколько раз подряд падал, поэтому ваши скрипты в баре и виджетах не запущены", "It crashed several times in a row, so your scripts in the bar and widgets are not running", "Ele travou várias vezes seguidas, então seus scripts na barra e nos widgets não estão rodando"),
-            fix: crate::tf!("Найдите, что падает (nemo report), поправьте и перезапустите: nemo restart", "Find what crashes (nemo report), fix it and restart: nemo restart", "Descubra o que trava (nemo report), corrija e reinicie: nemo restart"),
+            fix: crate::tf!("Найдите, что падает (neri report), поправьте и перезапустите: neri restart", "Find what crashes (neri report), fix it and restart: neri restart", "Descubra o que trava (neri report), corrija e reinicie: neri restart"),
         });
     }
     if p.no_screen {
@@ -132,7 +132,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
         v.push(Finding { id: "sound", sev: Sev::Warning, what: crate::tf!("Нет устройства вывода звука", "No sound output device", "Nenhum dispositivo de saída de som"), why: crate::tf!("Звуковой сервер не знает ни одного выхода", "The sound server knows no output", "O servidor de som não conhece nenhuma saída"), fix: "systemctl --user status pipewire wireplumber".into() });
     }
     if p.agents_down {
-        v.push(Finding { id: "agents", sev: Sev::Warning, what: crate::tf!("Службы Nemo не запущены", "Nemo's background services are not running", "Os serviços de segundo plano do Nemo não estão rodando"), why: crate::tf!("Без них не работают окна паролей (polkit), автомонтирование и порталы", "Without them password windows (polkit), automount and the portals do not work", "Sem eles, janelas de senha (polkit), automontagem e portais não funcionam"), fix: "nemo restart".into() });
+        v.push(Finding { id: "agents", sev: Sev::Warning, what: crate::tf!("Службы Neri не запущены", "Neri's background services are not running", "Os serviços de segundo plano do Neri não estão rodando"), why: crate::tf!("Без них не работают окна паролей (polkit), автомонтирование и порталы", "Without them password windows (polkit), automount and the portals do not work", "Sem eles, janelas de senha (polkit), automontagem e portais não funcionam"), fix: "neri restart".into() });
     }
     if !p.script_hits.is_empty() {
         v.push(Finding {
@@ -140,7 +140,7 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             sev: Sev::Warning,
             what: crate::tf!("Скрипты выключены после сбоев", "Scripts were switched off after crashing", "Scripts foram desligados após falhas"),
             why: p.script_hits.join(", "),
-            fix: crate::tf!("Поправьте или уберите скрипт в ~/.config/nemo/scripts", "Fix or remove the script in ~/.config/nemo/scripts", "Corrija ou remova o script em ~/.config/nemo/scripts"),
+            fix: crate::tf!("Поправьте или уберите скрипт в ~/.config/neri/scripts", "Fix or remove the script in ~/.config/neri/scripts", "Corrija ou remova o script em ~/.config/neri/scripts"),
         });
     }
     if !p.system_failed.is_empty() {
@@ -155,11 +155,11 @@ pub fn evaluate(p: &Probe) -> Vec<Finding> {
             sev: Sev::Warning,
             what: crate::tf!("Файл настроек был повреждён", "The settings file was damaged", "O arquivo de configurações estava danificado"),
             why: crate::tf!("Шелл не смог его прочитать, взял настройки по умолчанию, а повреждённый файл сохранил: {}", "The shell could not read it, used the defaults, and kept the damaged file: {}", "O shell não conseguiu lê-lo, usou os padrões e guardou o arquivo danificado: {}", path),
-            fix: crate::tf!("Поправьте файл или вернитесь к снимку: nemo config restore last-good", "Repair the file or go back to a snapshot: nemo config restore last-good", "Corrija o arquivo ou volte a um snapshot: nemo config restore last-good"),
+            fix: crate::tf!("Поправьте файл или вернитесь к снимку: neri config restore last-good", "Repair the file or go back to a snapshot: neri config restore last-good", "Corrija o arquivo ou volte a um snapshot: neri config restore last-good"),
         });
     }
     if p.plain_niri {
-        v.push(Finding { id: "niri", sev: Sev::Info, what: crate::tf!("niri не от Nemo", "niri is not the Nemo build", "O niri não é o do Nemo"), why: crate::tf!("Без nemo-niri не работают тиринг и занавес приватности", "Without nemo-niri tearing and the privacy curtain do not work", "Sem o nemo-niri, tearing e a cortina de privacidade não funcionam"), fix: "nemo niri".into() });
+        v.push(Finding { id: "niri", sev: Sev::Info, what: crate::tf!("niri не от Neri", "niri is not the Neri build", "O niri não é o do Neri"), why: crate::tf!("Без neri-niri не работают тиринг и занавес приватности", "Without neri-niri tearing and the privacy curtain do not work", "Sem o neri-niri, tearing e a cortina de privacidade não funcionam"), fix: "neri niri".into() });
     }
     v.sort_by(|a, b| b.sev.cmp(&a.sev).then(a.id.cmp(b.id)));
     v
@@ -201,7 +201,7 @@ pub fn probe() -> Probe {
     p.gpu = Some(crate::gpu::verdict(&gb.gpu, None));
     p.asusctl = gb.asusctl;
     p.gpu_eco_ok = crate::config::Settings::load().game_gpu_eco_ok;
-    for b in ["nemo-files", "nemo-view", "nemo-play", "nemo-shot", "nemo-agents", "nemo-greet"] {
+    for b in ["neri-files", "neri-view", "neri-play", "neri-shot", "neri-agents", "neri-greet"] {
         if let Some(v) = std::process::Command::new(b).arg("--version").output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().split_whitespace().last().unwrap_or("").to_string()) {
             if !crate::cmd::same_release(&v, env!("CARGO_PKG_VERSION")) {
                 p.mismatched.push((b.to_string(), v));
@@ -211,7 +211,7 @@ pub fn probe() -> Probe {
     if let Ok(o) = std::process::Command::new("systemctl").args(["--user", "--failed", "--no-legend", "--plain"]).output() {
         p.failed_units = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.split_whitespace().next()).map(unit_name).collect();
     }
-    let home = nemo_px::paths::home();
+    let home = neri_px::paths::home();
     p.disk_free = [percent_free("/"), percent_free(&home.to_string_lossy())].into_iter().flatten().min();
     p.battery_health = crate::sys::Sys::new().bat.and_then(|b| b.health);
     p.update_error = crate::update::last().map(|i| i.err).unwrap_or_default();
@@ -219,14 +219,14 @@ pub fn probe() -> Probe {
     p.no_sound = std::process::Command::new("pactl").args(["list", "short", "sinks"]).env("LC_ALL", "C").output().map(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim().is_empty()).unwrap_or(false);
     p.offline = !interface_up();
     p.no_screen = std::process::Command::new("niri").args(["msg", "--json", "outputs"]).output().ok().filter(|o| o.status.success()).and_then(|o| serde_json::from_slice::<serde_json::Value>(&o.stdout).ok()).map(|v| v.as_object().map(|m| m.is_empty()).unwrap_or(false)).unwrap_or(false);
-    p.agents_down = nemo_px::paths::pids("nemo-agents", "").is_empty();
+    p.agents_down = neri_px::paths::pids("neri-agents", "").is_empty();
     p.script_hits = crate::plugins::disabled();
     if let Ok(o) = std::process::Command::new("systemctl").args(["--failed", "--no-legend", "--plain"]).output() {
         p.system_failed = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.split_whitespace().next()).map(unit_name).collect();
     }
     p.safe_mode = crate::crashlog::safe() || crate::crashlog::safe_marker();
     p.broken_config = crate::cfgsnap::broken_files().first().map(|f| f.display().to_string());
-    p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("nemo")).unwrap_or(false);
+    p.plain_niri = !std::process::Command::new("niri").arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("neri")).unwrap_or(false);
     p
 }
 
@@ -248,7 +248,7 @@ fn interface_up() -> bool {
 }
 
 fn crashes_last_day() -> u32 {
-    let Ok(o) = std::process::Command::new("coredumpctl").args(["list", "--no-legend", "--since", "-1d", "nemo-shell"]).output() else { return 0 };
+    let Ok(o) = std::process::Command::new("coredumpctl").args(["list", "--no-legend", "--since", "-1d", "neri-shell"]).output() else { return 0 };
     String::from_utf8_lossy(&o.stdout).lines().filter(|l| !l.trim().is_empty() && !l.contains("No coredumps")).count() as u32
 }
 
@@ -256,7 +256,7 @@ fn now_secs() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-/// the JSON of `nemo health --json` (schema 1): an envelope, so that a reader can tell the version and the time
+/// the JSON of `neri health --json` (schema 1): an envelope, so that a reader can tell the version and the time
 pub fn to_json(findings: &[Finding], at: u64, lang: &str) -> serde_json::Value {
     serde_json::json!({
         "schema": 1,
@@ -319,7 +319,7 @@ mod tests {
     fn every_rule_fires_and_says_what_why_and_what_to_do() {
         let p = Probe {
             gpu: Some(crate::gpu::Verdict::NoDriver("nvidia")),
-            mismatched: vec![("nemo-files".into(), "3.2.0".into())],
+            mismatched: vec![("neri-files".into(), "3.2.0".into())],
             failed_units: vec!["x.service".into()],
             disk_free: Some(3),
             battery_health: Some(40),

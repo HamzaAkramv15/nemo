@@ -270,7 +270,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-px"
+name = "neri-px"
 version = "3.3.0"
 dependencies = [
  "ab_glyph",
@@ -283,11 +283,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "nemo-px-fuzz"
+name = "neri-px-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
- "nemo-px",
+ "neri-px",
  "serde_json",
 ]
 

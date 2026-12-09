@@ -1,4 +1,4 @@
-// Телефон через KDE Connect (настройки → телефон): список устройств и «позвонить на телефон». Сам Nemo ничего не строит
+// Телефон через KDE Connect (настройки → телефон): список устройств и «позвонить на телефон». Сам Neri ничего не строит
 // поверх: демон kdeconnectd и приложение на телефоне — KDE Connect, мы только читаем `kdeconnect-cli -l` и зовём его команды.
 // Проверка идёт в нити и только когда страница открыта; нет kdeconnect-cli — страница говорит, что поставить.
 
@@ -46,7 +46,7 @@ pub fn parse_list(text: &str) -> Vec<Dev> {
 
 /// проверка; блокирует нить
 pub fn check() -> Found {
-    let Some(exe) = nemo_px::paths::find_exe("kdeconnect-cli") else { return Found::default() };
+    let Some(exe) = neri_px::paths::find_exe("kdeconnect-cli") else { return Found::default() };
     let out = Command::new(exe).arg("-l").stdin(Stdio::null()).output();
     match out {
         Ok(o) => Found { tool: true, devs: parse_list(&String::from_utf8_lossy(&o.stdout)) },

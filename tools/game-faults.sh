@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Fault injection for games: fake games that fail in every way the table of failures knows, started with `nemo-game` while a real nemo-shell
+# Fault injection for games: fake games that fail in every way the table of failures knows, started with `neri-game` while a real neri-shell
 # runs on a headless sway (as in tools/smoke.sh). For each: the exit code, the cause named, the fix tried and remembered, the notification that
 # reached the desktop (seen on the bus), and the shell still answering afterwards. Nothing real is touched: throwaway home, private bus.
 #   tools/game-faults.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SHELLBIN="${NEMO_SHELL_BIN:-$ROOT/shell/target/release/nemo-shell}"
-GAME="${NEMO_GAME_BIN:-$ROOT/shell/target/release/nemo-game}"
+SHELLBIN="${NERI_SHELL_BIN:-$ROOT/shell/target/release/neri-shell}"
+GAME="${NERI_GAME_BIN:-$ROOT/shell/target/release/neri-game}"
 for c in sway dbus-run-session dbus-monitor; do command -v "$c" >/dev/null || { echo "game-faults: $c is needed" >&2; exit 2; }; done
-[[ -x $SHELLBIN && -x $GAME ]] || { echo "game-faults: build the release shell and nemo-game first" >&2; exit 2; }
+[[ -x $SHELLBIN && -x $GAME ]] || { echo "game-faults: build the release shell and neri-game first" >&2; exit 2; }
 T="$(mktemp -d)"; chmod 700 "$T"; mkdir -p "$T/run" "$T/home"; chmod 700 "$T/run"
 export XDG_RUNTIME_DIR="$T/run" WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 XDG_SESSION_TYPE=wayland
 echo 'output HEADLESS-1 resolution 1920x1080' >"$T/sway.conf"
@@ -16,7 +16,7 @@ sway -c "$T/sway.conf" >"$T/sway.log" 2>&1 & SWAY=$!
 trap 'kill $SWAY 2>/dev/null; rm -rf "$T"' EXIT
 for _ in $(seq 1 50); do s="$(ls "$T/run" 2>/dev/null | grep '^wayland-[0-9]*$' | head -1)"; [[ -n $s ]] && break; sleep 0.2; done
 [[ -n ${s:-} ]] || { echo "game-faults: sway did not start"; exit 1; }
-export WAYLAND_DISPLAY="$s" HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_STATE_HOME="$T/home/.local/state" XDG_CACHE_HOME="$T/home/.cache" XDG_DATA_HOME="$T/home/.local/share" NEMO_NO_KBD=1 LANG=C.UTF-8
+export WAYLAND_DISPLAY="$s" HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_STATE_HOME="$T/home/.local/state" XDG_CACHE_HOME="$T/home/.cache" XDG_DATA_HOME="$T/home/.local/share" NERI_NO_KBD=1 LANG=C.UTF-8
 export PATH="$(dirname "$GAME"):$PATH"
 cat >"$T/driver.sh" <<'DRV'
 SHELLBIN="$1"; T="$2"; GAME="$3"
@@ -38,9 +38,9 @@ mk() { # id, body of the fake game
 mk d3d11 'if [ "$PROTON_USE_WINED3D" = 1 ]; then echo running; exit 0; fi; echo "DXVK: Failed to create D3D11 device" >&2; exit 1'
 "$GAME" run d3d11 >"$T/d3d11.out" 2>&1; rc=$?
 [ $rc = 0 ] && ok "d3d11: failed once, started again with PROTON_USE_WINED3D=1 and ran (exit $rc)" || bad "d3d11 exit $rc"
-grep -q '"PROTON_USE_WINED3D": "1"' "$T/home/.local/share/nemo/games/d3d11.json" && ok "d3d11: the fix is kept in the game's file" || bad "d3d11: the fix was not kept"
-: >"$T/home/.local/state/nemo/games/d3d11.log"
-"$GAME" run d3d11 >/dev/null 2>&1; [ "$(grep -c 'Failed to create' "$T/home/.local/state/nemo/games/d3d11.log")" = 0 ] && ok "d3d11: the next start works at once (no failure in the log)" || bad "d3d11: failed again at the next start"
+grep -q '"PROTON_USE_WINED3D": "1"' "$T/home/.local/share/neri/games/d3d11.json" && ok "d3d11: the fix is kept in the game's file" || bad "d3d11: the fix was not kept"
+: >"$T/home/.local/state/neri/games/d3d11.log"
+"$GAME" run d3d11 >/dev/null 2>&1; [ "$(grep -c 'Failed to create' "$T/home/.local/state/neri/games/d3d11.log")" = 0 ] && ok "d3d11: the next start works at once (no failure in the log)" || bad "d3d11: failed again at the next start"
 # 2. failures with only advice: one attempt, a sentence, a notification, the shell alive
 n=0
 for spec in \
@@ -74,7 +74,7 @@ sleep 0.5
 "$GAME" run ghost >"$T/ghost.out" 2>&1; rc=$?
 [ $rc != 0 ] && ok "a missing program is an error, not a hang (exit $rc)" || bad "ghost exit $rc"
 # 5. the log of each game exists and the shell survived all of it
-[ -s "$T/home/.local/state/nemo/games/missing-dll.log" ] && ok "every failed game left its log" || bad "no log"
+[ -s "$T/home/.local/state/neri/games/missing-dll.log" ] && ok "every failed game left its log" || bad "no log"
 kill -0 $SP 2>/dev/null && ok "the shell ran through all of it" || bad "the shell died"
 kill $MON 2>/dev/null
 "$SHELLBIN" msg quit >/dev/null 2>&1

@@ -20,7 +20,7 @@ pub struct Entry {
 
 include!("setindex_data.rs");
 
-pub use nemo_px::matchx::{spans, words};
+pub use neri_px::matchx::{spans, words};
 
 /// подходит ли запись: каждое слово есть в подписи (русской или переведённой), синонимах или названии вкладки
 pub fn matches(e: &Entry, q: &str) -> bool {
@@ -30,7 +30,7 @@ pub fn matches(e: &Entry, q: &str) -> bool {
     }
     let tab = crate::settings::find(e.tab).map(|t| format!("{} {}", t.name, crate::i18n::tr(t.name))).unwrap_or_default();
     let hay = format!("{} {} {} {}", e.label, crate::i18n::tr(e.label), e.kw, tab).to_lowercase();
-    nemo_px::matchx::all_words_in(&hay, &w)
+    neri_px::matchx::all_words_in(&hay, &w)
 }
 
 /// найденные настройки: сначала те, где слово в самой подписи, потом по синонимам
@@ -41,7 +41,7 @@ pub fn search(q: &str) -> Vec<&'static Entry> {
         .filter(|e| matches(e, q))
         .map(|e| {
             let label = format!("{} {}", e.label, crate::i18n::tr(e.label)).to_lowercase();
-            (nemo_px::matchx::rank(&label, &words(q)), e)
+            (neri_px::matchx::rank(&label, &words(q)), e)
         })
         .collect();
     v.sort_by_key(|(rank, _)| *rank);
@@ -58,9 +58,9 @@ pub const ROW: i32 = 54;
 pub const ROW_H: i32 = ROW - 6;
 pub const FIRST: i32 = 28;
 
-const GEOM: nemo_px::list::Geom = nemo_px::list::Geom { row: ROW, row_h: ROW_H, first: FIRST };
+const GEOM: neri_px::list::Geom = neri_px::list::Geom { row: ROW, row_h: ROW_H, first: FIRST };
 
-/// куда прокрутить, чтобы строка `i` была видна целиком (the rule is the shared one, nemo_px::list)
+/// куда прокрутить, чтобы строка `i` была видна целиком (the rule is the shared one, neri_px::list)
 pub fn scroll_to_show(i: usize, off: i32, view: i32) -> i32 {
     GEOM.scroll_to_show(i, off, view)
 }
@@ -72,7 +72,7 @@ fn group_of(tab: &str) -> &'static str {
 
 /// какая строка выбрана: Enter открывает её; сбрасывается на первую при новом запросе
 pub fn selected(st: &State, q: &str, n: usize) -> usize {
-    nemo_px::list::selected(&st.search_sel.0, st.search_sel.1, q, n)
+    neri_px::list::selected(&st.search_sel.0, st.search_sel.1, q, n)
 }
 
 /// найденные настройки, по одной на строку: значок вкладки, подпись с подсвеченным совпадением, «группа › вкладка»;
@@ -83,7 +83,7 @@ pub fn draw_results(ui: &mut Ui, st: &State, b: R) {
     let hits = search(&q);
     let mut y = b.y;
     if hits.is_empty() {
-        nemo_px::states::empty_state(ui, R::new(b.x, y, b.w, 160), "search", "ничего не нашлось", "попробуй другое слово: кофе, ночь, часы, звук", None);
+        neri_px::states::empty_state(ui, R::new(b.x, y, b.w, 160), "search", "ничего не нашлось", "попробуй другое слово: кофе, ночь, часы, звук", None);
         return;
     }
     let shown_n = hits.len().min(40);

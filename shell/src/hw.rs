@@ -46,7 +46,7 @@ pub fn controls_in(root: &Path) -> Vec<Control> {
 
 pub fn controls() -> Vec<Control> {
     // картинки для сравнения (кадр времени заморожен) не зависят от батареи этой машины: образец с пределом 80 %
-    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+    if std::env::var_os("NERI_FROZEN_NOW").is_some() {
         return vec![Control { provider: "battery", id: "charge_limit", label: "предел заряда", value: "80".into(), choices: CHARGE_CHOICES }];
     }
     controls_in(Path::new("/sys/class/power_supply"))
@@ -121,7 +121,7 @@ mod tests {
         pub struct Dir(std::path::PathBuf);
         impl Dir {
             pub fn new() -> Dir {
-                let p = std::env::temp_dir().join(format!("nemo-hw-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+                let p = std::env::temp_dir().join(format!("neri-hw-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
                 std::fs::create_dir_all(&p).unwrap();
                 Dir(p)
             }

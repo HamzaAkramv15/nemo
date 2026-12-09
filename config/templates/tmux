@@ -1,5 +1,5 @@
-# nemo-output: ~/.config/tmux/nemo.conf
-# nemo: the palette for tmux; in tmux.conf: source-file ~/.config/tmux/nemo.conf
+# neri-output: ~/.config/tmux/neri.conf
+# neri: the palette for tmux; in tmux.conf: source-file ~/.config/tmux/neri.conf
 set -g status-style "bg={{panel}},fg={{text}}"
 set -g status-left-style "bg={{accent}},fg={{onAccent}}"
 set -g window-status-style "fg={{textDim}}"

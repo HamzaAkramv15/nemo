@@ -1,5 +1,5 @@
 // The game list, how a game is started, and why it did not start (GX3 of the plan). Three small parts:
-//   registry  one JSON file per game in ~/.local/share/nemo/games; Steam's library is read for the games it has; a Windows program is added by its path
+//   registry  one JSON file per game in ~/.local/share/neri/games; Steam's library is read for the games it has; a Windows program is added by its path
 //   rules     the table of failures: a line of the game's log (or its exit) → what is wrong → what to try (an environment variable) or what to do
 //   launch    the environment of a game (the card it runs on, what worked before), the command, and the retry: a game that dies at once with a
 //             known cause is started again with that rule's fix, and the fix that worked is remembered in the game's file

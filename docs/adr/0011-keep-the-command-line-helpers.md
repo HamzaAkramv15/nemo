@@ -19,6 +19,6 @@ fields, and a test for a line that is not understood. Revisit when a measurement
 
 ## Consequences
 - `doctor` keeps listing the helpers as optional programs with the feature each one gives.
-- The start time of the shell is recorded at every start (`~/.cache/nemo/startup-ms`, included in the problem report), so a regression of
+- The start time of the shell is recorded at every start (`~/.cache/neri/startup-ms`, included in the problem report), so a regression of
   login-to-usable time shows up in a report instead of being guessed.
 - Per-profile defaults (power saver lowers the frame cap and pauses animated widgets) belong to the battery work (B1) and are not part of P1.

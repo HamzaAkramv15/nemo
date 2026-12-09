@@ -4,7 +4,7 @@
 // по таймеру и держится, пока жива нить. Выключили (или вышло время) — нить отпускает блокировку,
 // и шелл заводит таймеры простоя заново. Крышка ноутбука по-прежнему усыпляет и запирает: кофе —
 // про простой, не про закрытый ноутбук в сумке. Включается из бара, плиткой панели управления,
-// `nemo caffeine on|off|toggle|N` (N минут). Включённое рукой переживает перезапуск шелла (state/caffeine.json): «пока не
+// `neri caffeine on|off|toggle|N` (N минут). Включённое рукой переживает перезапуск шелла (state/caffeine.json): «пока не
 // выключу» значит пока не выключишь, а не пока шелл не перезапустят; срок с остатком тоже. «Само» (полный экран) не помнится.
 // i18n: inline pairs
 
@@ -39,7 +39,7 @@ fn hold() -> mpsc::Sender<()> {
     let _ = std::thread::Builder::new().name("caffeine".into()).spawn(move || {
         let fd = crate::net::system().and_then(|c| {
             let p = Proxy::new(&c, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager").ok()?;
-            let m = p.call_method("Inhibit", &("idle:sleep", "Nemo", crate::i18n::tr("кофе: не гасить экран и не засыпать"), "block")).ok()?;
+            let m = p.call_method("Inhibit", &("idle:sleep", "Neri", crate::i18n::tr("кофе: не гасить экран и не засыпать"), "block")).ok()?;
             m.body().deserialize::<zbus::zvariant::OwnedFd>().ok()
         });
         // Err — отправитель ушёл (выключили или шелл завершился): отпускаем
@@ -73,7 +73,7 @@ pub fn auto_step(setting: bool, full: bool, on: bool, auto: bool) -> AutoStep {
 
 /// файл с тем, что включено рукой: {"until": unix-секунды или null}; нет файла — кофе выключено
 fn state_path() -> std::path::PathBuf {
-    nemo_px::paths::state_dir().join("caffeine.json")
+    neri_px::paths::state_dir().join("caffeine.json")
 }
 
 /// что записать: None — ничего не помнить (выключено или включено само)
@@ -147,7 +147,7 @@ impl App {
     /// запомнить включённое рукой (и срок), забыть выключенное
     fn caffeine_save(&self) {
         let c = &self.st.caffeine;
-        let until = c.until.map(|t| nemo_px::time::unix_now() + t.saturating_duration_since(Instant::now()).as_secs());
+        let until = c.until.map(|t| neri_px::time::unix_now() + t.saturating_duration_since(Instant::now()).as_secs());
         match encode(c.on, c.auto, until) {
             Some(t) => {
                 let _ = crate::config::write_atomic(&state_path(), &t);
@@ -161,7 +161,7 @@ impl App {
     /// после запуска шелла: кофе, включённое рукой до перезапуска, горит снова (и со своим остатком срока)
     fn caffeine_restore(&mut self) {
         let Ok(text) = std::fs::read_to_string(state_path()) else { return };
-        match decode(&text, nemo_px::time::unix_now()) {
+        match decode(&text, neri_px::time::unix_now()) {
             Some(m) => self.caffeine_set(true, m),
             None => {
                 let _ = std::fs::remove_file(state_path());
@@ -189,7 +189,7 @@ impl App {
         }
     }
 
-    /// `nemo caffeine on|off|toggle|N`
+    /// `neri caffeine on|off|toggle|N`
     pub fn caffeine_cmd(&mut self, arg: &str) {
         match arg.trim() {
             "on" => self.caffeine_set(true, 0),

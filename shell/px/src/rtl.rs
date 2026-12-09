@@ -198,11 +198,11 @@ mod tests {
         // «من 12 ملف»: слова справа налево, число 12 остаётся «12»
         let v = visual("من 12 ملف");
         assert!(v.contains("12"), "{v}");
-        // «Nemo ملف»: строка по первой букве слева направо: Nemo первым
-        let v = visual("Nemo ملف");
-        assert!(v.starts_with("Nemo"), "{v}");
+        // «Neri ملف»: строка по первой букве слева направо: Neri первым
+        let v = visual("Neri ملف");
+        assert!(v.starts_with("Neri"), "{v}");
         // арабская строка начинается справа: латиница оказывается левее арабских слов
-        let v = visual("ملف Nemo");
+        let v = visual("ملف Neri");
         assert!(v.ends_with("ملف") || v.chars().last().is_some_and(is_rtl_char), "{v}");
     }
 

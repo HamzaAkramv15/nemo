@@ -1,6 +1,6 @@
 // Клавиши: все сочетания niri и шелла. Шелл — их хозяин: таблица по умолчанию здесь,
 // переопределения — в настройках (`binds`: id → "Mod+X", "" — выключено) и свои команды
-// (`customBinds`), итог пишется в ~/.config/nemo/niri/binds.kdl. Руками поверх — свой config.kdl niri:
+// (`customBinds`), итог пишется в ~/.config/neri/niri/binds.kdl. Руками поверх — свой config.kdl niri:
 // он подключён позже, его сочетания перекрывают наши.
 //
 // i18n: inline pairs — у каждого бинда русское и английское название рядом.
@@ -78,7 +78,7 @@ pub fn parse_xkb(text: &str) -> Option<(String, String)> {
 }
 
 fn system_xkb() -> Option<(String, String)> {
-    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+    if std::env::var_os("NERI_FROZEN_NOW").is_some() {
         return None; // pictures do not depend on the keyboard layout of the machine
     }
     ["/etc/vconsole.conf", "/etc/X11/xorg.conf.d/00-keyboard.conf"].iter().find_map(|p| parse_xkb(&std::fs::read_to_string(p).ok()?))
@@ -184,35 +184,35 @@ pub fn layouts(set: &crate::config::Settings) -> String {
 
 #[rustfmt::skip]
 pub const BINDS: &[Bind] = &[
-    b("dock-1", "dock", "Mod+Alt+1", NR, r#"spawn "nemo-shell" "msg" "dock 1";"#, "программа 1 из дока: открыть или показать", "Dock app 1: open or show", false),
-    b("dock-2", "dock", "Mod+Alt+2", NR, r#"spawn "nemo-shell" "msg" "dock 2";"#, "программа 2 из дока: открыть или показать", "Dock app 2: open or show", false),
-    b("dock-3", "dock", "Mod+Alt+3", NR, r#"spawn "nemo-shell" "msg" "dock 3";"#, "программа 3 из дока: открыть или показать", "Dock app 3: open or show", false),
-    b("dock-4", "dock", "Mod+Alt+4", NR, r#"spawn "nemo-shell" "msg" "dock 4";"#, "программа 4 из дока: открыть или показать", "Dock app 4: open or show", false),
-    b("dock-5", "dock", "Mod+Alt+5", NR, r#"spawn "nemo-shell" "msg" "dock 5";"#, "программа 5 из дока: открыть или показать", "Dock app 5: open or show", false),
-    b("dock-6", "dock", "Mod+Alt+6", NR, r#"spawn "nemo-shell" "msg" "dock 6";"#, "программа 6 из дока: открыть или показать", "Dock app 6: open or show", false),
-    b("dock-7", "dock", "Mod+Alt+7", NR, r#"spawn "nemo-shell" "msg" "dock 7";"#, "программа 7 из дока: открыть или показать", "Dock app 7: open or show", false),
-    b("dock-8", "dock", "Mod+Alt+8", NR, r#"spawn "nemo-shell" "msg" "dock 8";"#, "программа 8 из дока: открыть или показать", "Dock app 8: open or show", false),
-    b("dock-9", "dock", "Mod+Alt+9", NR, r#"spawn "nemo-shell" "msg" "dock 9";"#, "программа 9 из дока: открыть или показать", "Dock app 9: open or show", false),
+    b("dock-1", "dock", "Mod+Alt+1", NR, r#"spawn "neri-shell" "msg" "dock 1";"#, "программа 1 из дока: открыть или показать", "Dock app 1: open or show", false),
+    b("dock-2", "dock", "Mod+Alt+2", NR, r#"spawn "neri-shell" "msg" "dock 2";"#, "программа 2 из дока: открыть или показать", "Dock app 2: open or show", false),
+    b("dock-3", "dock", "Mod+Alt+3", NR, r#"spawn "neri-shell" "msg" "dock 3";"#, "программа 3 из дока: открыть или показать", "Dock app 3: open or show", false),
+    b("dock-4", "dock", "Mod+Alt+4", NR, r#"spawn "neri-shell" "msg" "dock 4";"#, "программа 4 из дока: открыть или показать", "Dock app 4: open or show", false),
+    b("dock-5", "dock", "Mod+Alt+5", NR, r#"spawn "neri-shell" "msg" "dock 5";"#, "программа 5 из дока: открыть или показать", "Dock app 5: open or show", false),
+    b("dock-6", "dock", "Mod+Alt+6", NR, r#"spawn "neri-shell" "msg" "dock 6";"#, "программа 6 из дока: открыть или показать", "Dock app 6: open or show", false),
+    b("dock-7", "dock", "Mod+Alt+7", NR, r#"spawn "neri-shell" "msg" "dock 7";"#, "программа 7 из дока: открыть или показать", "Dock app 7: open or show", false),
+    b("dock-8", "dock", "Mod+Alt+8", NR, r#"spawn "neri-shell" "msg" "dock 8";"#, "программа 8 из дока: открыть или показать", "Dock app 8: open or show", false),
+    b("dock-9", "dock", "Mod+Alt+9", NR, r#"spawn "neri-shell" "msg" "dock 9";"#, "программа 9 из дока: открыть или показать", "Dock app 9: open or show", false),
     b("terminal", "shell", "Mod+T", "", r#"spawn "kitty";"#, "терминал", "Terminal", true),
-    b("launcher", "shell", "Mod+Space", NR, r#"spawn "nemo-shell" "msg" "launcher";"#, "меню программ", "App launcher", true),
-    b("launcher-2", "shell", "Mod+D", NR, r#"spawn "nemo-shell" "msg" "launcher";"#, "меню программ (второе)", "App launcher (second)", false),
-    // без nemo-files — файловый менеджер по умолчанию (kdl подменяет действие)
-    b("files", "shell", "Mod+E", "", r#"spawn "nemo-files";"#, "файлы", "Files", true),
-    b("clipboard", "shell", "Mod+V", NR, r#"spawn "nemo-shell" "msg" "clipboard";"#, "буфер обмена", "Clipboard", true),
-    b("settings", "shell", "Mod+S", NR, r#"spawn "nemo-shell" "msg" "settings";"#, "настройки шелла", "Shell settings", true),
+    b("launcher", "shell", "Mod+Space", NR, r#"spawn "neri-shell" "msg" "launcher";"#, "меню программ", "App launcher", true),
+    b("launcher-2", "shell", "Mod+D", NR, r#"spawn "neri-shell" "msg" "launcher";"#, "меню программ (второе)", "App launcher (second)", false),
+    // без neri-files — файловый менеджер по умолчанию (kdl подменяет действие)
+    b("files", "shell", "Mod+E", "", r#"spawn "neri-files";"#, "файлы", "Files", true),
+    b("clipboard", "shell", "Mod+V", NR, r#"spawn "neri-shell" "msg" "clipboard";"#, "буфер обмена", "Clipboard", true),
+    b("settings", "shell", "Mod+S", NR, r#"spawn "neri-shell" "msg" "settings";"#, "настройки шелла", "Shell settings", true),
     // без клавиши по умолчанию: назначается в настройках → клавиши, ничьё сочетание не занимает
-    b("walls", "shell", "", NR, r#"spawn "nemo-shell" "msg" "walls";"#, "выбор обоев", "Wallpaper picker", true),
-    b("lock", "shell", "Mod+Escape", "repeat=false allow-when-locked=false", r#"spawn "nemo-shell" "msg" "lock";"#, "заблокировать", "Lock screen", true),
-    b("power", "shell", "Mod+Shift+E", NR, r#"spawn "nemo-shell" "msg" "power";"#, "меню питания", "Power menu", true),
-    b("power-2", "shell", "Ctrl+Alt+Delete", NR, r#"spawn "nemo-shell" "msg" "power";"#, "меню питания (второе)", "Power menu (second)", false),
-    b("undo", "shell", "Mod+Z", NR, r#"spawn "nemo-shell" "msg" "undo";"#, "отменить изменение стола", "Undo desktop change", true),
-    b("displays", "shell", "Mod+P", NR, r#"spawn "nemo-shell" "msg" "displays";"#, "режимы экранов", "Display modes", true),
-    b("bar", "shell", "Mod+B", NR, r#"spawn "nemo-shell" "msg" "bar";"#, "спрятать бар", "Toggle bar", true),
-    b("stacking", "shell", "Mod+Shift+Space", NR, r#"spawn "nemo-shell" "msg" "stacking";"#, "режим: стол / лента", "Mode: desk / tiling", true),
-    b("minimize", "shell", "Mod+N", NR, r#"spawn "nemo-shell" "msg" "minimize";"#, "свернуть окно", "Minimize window", true),
-    b("restore", "shell", "Mod+Shift+N", NR, r#"spawn "nemo-shell" "msg" "restore";"#, "вернуть свёрнутое", "Restore last minimized", true),
+    b("walls", "shell", "", NR, r#"spawn "neri-shell" "msg" "walls";"#, "выбор обоев", "Wallpaper picker", true),
+    b("lock", "shell", "Mod+Escape", "repeat=false allow-when-locked=false", r#"spawn "neri-shell" "msg" "lock";"#, "заблокировать", "Lock screen", true),
+    b("power", "shell", "Mod+Shift+E", NR, r#"spawn "neri-shell" "msg" "power";"#, "меню питания", "Power menu", true),
+    b("power-2", "shell", "Ctrl+Alt+Delete", NR, r#"spawn "neri-shell" "msg" "power";"#, "меню питания (второе)", "Power menu (second)", false),
+    b("undo", "shell", "Mod+Z", NR, r#"spawn "neri-shell" "msg" "undo";"#, "отменить изменение стола", "Undo desktop change", true),
+    b("displays", "shell", "Mod+P", NR, r#"spawn "neri-shell" "msg" "displays";"#, "режимы экранов", "Display modes", true),
+    b("bar", "shell", "Mod+B", NR, r#"spawn "neri-shell" "msg" "bar";"#, "спрятать бар", "Toggle bar", true),
+    b("stacking", "shell", "Mod+Shift+Space", NR, r#"spawn "neri-shell" "msg" "stacking";"#, "режим: стол / лента", "Mode: desk / tiling", true),
+    b("minimize", "shell", "Mod+N", NR, r#"spawn "neri-shell" "msg" "minimize";"#, "свернуть окно", "Minimize window", true),
+    b("restore", "shell", "Mod+Shift+N", NR, r#"spawn "neri-shell" "msg" "restore";"#, "вернуть свёрнутое", "Restore last minimized", true),
     b("overview", "shell", "Mod+Tab", NR, "toggle-overview;", "обзор столов", "Overview", true),
-    b("cheat", "shell", "Mod+F1", NR, r#"spawn "nemo-shell" "msg" "cheat";"#, "шпаргалка по клавишам", "Key cheat sheet", true),
+    b("cheat", "shell", "Mod+F1", NR, r#"spawn "neri-shell" "msg" "cheat";"#, "шпаргалка по клавишам", "Key cheat sheet", true),
     b("hotkeys", "shell", "Mod+Shift+Slash", "", "show-hotkey-overlay;", "подсказка клавиш", "Show hotkeys", false),
 
     b("close", "windows", "Mod+Q", NR, "close-window;", "закрыть окно", "Close window", true),
@@ -283,22 +283,22 @@ pub const BINDS: &[Bind] = &[
     b("wheel-ws-down", "ws", "Mod+WheelScrollDown", "cooldown-ms=150", "focus-workspace-down;", "колёсико: стол ниже", "Wheel: workspace below", false),
     b("wheel-ws-up", "ws", "Mod+WheelScrollUp", "cooldown-ms=150", "focus-workspace-up;", "колёсико: стол выше", "Wheel: workspace above", false),
 
-    b("curtain", "shots", "Mod+Shift+H", NR, r#"spawn "nemo-shell" "msg" "curtain";"#, "скрыть экран в трансляции", "Hide the screen from streams", true),
-    b("shot", "shots", "Print", NR, r#"spawn "nemo-shell" "msg" "screenshot";"#, "скриншот", "Screenshot", true),
-    b("shot-2", "shots", "Mod+Shift+S", NR, r#"spawn "nemo-shell" "msg" "screenshot";"#, "скриншот (второе)", "Screenshot (second)", false),
-    b("shot-screen", "shots", "Ctrl+Print", NR, r#"spawn "nemo-shell" "msg" "screenshot" "screen";"#, "скриншот монитора", "Screenshot: monitor", true),
-    b("shot-record", "shots", "Shift+Print", NR, r#"spawn "nemo-shell" "msg" "screenshot" "record";"#, "запись экрана (повторно — стоп)", "Record the screen (again to stop)", true),
-    b("replay-save", "shots", "Mod+Alt+R", NR, r#"spawn "nemo-game" "record" "save";"#, "мгновенный повтор: сохранить последние секунды", "Instant replay: save the last seconds", true),
-    b("replay-toggle", "shots", "Mod+Alt+Shift+R", NR, r#"spawn "nemo-game" "record" "toggle";"#, "мгновенный повтор: включить / выключить", "Instant replay: start / stop", true),
-    b("shot-window", "shots", "Alt+Print", NR, r#"spawn "nemo-shell" "msg" "screenshot" "window";"#, "скриншот окна", "Screenshot: window", true),
+    b("curtain", "shots", "Mod+Shift+H", NR, r#"spawn "neri-shell" "msg" "curtain";"#, "скрыть экран в трансляции", "Hide the screen from streams", true),
+    b("shot", "shots", "Print", NR, r#"spawn "neri-shell" "msg" "screenshot";"#, "скриншот", "Screenshot", true),
+    b("shot-2", "shots", "Mod+Shift+S", NR, r#"spawn "neri-shell" "msg" "screenshot";"#, "скриншот (второе)", "Screenshot (second)", false),
+    b("shot-screen", "shots", "Ctrl+Print", NR, r#"spawn "neri-shell" "msg" "screenshot" "screen";"#, "скриншот монитора", "Screenshot: monitor", true),
+    b("shot-record", "shots", "Shift+Print", NR, r#"spawn "neri-shell" "msg" "screenshot" "record";"#, "запись экрана (повторно — стоп)", "Record the screen (again to stop)", true),
+    b("replay-save", "shots", "Mod+Alt+R", NR, r#"spawn "neri-game" "record" "save";"#, "мгновенный повтор: сохранить последние секунды", "Instant replay: save the last seconds", true),
+    b("replay-toggle", "shots", "Mod+Alt+Shift+R", NR, r#"spawn "neri-game" "record" "toggle";"#, "мгновенный повтор: включить / выключить", "Instant replay: start / stop", true),
+    b("shot-window", "shots", "Alt+Print", NR, r#"spawn "neri-shell" "msg" "screenshot" "window";"#, "скриншот окна", "Screenshot: window", true),
 
     b("vol-up", "media", "XF86AudioRaiseVolume", LK, r#"spawn-sh "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+";"#, "громче", "Volume up", false),
     b("vol-down", "media", "XF86AudioLowerVolume", LK, r#"spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-";"#, "тише", "Volume down", false),
     b("mute", "media", "XF86AudioMute", LK, r#"spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";"#, "без звука", "Mute", false),
     b("mic-mute", "media", "XF86AudioMicMute", LK, r#"spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle";"#, "микрофон выкл / вкл", "Mute microphone", false),
-    b("play", "media", "XF86AudioPlay", LK, r#"spawn-sh "nemo-shell msg media play-pause || playerctl play-pause";"#, "пауза / играть", "Play / pause", false),
-    b("next", "media", "XF86AudioNext", LK, r#"spawn-sh "nemo-shell msg media next || playerctl next";"#, "следующий трек", "Next track", false),
-    b("prev", "media", "XF86AudioPrev", LK, r#"spawn-sh "nemo-shell msg media previous || playerctl previous";"#, "предыдущий трек", "Previous track", false),
+    b("play", "media", "XF86AudioPlay", LK, r#"spawn-sh "neri-shell msg media play-pause || playerctl play-pause";"#, "пауза / играть", "Play / pause", false),
+    b("next", "media", "XF86AudioNext", LK, r#"spawn-sh "neri-shell msg media next || playerctl next";"#, "следующий трек", "Next track", false),
+    b("prev", "media", "XF86AudioPrev", LK, r#"spawn-sh "neri-shell msg media previous || playerctl previous";"#, "предыдущий трек", "Previous track", false),
     b("bright-up", "media", "XF86MonBrightnessUp", LK, r#"spawn "brightnessctl" "set" "5%+";"#, "ярче", "Brightness up", false),
     b("bright-down", "media", "XF86MonBrightnessDown", LK, r#"spawn "brightnessctl" "set" "5%-";"#, "темнее", "Brightness down", false),
     b("monitors-off", "media", "Mod+Shift+P", "", "power-off-monitors;", "погасить мониторы", "Power off monitors", false),
@@ -367,8 +367,8 @@ pub fn kdl_str(s: &str) -> String {
 /// binds.kdl целиком
 pub fn kdl(set: &crate::config::Settings) -> String {
     let mut l = vec![
-        "// nemo: keybindings and keyboard layouts, written by the shell (settings → keys). Rewritten on every change:".to_string(),
-        "// add your own in your niri config.kdl, after nemo's include line: its keys win.".to_string(),
+        "// neri: keybindings and keyboard layouts, written by the shell (settings → keys). Rewritten on every change:".to_string(),
+        "// add your own in your niri config.kdl, after neri's include line: its keys win.".to_string(),
         "binds {".to_string(),
     ];
     let mut used: Vec<String> = vec![];
@@ -383,16 +383,16 @@ pub fn kdl(set: &crate::config::Settings) -> String {
             line += &format!(" {}", b.opts);
         }
         // на «столе» все окна плавают, а maximize-column их не трогает: там Mod+F разворачивает
-        // само окно до краёв (niri ≥ 25.11; ниже 26.04 nemo не ставится)
+        // само окно до краёв (niri ≥ 25.11; ниже 26.04 neri не ставится)
         let desk_max = set.stacking && b.id == "maximize";
         if b.overlay {
             let title = if desk_max { crate::tf!("развернуть окно", "Maximize window", "Maximizar janela") } else { title_of(b).to_string() };
             line += &format!(" hotkey-overlay-title={}", kdl_str(&title));
         }
-        // nemo-files не выбран при установке: домашняя папка в файловом менеджере по умолчанию
+        // neri-files не выбран при установке: домашняя папка в файловом менеджере по умолчанию
         let act = match b.id {
             _ if desk_max => "maximize-window-to-edges;",
-            "files" if !crate::proc::have("nemo-files") => r#"spawn-sh "xdg-open ~";"#,
+            "files" if !crate::proc::have("neri-files") => r#"spawn-sh "xdg-open ~";"#,
             _ => b.act,
         };
         line += &format!(" {{ {act} }}");

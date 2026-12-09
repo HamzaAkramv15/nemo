@@ -161,7 +161,7 @@ pub(crate) fn ws_query(q: &str) -> Option<u32> {
 }
 
 fn clip_dir() -> std::path::PathBuf {
-    config::data_dir().join("nemo-clip")
+    config::data_dir().join("neri-clip")
 }
 
 /// папка закреплённого: только своя (0700) — там бывают пароли и ключи; старая папка с правами
@@ -280,7 +280,7 @@ impl LState {
                 }
                 let data = match &src {
                     Src::Line(l) => cliphist(&["decode"], l),
-                    Src::File(p) => nemo_px::paths::read_capped(p, crate::icons::MAX_FILE).unwrap_or_default(),
+                    Src::File(p) => neri_px::paths::read_capped(p, crate::icons::MAX_FILE).unwrap_or_default(),
                 };
                 let img = mime_of(&data).0.starts_with("image/").then(|| crate::icons::decode(&data, crate::icons::MAX_DECODE)).flatten().map(|d| {
                     // «как обложка»: середина картинки в пропорциях клетки
@@ -292,7 +292,7 @@ impl LState {
                     break;
                 }
             }
-            nemo_px::trim_heap();
+            neri_px::trim_heap();
         });
     }
     /// лаунчер закрыт: миниатюры — из памяти, нить — бросить
@@ -445,7 +445,7 @@ impl LState {
                 if q.chars().count() >= 2 && self.files.0 == q {
                     for f in self.files.1.iter().take(8) {
                         let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                        out.push(Item { kind: Kind::File(f.clone()), name, sub: crate::tf!("файл · {}", "file · {}", "arquivo · {}", nemo_px::paths::pretty(f.parent().unwrap_or(f))), icon: file_icon(f).into() });
+                        out.push(Item { kind: Kind::File(f.clone()), name, sub: crate::tf!("файл · {}", "file · {}", "arquivo · {}", neri_px::paths::pretty(f.parent().unwrap_or(f))), icon: file_icon(f).into() });
                     }
                 }
             }
@@ -476,7 +476,7 @@ impl LState {
                     return Some(vec![]);
                 }
                 self.files.1.iter().map(|f| {
-                    let shown = nemo_px::paths::pretty(f);
+                    let shown = neri_px::paths::pretty(f);
                     let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                     Item { kind: Kind::File(f.clone()), name, sub: shown, icon: file_icon(f).into() }
                 }).collect()
@@ -853,7 +853,7 @@ impl App {
                 if data.is_empty() {
                     return;
                 }
-                let id = format!("{:016x}", nemo_px::fnv(nemo_px::FNV0, &data));
+                let id = format!("{:016x}", neri_px::fnv(neri_px::FNV0, &data));
                 let mut pins = self.st.launcher.pins.clone();
                 if pins.iter().any(|p| p.id == id) {
                     return;
@@ -1100,7 +1100,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let nc = if cur { t.text_hi } else { t.text };
         // the letters of the query are marked in the name (not for calculator and command lines)
         let shown: String = if raw { name.to_string() } else { crate::i18n::tr(name).to_string() };
-        for (a, z) in nemo_px::matchx::spans(&shown, &mark_q) {
+        for (a, z) in neri_px::matchx::spans(&shown, &mark_q) {
             let x0 = x + if raw { ui.f.width(PX, &shown[..a]) } else { ui.w(PX, &shown[..a]) };
             let wd = if raw { ui.f.width(PX, &shown[a..z]) } else { ui.w(PX, &shown[a..z]) };
             if x0 + wd <= x + nw {
@@ -1149,7 +1149,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         };
         // the shared empty state: one line, and one more that says what to do
         let help = if l.clip && q.is_empty() { Some("скопируй что-нибудь — оно появится здесь; Ctrl+P закрепляет") } else if l.clip { Some("попробуй другое слово или Esc, чтобы стереть запрос") } else { None };
-        nemo_px::states::empty_lines(ui, list, msg, help);
+        neri_px::states::empty_lines(ui, list, msg, help);
     }
 
     // строка подсказок внизу
@@ -1350,7 +1350,7 @@ mod file_search_tests {
 
     #[test]
     fn the_walk_finds_a_fresh_file_the_index_does_not_know_yet() {
-        let d = nemo_px::paths::private_tmp("filesearch").unwrap();
+        let d = neri_px::paths::private_tmp("filesearch").unwrap();
         std::fs::create_dir_all(d.join("sub/deeper")).unwrap();
         std::fs::write(d.join("sub/deeper/Quarterly Report.txt"), "x").unwrap();
         std::fs::write(d.join("sub/other.txt"), "x").unwrap();

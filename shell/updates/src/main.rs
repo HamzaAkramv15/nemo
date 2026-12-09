@@ -1,20 +1,20 @@
-//! nemo-updates: what is waiting, for the page, the bar and the terminal (plan UPD, step 1: read only).
-//!   nemo-updates check [--no-refresh]   ask PackageKit (refreshing its lists first), write the state file, print the sentence
-//!   nemo-updates check --json           the same, the state as JSON
-//!   nemo-updates status [--json]        the last state, without asking anyone
-//!   nemo-updates apply-apps             update the Flatpak apps (system and user), no restart needed
-//!   nemo-updates prepare                download the system updates (nothing is installed)
-//!   nemo-updates schedule --yes         install them at the next restart (the restart is yours)
-//!   nemo-updates unschedule             the next restart installs nothing
-//!   nemo-updates last                   what the last restart-time update did
-use nemo_updates::model::{action, sentence, summarize};
+//! neri-updates: what is waiting, for the page, the bar and the terminal (plan UPD, step 1: read only).
+//!   neri-updates check [--no-refresh]   ask PackageKit (refreshing its lists first), write the state file, print the sentence
+//!   neri-updates check --json           the same, the state as JSON
+//!   neri-updates status [--json]        the last state, without asking anyone
+//!   neri-updates apply-apps             update the Flatpak apps (system and user), no restart needed
+//!   neri-updates prepare                download the system updates (nothing is installed)
+//!   neri-updates schedule --yes         install them at the next restart (the restart is yours)
+//!   neri-updates unschedule             the next restart installs nothing
+//!   neri-updates last                   what the last restart-time update did
+use neri_updates::model::{action, sentence, summarize};
 use std::path::PathBuf;
 
-use nemo_updates::model::UpdState as State;
+use neri_updates::model::UpdState as State;
 
 fn state_path() -> PathBuf {
     let base = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/state"));
-    base.join("nemo/updates.json")
+    base.join("neri/updates.json")
 }
 
 fn now() -> u64 {
@@ -64,15 +64,15 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("check") => {
             let mut st: State = std::fs::read_to_string(state_path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-            let refreshed = if args.iter().any(|a| a == "--no-refresh") { Ok(()) } else { nemo_updates::pk::refresh() };
-            match refreshed.and_then(|_| nemo_updates::pk::updates()) {
+            let refreshed = if args.iter().any(|a| a == "--no-refresh") { Ok(()) } else { neri_updates::pk::refresh() };
+            match refreshed.and_then(|_| neri_updates::pk::updates()) {
                 Ok(mut items) => {
                     // apps and firmware: their own tools; a missing tool simply adds nothing
-                    items.extend(nemo_updates::local::flatpak());
-                    items.extend(nemo_updates::local::firmware());
+                    items.extend(neri_updates::local::flatpak());
+                    items.extend(neri_updates::local::firmware());
                     let summary = summarize(&items);
-                    let (prepared, scheduled) = nemo_updates::pk::offline_state();
-                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled, snapshot: st.snapshot, last: nemo_updates::pk::last_result().map(|(ok, p, t)| (ok, p.len(), t)) };
+                    let (prepared, scheduled) = neri_updates::pk::offline_state();
+                    st = State { checked: now(), sentence: sentence(&summary), action: Some(action(&summary)), items, summary, error: None, prepared, scheduled, snapshot: st.snapshot, last: neri_updates::pk::last_result().map(|(ok, p, t)| (ok, p.len(), t)) };
                 }
                 // the last good list stays; the page says the check failed and why
                 Err(e) => st.error = Some(e.to_string()),
@@ -86,7 +86,7 @@ fn main() {
             // missing or older than six hours (found in the VM: after a restore there was no list, and «0 downloaded» looked like success)
             let mut st: State = load();
             if st.items.is_empty() || now().saturating_sub(st.checked) > 6 * 3600 {
-                match nemo_updates::pk::refresh().and_then(|_| nemo_updates::pk::updates()) {
+                match neri_updates::pk::refresh().and_then(|_| neri_updates::pk::updates()) {
                     Ok(items) => {
                         let summary = summarize(&items);
                         st.sentence = sentence(&summary);
@@ -109,11 +109,11 @@ fn main() {
                 save(&st);
                 std::process::exit(0);
             }
-            match nemo_updates::pk::prepare(&ids) {
+            match neri_updates::pk::prepare(&ids) {
                 Ok(()) => {
-                    (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+                    (st.prepared, st.scheduled) = neri_updates::pk::offline_state();
                     st.error = None;
-                    println!("downloaded {} system updates; they install at a restart you choose (nemo-updates schedule --yes)", ids.len());
+                    println!("downloaded {} system updates; they install at a restart you choose (neri-updates schedule --yes)", ids.len());
                 }
                 Err(e) => {
                     st.error = Some(e.to_string());
@@ -130,18 +130,18 @@ fn main() {
                 std::process::exit(2);
             }
             // nothing downloaded: nothing to schedule, and no snapshot is taken for it (found in the VM: an orphan snapshot was left)
-            if !nemo_updates::pk::offline_state().0 {
-                eprintln!("nothing is downloaded yet: run nemo-updates prepare first");
+            if !neri_updates::pk::offline_state().0 {
+                eprintln!("nothing is downloaded yet: run neri-updates prepare first");
                 std::process::exit(1);
             }
             // the way back first: a snapshot of the system as it is now (snapper; home is not touched)
-            let snap = nemo_updates::local::snapshot("nemo: before the system update");
-            let r = nemo_updates::pk::schedule();
+            let snap = neri_updates::local::snapshot("neri: before the system update");
+            let r = neri_updates::pk::schedule();
             let mut st: State = load();
             if snap.is_some() {
                 st.snapshot = snap;
             }
-            (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+            (st.prepared, st.scheduled) = neri_updates::pk::offline_state();
             save(&st);
             match r {
                 Ok(()) => println!("the next restart installs the updates{}", snap.map(|n| format!(" (snapshot {n} taken first)")).unwrap_or_else(|| " (no snapshot: snapper is not set up)".into())),
@@ -152,9 +152,9 @@ fn main() {
             }
         }
         Some("unschedule") => {
-            let r = nemo_updates::pk::unschedule();
+            let r = neri_updates::pk::unschedule();
             let mut st: State = load();
-            (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
+            (st.prepared, st.scheduled) = neri_updates::pk::offline_state();
             save(&st);
             if let Err(e) = r {
                 eprintln!("could not cancel: {e}");
@@ -162,12 +162,12 @@ fn main() {
             }
             println!("the next restart installs nothing");
         }
-        Some("last") => match nemo_updates::pk::last_result() {
+        Some("last") => match neri_updates::pk::last_result() {
             Some((ok, pkgs, text)) => println!("{} · {} packages{}", if ok { "the last restart-time update worked" } else { "the last restart-time update failed" }, pkgs.len(), if text.is_empty() { String::new() } else { format!(" · {text}") }),
             None => println!("no restart-time update on record"),
         },
         Some("apply-apps") => {
-            let ok = nemo_updates::local::update_flatpaks();
+            let ok = neri_updates::local::update_flatpaks();
             std::process::exit(if ok { 0 } else { 1 });
         }
         Some("status") => {
@@ -175,7 +175,7 @@ fn main() {
             print(&st, json);
         }
         _ => {
-            eprintln!("usage: nemo-updates check [--no-refresh] [--json] | status [--json] | apply-apps | prepare | schedule --yes | unschedule | last");
+            eprintln!("usage: neri-updates check [--no-refresh] [--json] | status [--json] | apply-apps | prepare | schedule --yes | unschedule | last");
             std::process::exit(2);
         }
     }

@@ -1,6 +1,6 @@
-# Contributing to Nemo
+# Contributing to Neri
 
-Thank you. Nemo is a desktop made by a small team, and it stays small by being careful: read [docs/handbook.md](docs/handbook.md) first
+Thank you. Neri is a desktop made by a small team, and it stays small by being careful: read [docs/handbook.md](docs/handbook.md) first
 (where things go and why), then [docs/adr/](docs/adr/README.md) (decisions that are already made).
 
 ## The short version
@@ -26,4 +26,4 @@ Please do not report vulnerabilities in public issues: use the private report de
 
 ## Licence
 
-By contributing you agree that your work is under the project's licence (see `LICENSE`). Nemo is a fork of Yami (MIT); the fork notice stays.
+By contributing you agree that your work is under the project's licence (see `LICENSE`). Neri is a fork of Yami (MIT); the fork notice stays.

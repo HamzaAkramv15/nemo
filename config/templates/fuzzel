@@ -1,5 +1,5 @@
-# nemo-output: ~/.config/fuzzel/nemo.ini
-# nemo: the palette for fuzzel; in fuzzel.ini under [main]: include=~/.config/fuzzel/nemo.ini
+# neri-output: ~/.config/fuzzel/neri.ini
+# neri: the palette for fuzzel; in fuzzel.ini under [main]: include=~/.config/fuzzel/neri.ini
 [colors]
 background={{bg.strip}}ff
 text={{text.strip}}ff

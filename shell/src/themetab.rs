@@ -1,11 +1,11 @@
-// Вкладка «цвет» → «темы» (#8): свои темы из ~/.config/nemo/themes (bundle.rs) карточками,
+// Вкладка «цвет» → «темы» (#8): свои темы из ~/.config/neri/themes (bundle.rs) карточками,
 // щелчок применяет, × удаляет, кнопка сохраняет текущий вид. Файлы тем бывают по десятку МБ
 // (картинка обоев внутри): читаются и пишутся в нити, ответ — Msg::Themes.
 
 use crate::app::{App, Msg, SKind, State};
 use crate::gfx::{BoxStyle, C, R};
 use crate::ui::{Act, Cur, Tone, Ui};
-use nemo_px::font::PX;
+use neri_px::font::PX;
 
 const COLS: i32 = 4;
 const CARD_H: i32 = 58;
@@ -18,7 +18,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R, head_w: i32) {
     let rows = ((b.bottom() - 92 - y) / (CARD_H + 8)).max(1);
     let shown = (rows * COLS) as usize;
     if st.themes.is_empty() {
-        nemo_px::states::empty_state(ui, R::new(b.x, y - 20, b.w, 150), "image", "пока пусто", "сохрани текущий вид кнопкой ниже", None);
+        neri_px::states::empty_state(ui, R::new(b.x, y - 20, b.w, 150), "image", "пока пусто", "сохрани текущий вид кнопкой ниже", None);
     }
     for (i, c) in st.themes.iter().take(shown).enumerate() {
         let r = R::new(b.x + (i as i32 % COLS) * (cw + 8), y + (i as i32 / COLS) * (CARD_H + 8), cw, CARD_H);
@@ -27,7 +27,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R, head_w: i32) {
         ui.zone(r, Act::STheme(i), Cur::Pointer);
         // образец: акцент на фоне своей темы (светлый или тёмный)
         let sw = R::new(r.x + 8, r.y + 8, r.w - 16, 22);
-        let bg = nemo_px::theme::Theme::new(c.accent, 1.0, 1.0, 0.0, 1.0, c.light).panel;
+        let bg = neri_px::theme::Theme::new(c.accent, 1.0, 1.0, 0.0, 1.0, c.light).panel;
         let ac = C(0xff000000 | c.accent);
         ui.cv.pxbox(sw, &BoxStyle::new(bg, t.border).bevel(true));
         ui.cv.fill(R::new(sw.x + 4, sw.y + 4, sw.w / 2 - 4, sw.h - 8), ac);
@@ -42,14 +42,14 @@ pub fn tab(ui: &mut Ui, st: &State, b: R, head_w: i32) {
         ui.zone(x, Act::SThemeDel(i), Cur::Pointer);
     }
     if st.themes.len() > shown {
-        let more = crate::tf!("ещё {} — nemo theme list", "{} more: nemo theme list", "mais {}: nemo theme list", st.themes.len() - shown);
+        let more = crate::tf!("ещё {} — neri theme list", "{} more: neri theme list", "mais {}: neri theme list", st.themes.len() - shown);
         ui.cv.text_in(ui.f, PX, R::new(b.x, y + rows * (CARD_H + 8), b.w, 18), &more, t.text_faint);
     }
     y = b.bottom() - 80;
     ui.button(R::new(b.x, y, 220, 28), "сохранить текущий вид", "save", Tone::Primary, false, true, Act::SCycle("theme_save"));
     ui.cv.text_in(ui.f, PX, R::new(b.x + 232, y, b.w - 232, 28), &st.theme_note, t.text_dim);
-    ui.text_in(PX, R::new(b.x, y + 36, b.w, 20), "поделиться своей: nemo theme export ФАЙЛ", t.text_faint);
-    ui.text_in(PX, R::new(b.x, y + 56, b.w, 20), "поставить чужую: nemo theme import ФАЙЛ или ССЫЛКА", t.text_faint);
+    ui.text_in(PX, R::new(b.x, y + 36, b.w, 20), "поделиться своей: neri theme export ФАЙЛ", t.text_faint);
+    ui.text_in(PX, R::new(b.x, y + 56, b.w, 20), "поставить чужую: neri theme import ФАЙЛ или ССЫЛКА", t.text_faint);
 }
 
 impl App {
@@ -71,7 +71,7 @@ impl App {
             };
             let _ = tx.send(Msg::Themes(crate::bundle::cards(), r.unwrap_or_else(|e| e), op == "apply"));
             // тема с картинкой — мегабайты JSON: куча шелла не должна их держать
-            nemo_px::trim_heap();
+            neri_px::trim_heap();
         });
     }
 

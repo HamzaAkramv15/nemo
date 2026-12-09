@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# What did upstream Yami (the project Nemo forked from) do since the last time somebody looked?
+# What did upstream Yami (the project Neri forked from) do since the last time somebody looked?
 #   tools/upstream-watch.sh            list the new commits (nothing is changed)
 #   tools/upstream-watch.sh --seen     record upstream's current head as reviewed (after you have looked)
 # The last reviewed commit is in tools/upstream-seen.txt. Nothing is merged: ideas are taken by hand, with a record in the plan or an ADR.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-UP="${NEMO_UPSTREAM:-Trendorin/yami}"
+UP="${NERI_UPSTREAM:-Trendorin/yami}"
 SEEN_FILE="tools/upstream-seen.txt"
 api() { curl -fsS --max-time 20 -H "Accept: application/vnd.github+json" ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/$UP/$1"; }
 head_sha="$(api commits/HEAD | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')" || { echo "upstream-watch: GitHub did not answer (rate limit? set GH_TOKEN)" >&2; exit 1; }

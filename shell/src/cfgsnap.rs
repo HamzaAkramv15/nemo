@@ -131,7 +131,7 @@ pub fn restore_in(d: &Path, target: &Path, which: &str) -> Result<String, String
         return Err(crate::tf!("снимок повреждён", "the snapshot is damaged", "o snapshot está danificado"));
     }
     take_in(d, target, "before_restore", now());
-    nemo_px::paths::write_atomic(target, &text).map_err(|e| e.to_string())?;
+    neri_px::paths::write_atomic(target, &text).map_err(|e| e.to_string())?;
     Ok(from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
 }
 
@@ -143,7 +143,7 @@ pub fn cli(args: &[&str]) -> i32 {
                 println!("{}", crate::tf!("Снимков пока нет: они появляются перед изменениями настроек.", "No snapshots yet: they appear before settings change.", "Ainda não há snapshots: eles aparecem antes de mudanças nas configurações."));
             }
             for (i, (t, reason, _)) in all.iter().enumerate() {
-                let tm = nemo_px::time::local_tm(*t as i64);
+                let tm = neri_px::time::local_tm(*t as i64);
                 println!("{:>3}  {:04}-{:02}-{:02} {:02}:{:02}  {reason}", i + 1, tm.year, tm.mon, tm.day, tm.hour, tm.min);
             }
             if last_good_path().exists() {
@@ -173,7 +173,7 @@ pub fn cli(args: &[&str]) -> i32 {
             }
         },
         _ => {
-            eprintln!("nemo config snapshots | snapshot | restore <N|last-good>");
+            eprintln!("neri config snapshots | snapshot | restore <N|last-good>");
             2
         }
     }
@@ -184,7 +184,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("nemo-cfgsnap-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neri-cfgsnap-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

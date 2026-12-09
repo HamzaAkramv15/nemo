@@ -1,7 +1,7 @@
 // Тестовый вход для сквозных проверок (tools/e2e.sh): живой шелл во вложенном niri получает «нажатия» и значения ползунков по IPC и
-// пишет в файл, что видно на экране. Только при NEMO_TEST_IPC=1 (его выставляет вложенная сессия tools/nested-session.sh): на настоящем
+// пишет в файл, что видно на экране. Только при NERI_TEST_IPC=1 (его выставляет вложенная сессия tools/nested-session.sh): на настоящем
 // столе этой лазейки нет. Команды (после `t:`):
-//   zones KIND            — записать зоны поверхности (x y w h Act) в $XDG_RUNTIME_DIR/nemo-test-out.txt
+//   zones KIND            — записать зоны поверхности (x y w h Act) в $XDG_RUNTIME_DIR/neri-test-out.txt
 //   click KIND ТЕКСТ [r]  — нажать (r — правой кнопкой) первую сверху зону, чей Act содержит ТЕКСТ
 //   slider КЛЮЧ ЗНАЧЕНИЕ  — выставить ползунок настроек так, как это делает перетаскивание
 //   clearnotifs           — очистить историю и карточки уведомлений (чистое начало случая)
@@ -33,10 +33,10 @@ fn kind_of(k: &str) -> Option<SKind> {
 
 impl App {
     pub fn test_cmd(&mut self, c: &str) {
-        if std::env::var_os("NEMO_TEST_IPC").is_none() {
+        if std::env::var_os("NERI_TEST_IPC").is_none() {
             return;
         }
-        let out = std::path::PathBuf::from(std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into())).join("nemo-test-out.txt");
+        let out = std::path::PathBuf::from(std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into())).join("neri-test-out.txt");
         let mut it = c.split_whitespace();
         match it.next() {
             Some("zones") => {

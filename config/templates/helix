@@ -1,6 +1,6 @@
-# nemo-output: ~/.config/helix/themes/nemo.toml
-# nemo-reload: USR1 hx
-# nemo: the palette as a helix theme; in config.toml: theme = "nemo"
+# neri-output: ~/.config/helix/themes/neri.toml
+# neri-reload: USR1 hx
+# neri: the palette as a helix theme; in config.toml: theme = "neri"
 
 "ui.background" = { bg = "bg" }
 "ui.text" = "text"

@@ -125,7 +125,7 @@ pub fn action(s: &Summary) -> Action {
     }
 }
 
-/// what `nemo-updates` writes and prints; the shell, the bar and the CLI read the same
+/// what `neri-updates` writes and prints; the shell, the bar and the CLI read the same
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct UpdState {
     /// seconds since 1970 of the last successful check

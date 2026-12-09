@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Smoke test with no screen and no GPU: a headless sway (software renderer) is the compositor, a real nemo-shell runs on it with a throwaway
+# Smoke test with no screen and no GPU: a headless sway (software renderer) is the compositor, a real neri-shell runs on it with a throwaway
 # home and a private bus, and the shell is driven through its own IPC: every window it can open is opened and closed, the pages of settings
 # are walked, and the shell must still answer at the end and never have logged a panic. It does not test niri (the shell works without it,
 # with the niri-dependent parts idle); tools/e2e.sh does that on a desktop. For CI and containers: sway, dbus and the release shell.
 #   tools/smoke.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BIN="${NEMO_SHELL_BIN:-$ROOT/shell/target/release/nemo-shell}"
+BIN="${NERI_SHELL_BIN:-$ROOT/shell/target/release/neri-shell}"
 for c in sway dbus-run-session; do command -v "$c" >/dev/null || { echo "smoke: $c is needed" >&2; exit 2; }; done
-[[ -x $BIN ]] || { echo "smoke: build the release shell first (or set NEMO_SHELL_BIN)" >&2; exit 2; }
+[[ -x $BIN ]] || { echo "smoke: build the release shell first (or set NERI_SHELL_BIN)" >&2; exit 2; }
 T="$(mktemp -d)"; chmod 700 "$T"; mkdir -p "$T/run" "$T/home"; chmod 700 "$T/run"
 export XDG_RUNTIME_DIR="$T/run" WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 XDG_SESSION_TYPE=wayland
 echo 'output HEADLESS-1 resolution 1920x1080' >"$T/sway.conf"
@@ -18,7 +18,7 @@ trap '[[ -n $SHELLPID ]] && kill $SHELLPID 2>/dev/null; kill $SWAY 2>/dev/null; 
 for _ in $(seq 1 50); do s="$(ls "$T/run" 2>/dev/null | grep '^wayland-[0-9]*$' | head -1)"; [[ -n $s ]] && break; sleep 0.2; done
 [[ -n ${s:-} ]] || { echo "smoke: sway did not start"; cat "$T/sway.log"; exit 1; }
 export WAYLAND_DISPLAY="$s" HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_STATE_HOME="$T/home/.local/state" XDG_CACHE_HOME="$T/home/.cache" XDG_DATA_HOME="$T/home/.local/share"
-export NEMO_NO_KBD=1 LANG=C.UTF-8
+export NERI_NO_KBD=1 LANG=C.UTF-8
 fail=0
 ok() { printf '  ok   %s\n' "$*"; }
 bad() { printf '  FAIL %s\n' "$*"; fail=1; }

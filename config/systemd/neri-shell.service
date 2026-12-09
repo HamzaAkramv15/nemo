@@ -1,14 +1,14 @@
-# nemo: the shell as a user service (opt-in: `nemo session enable`). The default start is niri's own loop (config/niri); this one adds what a
-# service manager gives: the reason of every exit in the journal (journalctl --user -u nemo-shell), a restart limit, and a watchdog.
+# neri: the shell as a user service (opt-in: `neri session enable`). The default start is niri's own loop (config/niri); this one adds what a
+# service manager gives: the reason of every exit in the journal (journalctl --user -u neri-shell), a restart limit, and a watchdog.
 [Unit]
-Description=Nemo shell
-PartOf=nemo-session.target
+Description=Neri shell
+PartOf=neri-session.target
 After=graphical-session.target
 
 [Service]
 Type=notify
 NotifyAccess=main
-ExecStart=%h/.local/bin/nemo-shell
+ExecStart=%h/.local/bin/neri-shell
 # a clean exit (the person quit it) stays quit; a crash or a kill comes back in a second
 Restart=on-failure
 RestartSec=1

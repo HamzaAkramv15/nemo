@@ -88,7 +88,7 @@ ui_traps() {
 }
 
 # ── banner: the logo dissolves in on a Bayer grid, then a light sweep ───────
-# NEMO in half blocks (it still spelled YAMI after the rename; becomes NERI with the next one, plan RB)
+# NERI in half blocks (it still spelled YAMI after the rename; becomes NERI with the next one, plan RB)
 LOGO1="█▄ █ █▀▀ █▀▄▀█ █▀█"
 LOGO2="█ ▀█ ██▄ █ ▀ █ █▄█"
 BAYER=(0 8 2 10 12 4 14 6 3 11 1 9 15 7 13 5)
@@ -162,7 +162,7 @@ time_guess() {
 }
 # the network is needed for packages and sources; a local source tree does without
 net_check() {
-  [[ -n ${NEMO_MODULES_DIR:-} || $NEMO_REPO == file:* ]] && return 0
+  [[ -n ${NERI_MODULES_DIR:-} || $NERI_REPO == file:* ]] && return 0
   command -v curl >/dev/null || return 0
   curl -fsS -o /dev/null --connect-timeout 5 --max-time 8 https://github.com 2>/dev/null
 }
@@ -173,7 +173,7 @@ welcome() {
     printf '\e[H\e[J'
     banner 1
     if ((REPAIR)); then
-      printf '  %s%s%s\n' "$T" "$(t "Nemo уже стоит: обновлю и починю, твой выбор и настройки останутся." "Nemo is already here: I will update and repair it, your choices and settings stay." "o Nemo já está instalado: vou atualizar e reparar, suas escolhas e configurações ficam.")" "$R"
+      printf '  %s%s%s\n' "$T" "$(t "Neri уже стоит: обновлю и починю, твой выбор и настройки останутся." "Neri is already here: I will update and repair it, your choices and settings stay." "o Neri já está instalado: vou atualizar e reparar, suas escolhas e configurações ficam.")" "$R"
       printf '  %s%s%s\n\n' "$D" "$(t "Перед изменениями сохраню точку отката." "A rollback point is saved before any change." "Um ponto de restauração é salvo antes de qualquer mudança.")" "$R"
     elif ((FULL)); then
       printf '  %s%s%s\n\n' "$T" "$(t "Поставлю всё сразу: niri, шелл и все модули." "I will install everything at once: niri, the shell and all modules." "Vou instalar tudo de uma vez: niri, o shell e todos os módulos.")" "$R"
@@ -192,7 +192,7 @@ welcome() {
       welcome_rows "$(t "диск" "disk" "disco")" "$(t "нужно около {} ГБ, свободно {} ГБ" "about {} GB needed, {} GB free" "cerca de {} GB necessários, {} GB livres" "$gb" "$have")"
     fi
     ((net)) || welcome_rows "$(t "сеть" "network" "rede")" "$WARN$(t "GitHub не отвечает: проверь интернет и нажми enter" "GitHub does not answer: check the internet and press enter" "o GitHub não responde: verifique a internet e pressione enter")$R"
-    if ((COUNT)) && [[ ! -e $STATE/counted && -z ${DO_NOT_TRACK:-} && -z ${NEMO_NO_COUNT:-} ]]; then
+    if ((COUNT)) && [[ ! -e $STATE/counted && -z ${DO_NOT_TRACK:-} && -z ${NERI_NO_COUNT:-} ]]; then
       welcome_rows "$(t "счётчик" "counter" "contador")" "$(t "один анонимный запрос в конце, без данных (--no-count — без него)" "one anonymous request at the end, no data (--no-count skips it)" "uma requisição anônima no final, sem dados (--no-count desativa)")"
     fi
     ((DRY)) && welcome_rows "--dry-run" "$(t "только покажу план, ничего не изменю" "only showing the plan, nothing changes" "só mostro o plano, nada muda")"
@@ -267,8 +267,8 @@ crates_of() {
   local f
   case $1 in
     do_build_shell) f="$ROOT/shell/Cargo.lock" ;;
-    do_build_module) f="$(m_src "nemo-$2" 2>/dev/null)/Cargo.lock" ;;
-    do_build_greet) f="$(m_src nemo-greet 2>/dev/null)/Cargo.lock" ;;
+    do_build_module) f="$(m_src "neri-$2" 2>/dev/null)/Cargo.lock" ;;
+    do_build_greet) f="$(m_src neri-greet 2>/dev/null)/Cargo.lock" ;;
     *) return 0 ;;
   esac
   grep -c '^name = ' "$f" 2>/dev/null

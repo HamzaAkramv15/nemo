@@ -7,18 +7,18 @@ How the project is laid out and why. The reasons matter more than the rules: whe
 
 | What | Where | Why there |
 |---|---|---|
-| The desktop shell (bar, dock, popups, launcher, settings, lock, notifications) | `shell/src/` (one module per surface or service) | one binary, `nemo-shell`, also the `nemo` command line |
-| The drawing library every program shares | `shell/px/` (`nemo-px`) | one look; released with its own tag `px-vX.Y.Z` |
-| Background services (polkit agent, automount, screencast, notifications bridge) | `shell/agents/` (`nemo-agents`) | they run apart from the shell and must survive its restart |
-| Developer tools (docs checks, i18n checks, snapshots, flake lock) | `shell/dev/` (`nemo-dev`) | not shipped to users |
+| The desktop shell (bar, dock, popups, launcher, settings, lock, notifications) | `shell/src/` (one module per surface or service) | one binary, `neri-shell`, also the `neri` command line |
+| The drawing library every program shares | `shell/px/` (`neri-px`) | one look; released with its own tag `px-vX.Y.Z` |
+| Background services (polkit agent, automount, screencast, notifications bridge) | `shell/agents/` (`neri-agents`) | they run apart from the shell and must survive its restart |
+| Developer tools (docs checks, i18n checks, snapshots, flake lock) | `shell/dev/` (`neri-dev`) | not shipped to users |
 | Apps (files, view, play, shot, greet, minnow) | their own repositories, pinned in `modules.lock` | they release and break independently of the shell |
-| niri configuration Nemo writes | `config/niri/` (templates), the user's `~/.config/nemo/niri/` (output) | written files are generated, never edited by hand |
+| niri configuration Neri writes | `config/niri/` (templates), the user's `~/.config/neri/niri/` (output) | written files are generated, never edited by hand |
 | Install, update, release, packaging | `install.sh`, `installer/`, `tools/release.sh`, `packaging/`, `nix/`, `flake.nix` | the installer stays bash with an install receipt |
 | Checks and measurements | `tools/` (`check.sh`, `golden.sh`, `budget.sh`, `e2e.sh`, `widget-audit.sh`, `lint.sh`) | one command before every commit: `tools/check.sh --fast` |
 | Reference pictures | `tools/golden.txt` (hashes), made by `tools/golden.sh --update` | a visual change must be looked at before it is accepted |
 | Design tokens (colour, type, shape, motion) | `docs/design/README.md` | one place to check before writing a colour or a size |
 | Documents | `docs/` (EN and RU twins), `README.md`, `CHANGELOG.md` and `.ru.md` | the twins are checked to be in step |
-| Plans | outside the repository (`~/nemo/plans/`); decisions that last go to `docs/adr/` | plans change daily, decisions should not |
+| Plans | outside the repository (`~/neri/plans/`); decisions that last go to `docs/adr/` | plans change daily, decisions should not |
 
 A new surface is a module in `shell/src/`, registered in the registry, with a shot target in `shell/src/shot.rs`, a golden picture, a settings
 page and a row in `docs/CONFIG.md` for every key it adds.
@@ -26,8 +26,8 @@ page and a row in `docs/CONFIG.md` for every key it adds.
 ## Naming
 
 - Settings keys are camelCase in `shell.json` (`gameNtsync`), snake_case fields in `config.rs`. Every key has a default and a row in
-  `docs/CONFIG.md` and `docs/CONFIG.ru.md`; a test fails when one is missing (`nemo config example` is generated from the same table).
-- Commands are `nemo <noun> <verb>` and read like the thing they do (`nemo update check`, `nemo doctor games`). Every command has help text.
+  `docs/CONFIG.md` and `docs/CONFIG.ru.md`; a test fails when one is missing (`neri config example` is generated from the same table).
+- Commands are `neri <noun> <verb>` and read like the thing they do (`neri update check`, `neri doctor games`). Every command has help text.
 - Shot targets are `surface:state` (`settings:games-eco`), pictures are named by them.
 - Files are lower-case with underscores, one module per file; a module that grows past what one person can hold is split by responsibility.
 
@@ -43,7 +43,7 @@ Exit codes of the command line: `0` done or nothing to do, `1` the work failed o
 ## Text and languages
 
 - Strings in the source are Russian (the source language) with English in `PAIRS`; Brazilian Portuguese is required for every string
-  (`i18n_pt_br.rs`); the other languages fall back to English and are listed in `nemo-dev check-i18n`.
+  (`i18n_pt_br.rs`); the other languages fall back to English and are listed in `neri-dev check-i18n`.
 - Texts with values use `tf!(ru, en, pt, args…)` so the order of words can differ per language.
 - A string that is intentionally Russian in a test or a data table carries `// i18n-ok`.
 - Every picture is also rendered in English and in every language to check that text fits (`shot --fit`).
@@ -55,7 +55,7 @@ the golden pictures, clippy (a ratchet: warnings may only go down), `cargo deny`
 configuration, and the installer dry run. `tools/e2e.sh` clicks the real shell in a nested niri. Both must be green before a commit; CI runs the
 first one on every push.
 
-**Pictures must not depend on the machine.** The golden run fixes the clock (`NEMO_FROZEN_NOW`), the time zone (UTC), the fonts (only the ones
+**Pictures must not depend on the machine.** The golden run fixes the clock (`NERI_FROZEN_NOW`), the time zone (UTC), the fonts (only the ones
 in the repository), the icons (none), the programs found (none) and the system state (the mock in `shot.rs`: Wi-Fi, battery, graphs). Anything
 that reads the real machine inside a picture shows up as a difference on CI; fix it at the source, never by loosening the check.
 
@@ -65,7 +65,7 @@ A yes/no or a whole number is one row of the schema (`shell/src/schema.rs`): the
 search words, page, level, kind), and the rows in `docs/CONFIG.md` and `.ru.md`. The page shows it with `schema::toggle` or `schema::slider`,
 the click needs no handler, settings search finds it, and the tests check that the row names a real setting with a default on its grid, that
 the document rows exist, and that the default matches the record (`shell/data/defaults.json`: a default changes on purpose or not at all;
-regenerate with `nemo-shell config example | grep -v '^\s*//' > shell/data/defaults.json`). The games page and the dock size are on the schema;
+regenerate with `neri-shell config example | grep -v '^\s*//' > shell/data/defaults.json`). The games page and the dock size are on the schema;
 other pages move over one at a time with identical pictures.
 
 ## Changing things

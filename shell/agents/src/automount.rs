@@ -6,7 +6,7 @@
 // у gio, какие тома есть, и подключаем новые — те, что сам том велит подключать
 // (should_automount: съёмные диски, образы, телефоны — да; разделы внутренних дисков — нет).
 // Каждый том — один раз за появление: отключённое руками само обратно не подключается.
-// Зашифрованные (LUKS, BitLocker) не трогаем: пароль спросит nemo-files (--unlock).
+// Зашифрованные (LUKS, BitLocker) не трогаем: пароль спросит neri-files (--unlock).
 
 use crate::app::{App, Msg};
 use crate::notify;
@@ -199,7 +199,7 @@ fn parse(text: &str) -> Vec<Vol> {
 /// локальная папка подключения: file:// — сам путь, gvfs — его FUSE-точка
 fn local(uri: &str) -> Option<String> {
     if uri.starts_with("file://") {
-        return Some(nemo_px::icons::uri_path(uri)?.to_string_lossy().into_owned());
+        return Some(neri_px::icons::uri_path(uri)?.to_string_lossy().into_owned());
     }
     let o = gio().args(["info", "-a", "standard::type", "--", uri]).output().ok()?;
     String::from_utf8_lossy(&o.stdout).lines().find_map(|l| l.strip_prefix("local path: ").map(|p| p.trim().to_string()))
@@ -256,11 +256,11 @@ fn owned(c: &mut Command) -> &mut Command {
     }
 }
 
-/// заперт ли экран: шелл nemo ставит метку; у остальных спрашиваем logind
+/// заперт ли экран: шелл neri ставит метку; у остальных спрашиваем logind
 fn session_locked() -> bool {
     if let Some(d) = std::env::var_os("XDG_RUNTIME_DIR") {
         // в метке — сокет niri, под которым заперли: метка другого (прошлого) niri не в счёт
-        if let Ok(s) = std::fs::read_to_string(std::path::PathBuf::from(d).join("nemo-locked")) {
+        if let Ok(s) = std::fs::read_to_string(std::path::PathBuf::from(d).join("neri-locked")) {
             if s.is_empty() || std::env::var("NIRI_SOCKET").map_or(true, |n| n == s) {
                 return true;
             }
@@ -419,7 +419,7 @@ impl App {
                     open_path(&path);
                     return;
                 }
-                let body = if path.is_empty() { String::new() } else { nemo_px::paths::pretty(std::path::Path::new(&path)) };
+                let body = if path.is_empty() { String::new() } else { neri_px::paths::pretty(std::path::Path::new(&path)) };
                 let summary = match v.kind() {
                     Kind::Phone => crate::tf!("телефон подключён: {}", "phone connected: {}", "telefone conectado: {}", v.name),
                     Kind::Camera => crate::tf!("камера подключена: {}", "camera connected: {}", "câmera conectada: {}", v.name),
@@ -483,7 +483,7 @@ impl App {
                 if self.cfg.automount_open && !path.is_empty() && !fullscreen_in_front() {
                     open_path(&path);
                 } else {
-                    let body = nemo_px::paths::pretty(std::path::Path::new(&path));
+                    let body = neri_px::paths::pretty(std::path::Path::new(&path));
                     self.note(crate::tf!("подключено: {}", "mounted: {}", "montado: {}", message), body, "drive-removable-media", path);
                 }
             }

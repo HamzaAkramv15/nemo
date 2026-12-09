@@ -5,9 +5,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// the variables a game is started with, later ones winning: the card it was told to run on, what worked for it before, then the person's own
-pub fn env_for(g: &Game, report: &nemo_gpu::Report, sw: Option<&[nemo_gpu::SwGpu]>) -> Vec<(String, String)> {
-    let verdict = nemo_gpu::verdict(report, None);
-    let mut v: Vec<(String, String)> = nemo_gpu::launch_env(report, &verdict, nemo_gpu::Choice::parse(&g.gpu), sw).vars;
+pub fn env_for(g: &Game, report: &neri_gpu::Report, sw: Option<&[neri_gpu::SwGpu]>) -> Vec<(String, String)> {
+    let verdict = neri_gpu::verdict(report, None);
+    let mut v: Vec<(String, String)> = neri_gpu::launch_env(report, &verdict, neri_gpu::Choice::parse(&g.gpu), sw).vars;
     for (k, val) in g.fixes.iter().chain(g.env.iter()) {
         v.retain(|(x, _)| x != k);
         v.push((k.clone(), val.clone()));
@@ -15,10 +15,10 @@ pub fn env_for(g: &Game, report: &nemo_gpu::Report, sw: Option<&[nemo_gpu::SwGpu
     v
 }
 
-/// the newest runner folder (one with a `proton` file) in Steam's and Nemo's runner folders; None when there is none
+/// the newest runner folder (one with a `proton` file) in Steam's and Neri's runner folders; None when there is none
 pub fn find_runner(home: &Path, wanted: &str) -> Option<PathBuf> {
     let mut found: Vec<(Vec<u32>, PathBuf)> = vec![];
-    for d in [".local/share/nemo/runners", ".local/share/Steam/compatibilitytools.d", ".steam/root/compatibilitytools.d"] {
+    for d in [".local/share/neri/runners", ".local/share/Steam/compatibilitytools.d", ".steam/root/compatibilitytools.d"] {
         let Ok(rd) = std::fs::read_dir(home.join(d)) else { continue };
         for e in rd.flatten() {
             if !e.path().join("proton").exists() {
@@ -39,7 +39,7 @@ pub fn find_runner(home: &Path, wanted: &str) -> Option<PathBuf> {
 }
 
 /// the program and arguments that start a game, and the variables only this kind needs. Err: why it cannot be started (a sentence for a person).
-/// A Steam game is started by Steam itself: its own variables come from the launch option `nemo-game wrap %command%`, not from here.
+/// A Steam game is started by Steam itself: its own variables come from the launch option `neri-game wrap %command%`, not from here.
 /// the program with its arguments, and the variables only this kind needs
 pub type Command2 = (Vec<String>, Vec<(String, String)>);
 
@@ -59,11 +59,11 @@ pub fn command_for(g: &Game, home: &Path, on_path: &dyn Fn(&str) -> bool) -> Res
         Kind::Windows => {
             let exe = g.exe.clone().ok_or("no program set for this game")?;
             if !on_path("umu-run") {
-                return Err("umu-launcher is not installed (nemo-game prepare)".into());
+                return Err("umu-launcher is not installed (neri-game prepare)".into());
             }
             // umu would download a runner on its own when none is named: that is the person's call, so it is never left to umu
-            let runner = find_runner(home, &g.runner).ok_or("no Proton runner found (nemo-game prepare)")?;
-            let prefix = g.prefix.clone().unwrap_or_else(|| home.join(".local/share/nemo/prefixes").join(&g.id));
+            let runner = find_runner(home, &g.runner).ok_or("no Proton runner found (neri-game prepare)")?;
+            let prefix = g.prefix.clone().unwrap_or_else(|| home.join(".local/share/neri/prefixes").join(&g.id));
             Ok((
                 vec!["umu-run".into(), exe.to_string_lossy().to_string()],
                 vec![
@@ -76,7 +76,7 @@ pub fn command_for(g: &Game, home: &Path, on_path: &dyn Fn(&str) -> bool) -> Res
     }
 }
 
-/// the file types a Windows program has; a desktop file makes the file manager and the browser open them with `nemo-game open`
+/// the file types a Windows program has; a desktop file makes the file manager and the browser open them with `neri-game open`
 /// (.msi is not here: `umu-run` has never been seen to run one on this system, so it is not claimed)
 pub const EXE_TYPES: &[&str] = &["application/x-ms-dos-executable", "application/x-msdownload", "application/vnd.microsoft.portable-executable", "application/x-dosexec"];
 
@@ -89,7 +89,7 @@ pub fn looks_like_installer(file: &Path, home: &Path) -> bool {
 
 pub fn desktop_file() -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Windows program (Proton)\nComment=Run a Windows program through Proton\nExec=nemo-game open %f\nIcon=applications-games\nTerminal=false\nCategories=Utility;\nMimeType={};\n",
+        "[Desktop Entry]\nType=Application\nName=Windows program (Proton)\nComment=Run a Windows program through Proton\nExec=neri-game open %f\nIcon=applications-games\nTerminal=false\nCategories=Utility;\nMimeType={};\n",
         EXE_TYPES.iter().map(|t| format!("{t};")).collect::<String>()
     )
 }
@@ -99,12 +99,12 @@ pub fn desktop_file() -> String {
 pub fn register(home: &Path) -> Result<usize, String> {
     let apps = home.join(".local/share/applications");
     std::fs::create_dir_all(&apps).map_err(|e| e.to_string())?;
-    std::fs::write(apps.join("nemo-game-exe.desktop"), desktop_file()).map_err(|e| e.to_string())?;
+    std::fs::write(apps.join("neri-game-exe.desktop"), desktop_file()).map_err(|e| e.to_string())?;
     let mut n = 0;
     for t in EXE_TYPES {
         let cur = Command::new("xdg-mime").args(["query", "default", t]).stdin(Stdio::null()).stderr(Stdio::null()).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
-        if cur.is_empty() || cur == "nemo-game-exe.desktop" {
-            let st = Command::new("xdg-mime").args(["default", "nemo-game-exe.desktop", t]).stdin(Stdio::null()).status().map_err(|e| format!("xdg-mime: {e}"))?;
+        if cur.is_empty() || cur == "neri-game-exe.desktop" {
+            let st = Command::new("xdg-mime").args(["default", "neri-game-exe.desktop", t]).stdin(Stdio::null()).status().map_err(|e| format!("xdg-mime: {e}"))?;
             if st.success() {
                 n += 1;
             }
@@ -225,7 +225,7 @@ mod tests {
         vec!["sh".into(), "-c".into(), script.into()]
     }
     fn tmp(tag: &str) -> PathBuf {
-        nemo_px::paths::private_tmp(tag).unwrap()
+        neri_px::paths::private_tmp(tag).unwrap()
     }
 
     #[test]
@@ -234,7 +234,7 @@ mod tests {
         g.fixes.insert("PROTON_USE_WINED3D".into(), "1".into());
         g.env.insert("PROTON_USE_WINED3D".into(), "0".into());
         g.env.insert("MANGOHUD".into(), "1".into());
-        let r = nemo_gpu::Report::default();
+        let r = neri_gpu::Report::default();
         let mut e = env_for(&g, &r, None);
         e.sort();
         assert_eq!(e, vec![("MANGOHUD".to_string(), "1".to_string()), ("PROTON_USE_WINED3D".to_string(), "0".to_string())], "the person's setting beats a remembered fix");
@@ -245,7 +245,7 @@ mod tests {
 
     #[test]
     fn a_game_that_dies_with_a_known_cause_is_started_again_with_the_fix() {
-        let d = tmp("nemo-game-retry");
+        let d = tmp("neri-game-retry");
         let log = d.join("g.log");
         // fails unless the OpenGL backend is asked for, and says why the way DXVK does
         let script = r#"if [ "$PROTON_USE_WINED3D" = 1 ]; then echo started; exit 0; fi; echo "DXVK: Failed to create D3D11 device" >&2; exit 1"#;
@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn each_start_has_its_own_log_and_the_last_outcome_is_kept_apart() {
-        let d = tmp("nemo-game-last");
+        let d = tmp("neri-game-last");
         let log = d.join("g.log");
         let bad = r#"echo "DXVK: Failed to create D3D11 device" >&2; exit 1"#;
         let o = run_with_retry(&sh(bad), &[], None, &log, Duration::from_secs(30), 0).unwrap();
@@ -283,7 +283,7 @@ mod tests {
 
     #[test]
     fn a_failure_with_no_fix_or_a_fix_already_tried_is_not_retried_forever() {
-        let d = tmp("nemo-game-noretry");
+        let d = tmp("neri-game-noretry");
         // advice only: one attempt
         let o = run_with_retry(&sh(r#"echo "err:module:import_dll Library X.dll (which is needed by y) not found" >&2; exit 1"#), &[], None, &d.join("a.log"), Duration::from_secs(30), 2).unwrap();
         assert_eq!((o.attempts, o.code), (1, Some(1)));
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn the_command_of_each_kind_and_why_one_cannot_start() {
-        let h = tmp("nemo-game-cmd");
+        let h = tmp("neri-game-cmd");
         let have = |_: &str| true;
         let none = |_: &str| false;
         let mut steam = Game::new("Portal 2", Kind::Steam);
@@ -318,7 +318,7 @@ mod tests {
         assert!(command_for(&win, &h, &none).unwrap_err().contains("umu"));
         assert!(command_for(&win, &h, &have).unwrap_err().contains("runner"), "umu is never left to download a runner on its own");
         // with a runner on disk it works, in a prefix of the game's own
-        let rd = h.join(".local/share/nemo/runners/GE-Proton10-4");
+        let rd = h.join(".local/share/neri/runners/GE-Proton10-4");
         std::fs::create_dir_all(&rd).unwrap();
         std::fs::write(rd.join("proton"), "").unwrap();
         let (argv, env) = command_for(&win, &h, &have).unwrap();
@@ -344,9 +344,9 @@ mod tests {
     }
 
     #[test]
-    fn the_desktop_file_opens_windows_programs_with_nemo_game() {
+    fn the_desktop_file_opens_windows_programs_with_neri_game() {
         let d = desktop_file();
-        assert!(d.contains("Exec=nemo-game open %f"));
+        assert!(d.contains("Exec=neri-game open %f"));
         assert!(!d.contains("NoDisplay"), "the file manager looks for the default among the programs it lists: a hidden one is never found and it asks «open with»");
         assert!(d.contains("application/x-ms-dos-executable;") && d.contains("application/vnd.microsoft.portable-executable;"));
         assert!(d.lines().all(|l| l.is_empty() || l.starts_with('[') || l.contains('=')), "a well-formed file");
@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn the_newest_runner_wins_by_number() {
-        let h = tmp("nemo-game-runner");
+        let h = tmp("neri-game-runner");
         for n in ["GE-Proton9-27", "GE-Proton10-4", "GE-Proton10-10"] {
             let d = h.join(".local/share/Steam/compatibilitytools.d").join(n);
             std::fs::create_dir_all(&d).unwrap();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Resilience tests in a nested niri (never the live session): the shell is started by the real restart loop of the live session
-# (`nemo-shell niri start-line`), then
+# (`neri-shell niri start-line`), then
 #   1. kill -9: the desktop is back in seconds, the settings are the same bytes, the exit status (137) is on record;
 #   2. a crash loop: three kills in a row and the next start announces safe mode.
 # Not part of the gate (it needs a Wayland session and about a minute); run it before a release: tools/resilience.sh
@@ -12,13 +12,13 @@ ok() { printf '\e[32m✓ %s\e[0m\n' "$1"; }
 bad() { printf '\e[31m✗ %s\e[0m\n' "$1"; fail=1; }
 fail=0
 nested_available || { echo "resilience: no Wayland session or no niri: skipped"; exit 0; }
-BIN="$ROOT/shell/target/release/nemo-shell"
+BIN="$ROOT/shell/target/release/neri-shell"
 [[ -x $BIN ]] || { echo "resilience: build the release shell first"; exit 2; }
 NESTED_SPAWN="$("$BIN" niri start-line)"; export NESTED_SPAWN
 NESTED_SETTLE=6 nested_start minimal || { echo "resilience: the nested session did not start"; exit 1; }
 trap nested_stop EXIT
 home="$NESTED_DIR/home"
-cfg="$home/.config/nemo/shell.json"
+cfg="$home/.config/neri/shell.json"
 before="$(sha256sum "$cfg" | cut -d' ' -f1)"
 
 wait_shell() { # echoes the pid of a shell newer than $1, within 6 s
@@ -44,7 +44,7 @@ else
 fi
 after="$(sha256sum "$cfg" | cut -d' ' -f1)"
 [[ $before == "$after" ]] && ok "the settings file is the same bytes" || bad "the settings file changed"
-grep -q " 137$" "$home/.local/state/nemo/shell-exits.log" 2>/dev/null && ok "the exit status (137) is on record" || bad "no exit status recorded"
+grep -q " 137$" "$home/.local/state/neri/shell-exits.log" 2>/dev/null && ok "the exit status (137) is on record" || bad "no exit status recorded"
 
 # 2. a crash loop: two more kills, then the next start must say safe mode
 for n in 1 2; do
@@ -53,7 +53,7 @@ for n in 1 2; do
   kill -9 "$cur"; wait_shell "$cur" >/dev/null || { bad "the shell did not come back after kill $((n + 1))"; break; }
 done
 sleep 3
-if [[ -e "$home/.local/state/nemo/safe-mode" ]]; then ok "three crashes in a row: the next start is in safe mode"; else bad "no safe mode after three crashes (the marker is missing: $home/.local/state/nemo/safe-mode)"; fi
+if [[ -e "$home/.local/state/neri/safe-mode" ]]; then ok "three crashes in a row: the next start is in safe mode"; else bad "no safe mode after three crashes (the marker is missing: $home/.local/state/neri/safe-mode)"; fi
 # no compositor (a logout leaves the socket file behind): a clean exit, so the start loop stops and nothing counts as a crash
 d=$(mktemp -d); mkdir -p "$d/run" "$d/home"; chmod 700 "$d/run"
 python3 -c "import socket;s=socket.socket(socket.AF_UNIX);s.bind('$d/run/wayland-9');s.close()"

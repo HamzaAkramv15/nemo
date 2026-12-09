@@ -32,7 +32,7 @@ plan_apply_look() {
 # last: what was installed, what the chosen components still miss (an update has no sudo: the
 # shell offers one command for it), the counter, the running shell restarted
 plan_record() {
-  add "$(t "запись об установке (для nemo update)" "install record (for nemo update)" "registro de instalação (para nemo update)")" do_stamp
+  add "$(t "запись об установке (для neri update)" "install record (for neri update)" "registro de instalação (para neri update)")" do_stamp
   add "$(t "каких пакетов ещё не хватает" "packages still missing" "pacotes ainda ausentes")" do_need_pkgs
   count_wanted && add "$(t "счётчик установок (один анонимный запрос; --no-count — без него)" "install counter (one anonymous request; --no-count skips it)" "contador de instalações (uma requisição anônima; --no-count desativa)")" do_count
   ((RUNNING_NIRI && !APPLY)) && add "$(t "перезапуск шелла" "restart the shell" "reiniciar o shell")" do_restart_shell
@@ -42,8 +42,8 @@ plan_record() {
 # ── fonts ───────────────────────────────────────────────────────────────────
 do_fonts() {
   # the shipped wallpaper rides along: it is the same kind of file (kept in the home folder, never in /usr)
-  install -Dm644 -t "$HOME/.local/share/nemo/wallpapers" "$ROOT"/config/wallpapers/*.png || return 1
-  local dir="$HOME/.local/share/fonts/nemo"
+  install -Dm644 -t "$HOME/.local/share/neri/wallpapers" "$ROOT"/config/wallpapers/*.png || return 1
+  local dir="$HOME/.local/share/fonts/neri"
   install -Dm644 -t "$dir" "$ROOT"/fonts/*.ttf "$ROOT"/fonts/OFL-*.txt || return 1
   # Monocraft is 31 MB, the terminal's default font: --no-monocraft leaves it out (a marker keeps
   # updates from bringing it back), recolor then picks Terminess
@@ -63,44 +63,44 @@ do_fonts() {
   fi
   # crisp text in GTK and Qt apps (greyscale smoothing, pixel fonts at their own sizes): with them only
   if t_any gtk qt; then
-    install -Dm644 "$ROOT/config/fontconfig/50-nemo-pixel.conf" "$CFG/fontconfig/conf.d/50-nemo-pixel.conf"
+    install -Dm644 "$ROOT/config/fontconfig/50-neri-pixel.conf" "$CFG/fontconfig/conf.d/50-neri-pixel.conf"
   else
-    rm -f -- "$CFG/fontconfig/conf.d/50-nemo-pixel.conf"
+    rm -f -- "$CFG/fontconfig/conf.d/50-neri-pixel.conf"
   fi
   fc-cache -f "$dir"
 }
 
 # ── niri config ─────────────────────────────────────────────────────────────
-# niri's config stays the person's: nemo's part lives in ~/.config/nemo/niri and comes in through one
+# niri's config stays the person's: neri's part lives in ~/.config/neri/niri and comes in through one
 # include line at the top of config.kdl (everything below it wins). No config yet, or niri's own
-# starting one: nemo's starting config instead, the old file kept next to it. niri validates the
+# starting one: neri's starting config instead, the old file kept next to it. niri validates the
 # result, and a config it rejects is put back as it was (niricfg.rs)
 do_niri_config() {
   local how=(); ((UPDATE || REPAIR)) && how=(--unless-off)
-  "$BIN/nemo-shell" niri connect "${how[@]}" || return 1
-  # niri spawns `nemo-shell` by name: make ~/.local/bin visible to the systemd session.
+  "$BIN/neri-shell" niri connect "${how[@]}" || return 1
+  # niri spawns `neri-shell` by name: make ~/.local/bin visible to the systemd session.
   # environment.d alone is not enough: niri-session imports the login shell's PATH over it (bash on
   # Arch has no ~/.local/bin, fish on CachyOS adds it), so niri.service puts it back right before niri
   # starts; the manager's environment changed in ExecStartPre is what ExecStart gets
   if ((SYSTEMD)); then
     mkdir -p "$CFG/environment.d" "$CFG/systemd/user/niri.service.d"
-    printf '# NEMO: the shell lives in ~/.local/bin\nPATH=${HOME}/.local/bin:${PATH}\n' >"$CFG/environment.d/60-nemo-path.conf"
-    printf '%s\n' "# nemo: ~/.local/bin in niri's PATH even when niri-session imported a PATH without it" "[Service]" \
+    printf '# NERI: the shell lives in ~/.local/bin\nPATH=${HOME}/.local/bin:${PATH}\n' >"$CFG/environment.d/60-neri-path.conf"
+    printf '%s\n' "# neri: ~/.local/bin in niri's PATH even when niri-session imported a PATH without it" "[Service]" \
       "ExecStartPre=/bin/sh -c 'case \":\$PATH:\" in *\":\$HOME/.local/bin:\"*) ;; *) systemctl --user set-environment PATH=\"\$HOME/.local/bin:\$PATH\";; esac'" \
-      >"$CFG/systemd/user/niri.service.d/60-nemo-path.conf"
+      >"$CFG/systemd/user/niri.service.d/60-neri-path.conf"
     # when the login session is gone but niri.service lives on, the next login is refused ("A niri session is already running"):
-    # a small watcher next to niri stops it (tools/nemo-session-watch explains when it acts)
-    install -Dm755 "$ROOT/tools/nemo-session-watch" "$BIN/nemo-session-watch"
-    printf '%s\n' "# nemo: stop niri when its login session is really gone" "[Unit]" "Description=Stop niri when its login session is gone" \
-      "PartOf=niri.service" "After=niri.service" "" "[Service]" "ExecStart=$BIN/nemo-session-watch" "Nice=19" \
-      >"$CFG/systemd/user/nemo-session-watch.service"
-    printf '%s\n' "# nemo: run the session watcher with niri" "[Unit]" "Wants=nemo-session-watch.service" \
-      >"$CFG/systemd/user/niri.service.d/65-nemo-session-watch.conf"
+    # a small watcher next to niri stops it (tools/neri-session-watch explains when it acts)
+    install -Dm755 "$ROOT/tools/neri-session-watch" "$BIN/neri-session-watch"
+    printf '%s\n' "# neri: stop niri when its login session is really gone" "[Unit]" "Description=Stop niri when its login session is gone" \
+      "PartOf=niri.service" "After=niri.service" "" "[Service]" "ExecStart=$BIN/neri-session-watch" "Nice=19" \
+      >"$CFG/systemd/user/neri-session-watch.service"
+    printf '%s\n' "# neri: run the session watcher with niri" "[Unit]" "Wants=neri-session-watch.service" \
+      >"$CFG/systemd/user/niri.service.d/65-neri-session-watch.conf"
     # a distribution update of niri marks niri.service «needs-reload»; a unit without ExecReload is then restarted, and every
     # window closes in the middle of work (seen 2026-12-04 with dnf upgrade). A reload that does nothing keeps the running
     # compositor; the new niri starts at the next login. Proven with a test unit (plan: UPR, 2026-12-08)
-    printf '%s\n' "# nemo: an update of the niri package must not restart the running compositor (the new one starts at the next login)" \
-      "[Service]" "ExecReload=/bin/true" >"$CFG/systemd/user/niri.service.d/66-nemo-no-restart-on-update.conf"
+    printf '%s\n' "# neri: an update of the niri package must not restart the running compositor (the new one starts at the next login)" \
+      "[Service]" "ExecReload=/bin/true" >"$CFG/systemd/user/niri.service.d/66-neri-no-restart-on-update.conf"
     systemctl --user daemon-reload 2>/dev/null
   fi
 }
@@ -113,60 +113,60 @@ do_dotfiles() {
   local fe="" th=""
   ((FETCH_SET)) && fe="${FETCH_ID[$fetch]}"
   ((THEME_SET)) && th="${THEME_ID[$theme]}"
-  "$BIN/nemo-shell" config seed palette="${PAL_ID[$pal]}" accent= lang="$L" \
+  "$BIN/neri-shell" config seed palette="${PAL_ID[$pal]}" accent= lang="$L" \
     fontUi="$([[ ${FONT_ID[$font]} == pixel ]] || echo sans)" ${fe:+fetchFull="$([[ $fe == full ]] && echo true || echo false)"} \
     ${th:+light="$([[ $th == light ]] && echo true || echo false)"} ${lk:+look="$lk"} || return 1
   # what to restyle (themeApps, the cursor): recolor below and every later run keep to it
   restyle_json || return 1
   # kitty: our file next to kitty.conf and one include line at its end; the rest of kitty.conf is yours
   if t_on kitty; then
-    install -Dm644 "$ROOT/config/kitty/nemo.conf" "$CFG/kitty/nemo.conf"
+    install -Dm644 "$ROOT/config/kitty/neri.conf" "$CFG/kitty/neri.conf"
     touch "$CFG/kitty/kitty.conf"
-    grep -qx 'include nemo.conf' "$CFG/kitty/kitty.conf" ||
-      printf '\n# NEMO: settings → color → apps → kitty off takes this line out\ninclude nemo.conf\n' >>"$CFG/kitty/kitty.conf"
+    grep -qx 'include neri.conf' "$CFG/kitty/kitty.conf" ||
+      printf '\n# NERI: settings → color → apps → kitty off takes this line out\ninclude neri.conf\n' >>"$CFG/kitty/kitty.conf"
   fi
   # wallpaper, niri borders and what is chosen to restyle (kitty, fastfetch, GTK, Qt, the cursor…)
   local lt=()
   ((theme == 1)) && lt=(--light)
-  "$BIN/nemo-shell" recolor --accent "#${PAL_HEX[$pal]}" "${lt[@]}"
+  "$BIN/neri-shell" recolor --accent "#${PAL_HEX[$pal]}" "${lt[@]}"
   # a weak or virtual machine (old laptop, VM, no GPU acceleration) starts in lite mode: no blur,
   # no animations; settings → look turns it off. A file that already says `lite` is left alone
-  "$BIN/nemo-shell" config lite-auto
-  # nemo's part of niri (keys, window rules, its look), before the first login; the shell keeps it current
-  "$BIN/nemo-shell" niri write || return 1
+  "$BIN/neri-shell" config lite-auto
+  # neri's part of niri (keys, window rules, its look), before the first login; the shell keeps it current
+  "$BIN/neri-shell" niri write || return 1
 }
 
 # the first Qt/GTK setup, only for the ones chosen to restyle
-do_look() { NEMO_RESTYLE="$(t_list)" NEMO_BIN="$BIN/nemo-shell" "$ROOT/tools/apply-theme.sh"; }
+do_look() { NERI_RESTYLE="$(t_list)" NERI_BIN="$BIN/neri-shell" "$ROOT/tools/apply-theme.sh"; }
 
 # update: everything generated from the palette again (new recolor outputs), settings untouched
 do_refresh() {
   # an older settings file (appThemes) gets themeApps; a --restyle flag lands here too
   restyle_json || return 1
-  "$BIN/nemo-shell" recolor || return 1
-  "$BIN/nemo-shell" niri write || return 1
+  "$BIN/neri-shell" recolor || return 1
+  "$BIN/neri-shell" niri write || return 1
 }
 
 # the install counter: one GET of a one-line file at a fixed address, once per machine, only after a
 # finished install. GitHub counts downloads of release files; the request says nothing about the machine
 # (no id, no version, a fixed User-Agent) and the answer is thrown away. It runs in the background and
-# can neither delay nor fail anything. --no-count, NEMO_NO_COUNT=1, DO_NOT_TRACK=1 or CI: no request at all
-COUNT_URL="${NEMO_COUNT_URL:-https://github.com/HamzaAkramv15/nemo/releases/download/installs/nemo-installs.txt}"
-count_wanted() { ((COUNT && !DRY)) && [[ -z ${NEMO_NO_COUNT:-} && -z ${DO_NOT_TRACK:-} && -z ${CI:-} && ! -e $STATE/counted ]] && command -v curl >/dev/null; }
+# can neither delay nor fail anything. --no-count, NERI_NO_COUNT=1, DO_NOT_TRACK=1 or CI: no request at all
+COUNT_URL="${NERI_COUNT_URL:-https://github.com/HamzaAkramv15/neri/releases/download/installs/neri-installs.txt}"
+count_wanted() { ((COUNT && !DRY)) && [[ -z ${NERI_NO_COUNT:-} && -z ${DO_NOT_TRACK:-} && -z ${CI:-} && ! -e $STATE/counted ]] && command -v curl >/dev/null; }
 do_count() {
   count_wanted || return 99
   local mark="$STATE/counted"
   mkdir -p "$STATE"
-  ( curl -fsSL -A Nemo --connect-timeout 4 --max-time 8 -o /dev/null "$COUNT_URL" && : >"$mark" ) >/dev/null 2>&1 &
+  ( curl -fsSL -A Neri --connect-timeout 4 --max-time 8 -o /dev/null "$COUNT_URL" && : >"$mark" ) >/dev/null 2>&1 &
   return 0
 }
-# what is installed and from where: `nemo update` compares against it
+# what is installed and from where: `neri update` compares against it
 do_stamp() {
   local c="" i
   # the choice, not what this run could do: an update without sudo skips root components, the
   # choice itself stays (a component added in this version comes in at its default)
   for i in "${!C_ID[@]}"; do ((C_WANT[i])) && c+="${C_ID[$i]} "; done
-  "$BIN/nemo-shell" update stamp "$ROOT" --components "${c% }" || return 1
+  "$BIN/neri-shell" update stamp "$ROOT" --components "${c% }" || return 1
   printf '%s\n' "${C_ID[*]}" >"$KNOWN_F"
   # откуда ставить модули потом (первая настройка); первый вход откроет её
   printf '%s\n' "$ROOT" >"$STATE/source"
@@ -198,7 +198,7 @@ game_focused() {
 }
 do_restart_shell() {
   if game_focused; then
-    echo "a game has focus: the shell restarts at the next login (or: nemo restart)"
+    echo "a game has focus: the shell restarts at the next login (or: neri restart)"
     return 99
   fi
   legacy_stop
@@ -206,30 +206,30 @@ do_restart_shell() {
   # the shell is the polkit agent now: a running Qt/GTK agent would keep the session's slot
   pkill -x polkit-kde-auth 2>/dev/null
   pkill -x polkit-gnome-au 2>/dev/null
-  # alive = answers on its socket. Not pgrep: `nemo update apply` runs as a process named
-  # nemo-shell too, and the shell would look alive while it is already gone
-  if "$BIN/nemo-shell" msg ping >/dev/null 2>&1; then
+  # alive = answers on its socket. Not pgrep: `neri update apply` runs as a process named
+  # neri-shell too, and the shell would look alive while it is already gone
+  if "$BIN/neri-shell" msg ping >/dev/null 2>&1; then
     # exec of the new binary in place: same process, niri's autostart loop stays; the new one
     # binds its socket anew, so wait for another inode before trusting a ping
     local ino
     ino="$(shell_sock_ino)"
-    "$BIN/nemo-shell" msg restart >/dev/null 2>&1
+    "$BIN/neri-shell" msg restart >/dev/null 2>&1
     shell_up "$ino" && return 0
   fi
   # no shell, or it did not come back: start one in niri's loop (a second copy exits by itself).
   # The path goes into a line `sh` reads: quoted, so a home folder with a space or a quote still works
   local sh_bin="${BIN//\'/\'\\\'\'}"
-  niri msg action spawn-sh -- "until '$sh_bin/nemo-shell'; do sleep 1; done" >/dev/null || return 1
-  shell_up || { echo "the shell did not start: run nemo run in a terminal to see why"; return 1; }
+  niri msg action spawn-sh -- "until '$sh_bin/neri-shell'; do sleep 1; done" >/dev/null || return 1
+  shell_up || { echo "the shell did not start: run neri run in a terminal to see why"; return 1; }
 }
-shell_sock_ino() { stat -c %i "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nemo-shell.sock" 2>/dev/null || echo none; }
+shell_sock_ino() { stat -c %i "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/neri-shell.sock" 2>/dev/null || echo none; }
 # the shell answers on its socket within ~8 s (with an inode: a socket other than that one)
 shell_up() {
   local i old=${1:-}
   for i in $(seq 1 80); do
     sleep 0.1
     [[ -n $old && $(shell_sock_ino) == "$old" ]] && continue
-    "$BIN/nemo-shell" msg ping >/dev/null 2>&1 && return 0
+    "$BIN/neri-shell" msg ping >/dev/null 2>&1 && return 0
   done
   return 1
 }

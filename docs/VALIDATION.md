@@ -1,7 +1,7 @@
 # Validation matrix
 
 What has been checked, how, and what could not be. Last updated 2026-12-01 (passport) and 2026-11-20 (the scenario tables) on one machine: a laptop with one internal
-display (1920×1080 @ 144 Hz), Fedora 45, niri 26.04-nemo.6, integrated graphics only. Nothing here is a claim about
+display (1920×1080 @ 144 Hz), Fedora 45, niri 26.04-neri.6, integrated graphics only. Nothing here is a claim about
 hardware that was not available.
 
 **Status words.** *Tested here*: done by hand or by script on this machine, result recorded. *Unit-tested*: a test in
@@ -10,13 +10,13 @@ are given.
 
 ## Machine passport
 
-One row per machine, one dated cell per area. A cell says what was checked and when, or **not tested**; blank rows are the machines Nemo has
+One row per machine, one dated cell per area. A cell says what was checked and when, or **not tested**; blank rows are the machines Neri has
 not been on yet, and a session on such a machine fills its row (the first three rows of the phase plan's validation sessions are
 marked 🔑 there). Nothing in a blank cell is a claim.
 
 | Machine | Graphics | Screens | Scale | Suspend | Lid | Audio | Bluetooth | Battery | Install | Update | Uninstall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ASUS TUF Gaming F15 FX507VV, Intel i7-13620H, 15 GB, Fedora 45, niri 26.04-nemo.6 | Intel UHD (Raptor Lake-P) used; the NVIDIA card is switched off by the firmware, the owner's choice for battery (2026-11-30); `nemo doctor games` explains it | one internal 1920×1080 @ 144 Hz, VRR supported (2026-12-01) | 1.0 only | not tested | not tested | PipeWire + WirePlumber active, volume and mute events seen by the shell (2026-12-01) | controller present and powered; pairing flows unit-tested only | read and shown, charging seen (2026-11-30); charge-limit write explained when refused (unit-tested) | dry run in the gate; `tools/deploy.sh` onto the live session (2026-12-01) | check against GitHub works (2026-11-30); apply from a signed release not run on this machine since 3.3.0 was published | not tested |
+| ASUS TUF Gaming F15 FX507VV, Intel i7-13620H, 15 GB, Fedora 45, niri 26.04-neri.6 | Intel UHD (Raptor Lake-P) used; the NVIDIA card is switched off by the firmware, the owner's choice for battery (2026-11-30); `neri doctor games` explains it | one internal 1920×1080 @ 144 Hz, VRR supported (2026-12-01) | 1.0 only | not tested | not tested | PipeWire + WirePlumber active, volume and mute events seen by the shell (2026-12-01) | controller present and powered; pairing flows unit-tested only | read and shown, charging seen (2026-11-30); charge-limit write explained when refused (unit-tested) | dry run in the gate; `tools/deploy.sh` onto the live session (2026-12-01) | check against GitHub works (2026-11-30); apply from a signed release not run on this machine since 3.3.0 was published | not tested |
 | An AMD laptop or desktop | | | | | | | | | | | |
 | A virtual machine per distribution (Fedora, Debian/Ubuntu, Arch, openSUSE) | | | | | | | | | | | |
 | A machine with an external monitor (VRR, HDMI TV) | | | | | | | | | | | |
@@ -34,7 +34,7 @@ is not part of this table yet.
 | Shell killed (`kill -9`), settings kept and the exit recorded | Tested here (2026-12-01) | `tools/resilience.sh`: the real start loop in a nested niri | back in 1.0 s, `shell.json` the same bytes, status 137 written to `shell-exits.log` |
 | Three kills in a row | Tested here (2026-12-01) | the same script | the next start is in safe mode (`safe-mode` marker) |
 | Leaks over time | Tested here (2026-12-01, 1 minute) | `tools/soak.sh`: 21 rounds of panels in a nested session | PSS 18651 → 18969 kB, threads 19 → 20, files 26 → 29: inside the limits; the day-long run is for the nightly |
-| Agents killed (`kill -9`) | Tested here | killed `nemo-agents`, waited 90 s | **failed**: never restarted until the shell restarted. Fixed: the shell checks the service's lock every 20 s and starts it again. Re-tested: back after 18 s. Unit-tested lock logic. |
+| Agents killed (`kill -9`) | Tested here | killed `neri-agents`, waited 90 s | **failed**: never restarted until the shell restarted. Fixed: the shell checks the service's lock every 20 s and starts it again. Re-tested: back after 18 s. Unit-tested lock logic. |
 | Coffee (caffeine) across a shell restart | Tested here | switched on, restarted the shell, checked the logind lock and the state file | kept; unit-tested encode/decode and deadlines |
 | Compositor crash and recovery | Not tested | would end the session | manual: `pkill -x niri` from a TTY and check the login screen returns |
 | Failed application launch | Not tested | | manual: launch a `.desktop` whose `Exec` is missing from the launcher and the dock, shell must stay up |
@@ -49,15 +49,15 @@ is not part of this table yet.
 | Unsigned tag | Unit-tested with real keys | same | `unsigned` |
 | Tag changed after signing | Unit-tested with real keys | rewrote the tag message, re-hashed | does not verify as good |
 | No keys known | Unit-tested | | `nokeys` |
-| Install despite a failed signature | Built, not tried by hand | log line format unit-tested; the UI says whether the signature is bad or missing; the terminal asks to type INSTALL | decision is appended to `~/.local/state/nemo/update-overrides.log` |
+| Install despite a failed signature | Built, not tried by hand | log line format unit-tested; the UI says whether the signature is bad or missing; the terminal asks to type INSTALL | decision is appended to `~/.local/state/neri/update-overrides.log` |
 | Published release downloads | Tested here | downloaded `SHA256SUMS` and its signature from the public 3.2.0 release, verified against `keys/allowed_signers` | signature OK; assets listed: archive, six `.deb`, loose binaries |
-| Install from the downloaded archive on a clean machine | **Tested in a VM** (2026-12-09) | `tools/vm.sh` (Fedora 45 Cloud, no git, no desktop), the documented one-liner with `--yes` | first run failed (git bootstrap needed a terminal: fixed); then rc=0 from the 3.3.1 release binaries, niri config validates, `nemo doctor` clean apart from no running shell over ssh; first graphical login: bar, dock, clock widget and the first-run setup appear (picture taken with grim in the VM) |
-| Failed download, corrupted package, interrupted install | Not tested | | manual: disconnect the network during `nemo update apply`; the previous version must stay usable |
-| Rollback | Not tested in this pass | | manual: `nemo update rollback` after an update, then `nemo update status` |
+| Install from the downloaded archive on a clean machine | **Tested in a VM** (2026-12-09) | `tools/vm.sh` (Fedora 45 Cloud, no git, no desktop), the documented one-liner with `--yes` | first run failed (git bootstrap needed a terminal: fixed); then rc=0 from the 3.3.1 release binaries, niri config validates, `neri doctor` clean apart from no running shell over ssh; first graphical login: bar, dock, clock widget and the first-run setup appear (picture taken with grim in the VM) |
+| Failed download, corrupted package, interrupted install | Not tested | | manual: disconnect the network during `neri update apply`; the previous version must stay usable |
+| Rollback | Not tested in this pass | | manual: `neri update rollback` after an update, then `neri update status` |
 | GitHub problem reports | Unit-tested on sample data | | not run against the real repository |
-| Fedora "install the held ones too" | Not tested | would change system packages | manual in a VM: `nemo-fedora-update --apply --include-held` |
-| System updates at restart (PackageKit offline, `nemo-updates`) | **Tested in a VM** (2026-12-09) | `tools/vm.sh`: Fedora 45 Cloud 45-1.4 image (btrfs root, kernel 7.2.11), PackageKit 1.4.1; `check` → `prepare` → `schedule --yes` → restart; run as root over ssh (no desktop session, so the polkit rule for the active session is not covered) | 165 updates incl. kernel and 45 security fixes listed; all downloaded; installed at the restart; kernel 7.3.8 after; `last` says «worked · 165 packages»; next check «up to date» |
-| Snapshot before scheduling (snapper) | **Tested in a VM** (2026-12-09) | same VM, `snapper create-config /`, ALLOW_USERS | one «important» snapshot «nemo: before the system update»; two bugs found and fixed there: `prepare` without an earlier check downloaded nothing (now asks itself), `schedule` with nothing downloaded left an orphan snapshot (now refuses first) |
+| Fedora "install the held ones too" | Not tested | would change system packages | manual in a VM: `neri-fedora-update --apply --include-held` |
+| System updates at restart (PackageKit offline, `neri-updates`) | **Tested in a VM** (2026-12-09) | `tools/vm.sh`: Fedora 45 Cloud 45-1.4 image (btrfs root, kernel 7.2.11), PackageKit 1.4.1; `check` → `prepare` → `schedule --yes` → restart; run as root over ssh (no desktop session, so the polkit rule for the active session is not covered) | 165 updates incl. kernel and 45 security fixes listed; all downloaded; installed at the restart; kernel 7.3.8 after; `last` says «worked · 165 packages»; next check «up to date» |
+| Snapshot before scheduling (snapper) | **Tested in a VM** (2026-12-09) | same VM, `snapper create-config /`, ALLOW_USERS | one «important» snapshot «neri: before the system update»; two bugs found and fixed there: `prepare` without an earlier check downloaded nothing (now asks itself), `schedule` with nothing downloaded left an orphan snapshot (now refuses first) |
 | Restart-time update from a desktop session with windows open | **Tested in a VM** (2026-12-09) | `tools/vm.sh desktop` (virgl GPU, autologin into niri-session, fresh install from the release); as the desktop user through niri (no root, no password: polkit allows the active session), two kitty windows open, restart from the session | 166 packages incl. a new kernel installed at the restart; the desktop came back by itself with the shell; `last` «worked · 166 packages». niri was not in this batch, so «a niri update never closes windows» is still open |
 
 ## Files
@@ -71,7 +71,7 @@ is not part of this table yet.
 | Permission errors | Not tested in this pass | | manual: copy into a read-only folder |
 | Network disconnect during a transfer | Not tested | | manual: copy to a mounted network share and cut the link |
 | Folder with 30,300 entries | Tested here | opened in the real window, measured | about a second, 0.2 s of CPU, 17-23 MB, no CPU when idle |
-| Batch rename: patterns, conflicts, swapping two names, rollback on a failure in the middle | Unit-tested on real files | `nemo-files/src/batch.rs` | all names put back, no content lost; not tried by hand in the window |
+| Batch rename: patterns, conflicts, swapping two names, rollback on a failure in the middle | Unit-tested on real files | `neri-files/src/batch.rs` | all names put back, no content lost; not tried by hand in the window |
 | Type filter, archive contents, storage view | Unit-tested; the pictures were rendered and looked at | `kinds.rs`, `archive.rs` (a real tar through `bsdtar`), `storage.rs` | not tried by hand with the keyboard |
 | Pause and resume, cancel while paused | Unit-tested | a 200 MB copy stood still while paused and finished after resuming; cancel removed the half file | not tried by hand with the button |
 | Idle memory of an empty window | Tested here | `/proc` | 7.7 MB (was 15.1 MB) |
@@ -133,40 +133,40 @@ is not part of this table yet.
 | Migration from the old name | Tested here | settings, themes and the niri include line carried over; the old commands and launchers removed afterwards |
 | Installer dry runs | Tested here | part of `tools/check.sh` |
 | Fresh install on an empty home | Not tested | manual in a VM |
-| Uninstall and leftover detection | Not tested | dangerous on the host. Manual in a VM: `./install.sh --uninstall`, then `find ~ -name '*nemo*'` |
-| Login screen (greetd, nemo-greet) | Installed, not seen running | takes over at the next boot; the start script falls back to the text login if the pixel one fails |
+| Uninstall and leftover detection | Not tested | dangerous on the host. Manual in a VM: `./install.sh --uninstall`, then `find ~ -name '*neri*'` |
+| Login screen (greetd, neri-greet) | Installed, not seen running | takes over at the next boot; the start script falls back to the text login if the pixel one fails |
 
 ## Findings recorded so far
 
 | # | Level | Finding | State |
 |---|---|---|---|
-| 1 | P1 | `nemo-agents` was not restarted when it died | fixed and re-tested |
+| 1 | P1 | `neri-agents` was not restarted when it died | fixed and re-tested |
 | 2 | P1 | Open-ended caffeine was forgotten at every shell restart | fixed and tested |
 | 3 | P1 | After the rename, a config marked `// YAMI` was treated as the user's own, so fastfetch kept an old short config | fixed |
-| 4 | P1 | The rename damaged credit lines (the upstream was called "nemo") in the READMEs and in every language | fixed |
+| 4 | P1 | The rename damaged credit lines (the upstream was called "neri") in the READMEs and in every language | fixed |
 | 5 | P2 | Break-glass install left no record and did not say whether the signature was bad or missing | fixed (log, wording, typed confirmation) |
 | 6 | P2 | The test suite writes into the real state folder (for example the update keys file) | fixed 2026-11-22: `tools/test.sh` runs the tests in a throwaway home and checks the real update-keys file did not change; the gate uses it |
-| 7 | P2 | The window title shows "Nemo 0.1.0" while the release is 3.2.0 | open: two numbering schemes |
+| 7 | P2 | The window title shows "Neri 0.1.0" while the release is 3.2.0 | open: two numbering schemes |
 | 8 | P2 | No screen-reader support: the interface is drawn by hand and exposes nothing to assistive tools | open, large |
 | 9 | P2 | Arabic is about 40% translated and layouts are not mirrored | open |
-| 10 | P2 | README pictures were Yami's author's desktop | fixed: `tools/readme-shots-offline.sh` renders Nemo's own from the real drawing code |
+| 10 | P2 | README pictures were Yami's author's desktop | fixed: `tools/readme-shots-offline.sh` renders Neri's own from the real drawing code |
 | 11 | P2 | Opening the launcher re-read every `.desktop` file; animated surfaces redrew at the display's full rate (144 Hz) | fixed: cached by folder time, capped near 70 fps; 88 to 50 ms CPU per open/close, measured |
 | 12 | P2 | No comparison of rendered pictures | fixed: `tools/golden.sh` in the gate, 134 pictures |
-| 13 | note | Files has an editable path, filter and search already; an old audit note said they did not | corrected in `nemo-files/AUDIT.md` |
+| 13 | note | Files has an editable path, filter and search already; an old audit note said they did not | corrected in `neri-files/AUDIT.md` |
 | 14 | P2 | Settings had no place for health and no short description per tab; deep tabs mixed with everyday ones | fixed: five groups, descriptions, «essentials only», a status tab |
 | 15 | P2 | Files lacked batch rename, a type filter, archive contents, pause and a storage view | added with tests |
 | 16 | P2 | The idle budget measured the live desktop, so it failed or passed for reasons unrelated to the code (a bigger wallpaper, more widgets, a build running) | fixed 2026-11-22: `tools/budget.sh` measures a fresh shell in a nested niri with a throwaway home (fixtures `minimal` and `realistic`); `--live` reports the live shell without failing |
 | 17 | P3 | `tools/golden.sh --update` could record pictures from a stale binary | fixed 2026-11-22: `--update` rebuilds first; a comparison warns when the sources are newer than the binary |
-| 18 | P2 | On battery Nemo changes nothing by default (the two profile rules are empty); no visible power report | open: roadmap Phase 1 |
-| 19 | P1 | Battery draw (ASUS TUF FX507VV, 2026-11-22): the CPU package is ≈ 35% of the battery draw; the keyboard backlight alone is ≈ 1.5 W (≈ 14%), the 144 Hz panel ≈ 0.6 W, powertop's platform tunables ≈ 0.5 W (each measured as paired runs, reverted afterwards); the shell's own CPU use is not a main cause (0.3% CPU, 12 wakeups/s) | open: Nemo has no policy for any of them yet (roadmap Phase 1) |
+| 18 | P2 | On battery Neri changes nothing by default (the two profile rules are empty); no visible power report | open: roadmap Phase 1 |
+| 19 | P1 | Battery draw (ASUS TUF FX507VV, 2026-11-22): the CPU package is ≈ 35% of the battery draw; the keyboard backlight alone is ≈ 1.5 W (≈ 14%), the 144 Hz panel ≈ 0.6 W, powertop's platform tunables ≈ 0.5 W (each measured as paired runs, reverted afterwards); the shell's own CPU use is not a main cause (0.3% CPU, 12 wakeups/s) | open: Neri has no policy for any of them yet (roadmap Phase 1) |
 
 ### End-to-end checks (tools/e2e.sh)
 
-Run against the real shell in a nested niri with a throwaway home (test input only with `NEMO_TEST_IPC=1`). Results of the first run: panels 7/7, shortcut tiles 9/9 (do-not-disturb flips and flips back, coffee writes its state file), layouts 10/10 after fixing the save folder, gallery 1/1, split bar 5/5, island 6/6 after fixing the closing redraw (the pill stayed at full width until it vanished). Not covered: the keyboard backlight (needs the real LED), fractional placement after a resolution change, a live colour picture of the bar on the real desktop.
+Run against the real shell in a nested niri with a throwaway home (test input only with `NERI_TEST_IPC=1`). Results of the first run: panels 7/7, shortcut tiles 9/9 (do-not-disturb flips and flips back, coffee writes its state file), layouts 10/10 after fixing the save folder, gallery 1/1, split bar 5/5, island 6/6 after fixing the closing redraw (the pill stayed at full width until it vanished). Not covered: the keyboard backlight (needs the real LED), fractional placement after a resolution change, a live colour picture of the bar on the real desktop.
 
 ## Install and uninstall proof (T3b, home folder part) — 2026-12-01
 Run in a throwaway `HOME` (`env -i`, `--no-sudo`, built from source, Fedora host) inside a private PID namespace (`unshare -Urpf --mount-proc`, with
-`NEMO_AS_ROOT=1` because the namespace's user looks like root), file list taken before and after. The namespace matters: the uninstaller quits the
+`NERI_AS_ROOT=1` because the namespace's user looks like root), file list taken before and after. The namespace matters: the uninstaller quits the
 running shell and kills the agents by name, and a first run without it took down the author's live desktop (restarted at once; a lesson for the
 test, not a flaw of the installer). Both steps exit 0 and the uninstall asks for no password (`--no-sudo` is honoured now; before it ran `sudo`
 for the NVIDIA profile file even then).
@@ -175,22 +175,22 @@ for the NVIDIA profile file even then).
 |---|---|
 | empty home | 5 entries |
 | after `./install.sh --yes --no-sudo` | 2819 (about 2,500 of them build and font caches) |
-| after `./install.sh --uninstall` | the entries below, nothing else of Nemo's |
+| after `./install.sh --uninstall` | the entries below, nothing else of Neri's |
 
-Left on purpose after the uninstall: `~/.config/nemo/shell.json` (your settings), the config snapshot in `~/.local/state/nemo/config-snapshots`,
-`~/Pictures/Screenshots` (your pictures), `~/.cache/nemo/install.log` (the evidence), the `counted` marker (so a later install is not counted
-twice) and a few empty parent directories. Caches of other programs (fontconfig, the package manager) are not Nemo's.
-Fixed by this proof: the starting `config.kdl` the installer wrote (comment only, no backup to restore) and the empty directories Nemo made are
+Left on purpose after the uninstall: `~/.config/neri/shell.json` (your settings), the config snapshot in `~/.local/state/neri/config-snapshots`,
+`~/Pictures/Screenshots` (your pictures), `~/.cache/neri/install.log` (the evidence), the `counted` marker (so a later install is not counted
+twice) and a few empty parent directories. Caches of other programs (fontconfig, the package manager) are not Neri's.
+Fixed by this proof: the starting `config.kdl` the installer wrote (comment only, no backup to restore) and the empty directories Neri made are
 removed now, and `wallpaper.png`, `niri-off` and `missing-packages` no longer outlive the uninstall.
 
-Not covered, needs a root shell or a VM: the login screen (`nemo-greet`, removed with the `sudo` line the uninstaller prints; do not run it on a
+Not covered, needs a root shell or a VM: the login screen (`neri-greet`, removed with the `sudo` line the uninstaller prints; do not run it on a
 machine whose login screen you use), system packages, a full-system image diff. A clean-VM run stays on the list of hardware sessions.
 
 ## Clean-system install and uninstall (T3b, container) — 2026-12-01
 `tools/clean-install.sh` runs the installer in a fresh Fedora container (podman, an ordinary user with sudo, packages and the build from source),
 lists every file of the system before, after the install and after the uninstall. Result of the run: install exit 0, uninstall exit 0.
-- The uninstall leaves nothing of Nemo's outside the home folder: one file under `/usr/local` (`share/applications/mimeinfo.cache`, a cache the desktop-file tools regenerate), no unit, no login screen file.
-- In the home folder only `~/.config/nemo/shell.json` and one config snapshot remain (kept on purpose, see above).
+- The uninstall leaves nothing of Neri's outside the home folder: one file under `/usr/local` (`share/applications/mimeinfo.cache`, a cache the desktop-file tools regenerate), no unit, no login screen file.
+- In the home folder only `~/.config/neri/shell.json` and one config snapshot remain (kept on purpose, see above).
 - The packages the installer asked the package manager for (niri and its dependencies, the build tools) stay installed: they belong to the
   package manager, and the uninstall says so rather than removing software other programs may need.
 This is a container, not a machine: a boot, the login manager and a real GPU are not part of it. A run on a virtual machine with a graphical

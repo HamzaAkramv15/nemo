@@ -22,8 +22,8 @@ pub fn find() -> Option<(String, u32)> {
 /// есть ли у машины подсветка клавиатуры, которой можно управлять (один раз за запуск)
 pub fn present() -> bool {
     static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    // NEMO_NO_KBD: вложенный niri для замеров и снимки состояния делят сеанс с настоящим: их простой не должен гасить настоящую подсветку
-    *P.get_or_init(|| std::env::var_os("NEMO_NO_KBD").is_none() && find().is_some())
+    // NERI_NO_KBD: вложенный niri для замеров и снимки состояния делят сеанс с настоящим: их простой не должен гасить настоящую подсветку
+    *P.get_or_init(|| std::env::var_os("NERI_NO_KBD").is_none() && find().is_some())
 }
 
 fn level(name: &str) -> u32 {

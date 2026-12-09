@@ -11,11 +11,11 @@ source "$ROOT/tools/nested-session.sh"
 mins="${1:-3}"
 [[ $mins =~ ^[0-9]+$ ]] || { echo "usage: tools/soak.sh [minutes]" >&2; exit 2; }
 nested_available || { echo "soak: no Wayland session or no niri: skipped"; exit 0; }
-[[ -x $ROOT/shell/target/release/nemo-shell ]] || { echo "soak: build the release shell first"; exit 2; }
+[[ -x $ROOT/shell/target/release/neri-shell ]] || { echo "soak: build the release shell first"; exit 2; }
 NESTED_SETTLE=20 nested_start realistic || { echo "soak: the nested session did not start"; exit 1; }
 trap nested_stop EXIT
-BIN="$ROOT/shell/target/release/nemo-shell"
-msg() { env -i HOME="$NESTED_DIR/home" XDG_CONFIG_HOME="$NESTED_DIR/home/.config" XDG_STATE_HOME="$NESTED_DIR/home/.local/state" XDG_RUNTIME_DIR="$NESTED_DIR/run" PATH=/usr/bin:/bin NEMO_TEST_IPC=1 "$BIN" msg "$@" >/dev/null 2>&1; }
+BIN="$ROOT/shell/target/release/neri-shell"
+msg() { env -i HOME="$NESTED_DIR/home" XDG_CONFIG_HOME="$NESTED_DIR/home/.config" XDG_STATE_HOME="$NESTED_DIR/home/.local/state" XDG_RUNTIME_DIR="$NESTED_DIR/run" PATH=/usr/bin:/bin NERI_TEST_IPC=1 "$BIN" msg "$@" >/dev/null 2>&1; }
 sample() { local p=$NESTED_SHELL_PID; echo "$(awk '/^Pss:/{print $2}' "/proc/$p/smaps_rollup") $(ls /proc/"$p"/task | wc -l) $(ls /proc/"$p"/fd | wc -l)"; }
 read -r pss0 thr0 fd0 <<<"$(sample)"
 echo "soak: start PSS ${pss0} kB, ${thr0} threads, ${fd0} files; $mins min"

@@ -33,7 +33,7 @@ pub enum Opt {
     Choice { key: &'static str, label: &'static str, icon: &'static str, values: Values },
     /// включено / выключено; key — `frame`, `label`, `seconds`, `date`
     Toggle { key: &'static str, label: &'static str },
-    /// файл скрипта из ~/.config/nemo/scripts (имя не переводится)
+    /// файл скрипта из ~/.config/neri/scripts (имя не переводится)
     Script,
 }
 

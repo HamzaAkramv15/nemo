@@ -1,4 +1,4 @@
-// Tell the person, on the desktop, that a game did not start and why. Through the standard notification service (the one Nemo's shell
+// Tell the person, on the desktop, that a game did not start and why. Through the standard notification service (the one Neri's shell
 // runs, or any other), asked with `busctl` so that this program carries no D-Bus code of its own. A game that ran and ended well says nothing.
 
 use crate::rules::{text, Finding};
@@ -23,7 +23,7 @@ pub fn notify_args(game: &str, findings: &[Finding], lang: &str, log: &str) -> V
     };
     [
         "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
-        "susssasa{sv}i", "nemo-game", "0", "applications-games", &title, &body.join("\n"), "0", "1", "urgency", "y", "2", "0",
+        "susssasa{sv}i", "neri-game", "0", "applications-games", &title, &body.join("\n"), "0", "1", "urgency", "y", "2", "0",
     ]
     .iter()
     .map(|s| s.to_string())
@@ -33,7 +33,7 @@ pub fn notify_args(game: &str, findings: &[Finding], lang: &str, log: &str) -> V
 /// a game that could not even be started (no program, no runner, Steam missing): the reason is already a sentence
 pub fn cannot_start(game: &str, why: &str) -> bool {
     let args: Vec<String> = ["--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
-        "susssasa{sv}i", "nemo-game", "0", "applications-games", &format!("{game}: cannot start"), why, "0", "1", "urgency", "y", "2", "0"].iter().map(|s| s.to_string()).collect();
+        "susssasa{sv}i", "neri-game", "0", "applications-games", &format!("{game}: cannot start"), why, "0", "1", "urgency", "y", "2", "0"].iter().map(|s| s.to_string()).collect();
     Command::new("busctl").args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
 
@@ -50,7 +50,7 @@ mod tests {
     #[test]
     fn the_notification_names_the_game_the_causes_and_the_log() {
         let f = diagnose("DXVK: Failed to create D3D11 device\nerr:module:import_dll Library X.dll (which is needed by y) not found", Some(1), 3.0);
-        let a = notify_args("Being a DIK", &f, "en_US", "/home/me/.local/state/nemo/games/dik.log");
+        let a = notify_args("Being a DIK", &f, "en_US", "/home/me/.local/state/neri/games/dik.log");
         assert_eq!(a[5], "Notify");
         assert_eq!(a[6], "susssasa{sv}i", "the signature of Notify");
         assert!(a.contains(&"Being a DIK: did not start".to_string()));

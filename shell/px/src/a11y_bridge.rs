@@ -1,4 +1,4 @@
-// The screen-reader bridge for every Nemo program (feature `a11y`): the model that `Ui` collects (`a11y::Node`: role, name, value, frame)
+// The screen-reader bridge for every Neri program (feature `a11y`): the model that `Ui` collects (`a11y::Node`: role, name, value, frame)
 // becomes an AccessKit tree and goes out over AT-SPI. A program labels its controls through `Ui` (buttons, toggles, sliders and fields
 // already do), then after each frame calls `Sync::frame` with the collected nodes; requests from the screen reader (focus, press) come
 // back through the callback it was created with. Nothing is created until a screen reader switches accessibility on (the adapter wakes on
@@ -65,7 +65,7 @@ pub fn tree(nodes: &[PxNode], focus: Option<usize>, title: &str) -> TreeUpdate {
     root.set_children(kids);
     out.push((ROOT, root));
     let mut t = Tree::new(ROOT);
-    t.toolkit_name = Some("nemo-px".into());
+    t.toolkit_name = Some("neri-px".into());
     t.toolkit_version = Some(env!("CARGO_PKG_VERSION").into());
     TreeUpdate { nodes: out, tree: Some(t), focus: focus.map_or(ROOT, id) }
 }

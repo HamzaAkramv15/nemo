@@ -1,4 +1,4 @@
-# Smoke test: a headless sway with a software renderer, a real nemo-shell on it, every window opened and closed through the shell's own
+# Smoke test: a headless sway with a software renderer, a real neri-shell on it, every window opened and closed through the shell's own
 # commands (tools/smoke.sh). Catches a crash, a hang or a page that does not open, which unit tests and pictures do not see.
 name: smoke
 on:
@@ -18,5 +18,5 @@ jobs:
         with:
           workspaces: shell
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends sway dbus libxkbcommon-dev libpam0g-dev pkg-config fontconfig fonts-dejavu-core python3-pil
-      - run: cargo build --release --locked --manifest-path shell/Cargo.toml -p nemo-shell
+      - run: cargo build --release --locked --manifest-path shell/Cargo.toml -p neri-shell
       - run: tools/smoke.sh

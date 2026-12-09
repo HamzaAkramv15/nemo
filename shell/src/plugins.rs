@@ -1,5 +1,5 @@
 // Модули бара из скриптов, как custom-модули waybar: исполняемый файл
-// ~/.config/nemo/scripts/<имя> становится модулем `x:<имя>` (он есть в настройках → бар).
+// ~/.config/neri/scripts/<имя> становится модулем `x:<имя>` (он есть в настройках → бар).
 // Скрипт печатает строку на каждое обновление — просто текст или JSON:
 //   {"text": "21°", "icon": "temp", "color": "accent", "click": "xdg-open https://…", "interval": 600}
 // icon — любой значок 7×7 шелла (список в docs/CONFIG.md), color — роль темы (accent, bright, ok,
@@ -44,7 +44,7 @@ struct Run {
     done: Arc<AtomicBool>,
 }
 
-/// безопасный режим: столько быстрых сбоев подряд — и скрипт выключается, пока его не включат вручную (`nemo scripts reset ИМЯ`)
+/// безопасный режим: столько быстрых сбоев подряд — и скрипт выключается, пока его не включат вручную (`neri scripts reset ИМЯ`)
 pub const CRASH_LIMIT: u32 = 5;
 /// быстрый — упал раньше, чем за столько секунд
 pub const FAST_SECS: f32 = 3.0;
@@ -94,7 +94,7 @@ pub fn available() -> Vec<String> {
     scripts().into_iter().map(|n| format!("x:{n}")).collect()
 }
 
-/// имена скриптов в ~/.config/nemo/scripts (исполняемые файлы), по алфавиту: для виджета «скрипт»
+/// имена скриптов в ~/.config/neri/scripts (исполняемые файлы), по алфавиту: для виджета «скрипт»
 pub fn scripts() -> Vec<String> {
     use std::os::unix::fs::PermissionsExt;
     let mut v: Vec<String> = std::fs::read_dir(dir())
@@ -313,8 +313,8 @@ mod run_tests {
     /// группе) и когда шелл упал (PDEATHSIG приходит только лидеру группы — он гасит остальных)
     #[test]
     fn stops_with_its_children() {
-        let d = std::env::temp_dir().join(format!("nemo-plug-test-{}", std::process::id()));
-        let m = d.join("nemo/scripts");
+        let d = std::env::temp_dir().join(format!("neri-plug-test-{}", std::process::id()));
+        let m = d.join("neri/scripts");
         std::fs::create_dir_all(&m).unwrap();
         let marker = d.join("child.pid");
         let script = m.join("t.sh");

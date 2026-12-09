@@ -1,5 +1,5 @@
 #!/bin/sh
-# nemo-session-watch: stop niri when the login session that started it is really gone.
+# neri-session-watch: stop niri when the login session that started it is really gone.
 #
 # Why: niri-session starts niri as a user service and waits for it. If that waiting script ends for any other reason (a signal reaching the
 # login terminal, a kill), the login session closes but niri.service keeps running with no access to the screen. The login screen comes
@@ -10,12 +10,12 @@
 # several times in a row: state "closing", or logind saying there is no such session. An empty or odd answer (a busy system, a hiccup)
 # never stops the desktop.
 #
-# NEMO_LOGINCTL, NEMO_STOP and NEMO_EVERY exist so the logic can be tested without touching a real session.
+# NERI_LOGINCTL, NERI_STOP and NERI_EVERY exist so the logic can be tested without touching a real session.
 
 sid=${XDG_SESSION_ID:-}
 [ -n "$sid" ] || exit 0
-LC=${NEMO_LOGINCTL:-loginctl}
-every=${NEMO_EVERY:-3}
+LC=${NERI_LOGINCTL:-loginctl}
+every=${NERI_EVERY:-3}
 need=3
 bad=0
 while sleep "$every"; do
@@ -34,8 +34,8 @@ while sleep "$every"; do
             ;;
     esac
     if [ "$bad" -ge "$need" ]; then
-        if [ -n "${NEMO_STOP:-}" ]; then
-            sh -c "$NEMO_STOP"
+        if [ -n "${NERI_STOP:-}" ]; then
+            sh -c "$NERI_STOP"
         else
             systemctl --user stop niri.service
         fi

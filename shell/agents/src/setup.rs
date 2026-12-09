@@ -1,9 +1,9 @@
-// Что ставит `nemo-agents install`: файлы, вшитые в бинарь, и вопросы к человеку (nemo_px::install).
+// Что ставит `neri-agents install`: файлы, вшитые в бинарь, и вопросы к человеку (neri_px::install).
 
-use nemo_px::install::{Asset, Choice, Spec};
+use neri_px::install::{Asset, Choice, Spec};
 
 pub const SPEC: Spec = Spec {
-    name: "nemo-agents",
+    name: "neri-agents",
     version: env!("CARGO_PKG_VERSION"),
     about: ["окна паролей, показ экрана, автоподключение", "password windows, screen sharing, automount", "senhas, compartilhar a tela, montagem automática"], // i18n-ok
     deps: "polkit; optional: udisks2, gvfs, niri (screen sharing)",
@@ -11,8 +11,8 @@ pub const SPEC: Spec = Spec {
     choices: &[Choice {
         ask: ["Зарегистрировать выбор экрана для показа (портал)?", "Register the screen-share picker (portal)?", "Registrar o seletor de compartilhamento de tela (portal)?"], // i18n-ok
         assets: &[
-            Asset { path: "xdg-desktop-portal/portals/nemo-agents.portal", body: include_str!("../config/nemo-agents.portal") },
-            Asset { path: "dbus-1/services/org.freedesktop.impl.portal.desktop.nemoagents.service", body: include_str!("../config/org.freedesktop.impl.portal.desktop.nemoagents.service") },
+            Asset { path: "xdg-desktop-portal/portals/neri-agents.portal", body: include_str!("../config/neri-agents.portal") },
+            Asset { path: "dbus-1/services/org.freedesktop.impl.portal.desktop.neriagents.service", body: include_str!("../config/org.freedesktop.impl.portal.desktop.neriagents.service") },
         ],
         default_app: false,
         note: None,

@@ -28,8 +28,8 @@ fn label(ui: &mut Ui, x: i32, y: i32, text: &str) {
 pub fn draw(ui: &mut Ui, st: &State, variant: &str, w: i32, h: i32) {
     let s = &st.set;
     match variant {
-        "light" => ui.t = nemo_px::theme::Theme::new(s.accent_rgb(), s.tint, s.glass, s.lift, s.inner, true),
-        "sakura" => ui.t = nemo_px::theme::Theme::new(0xd9577c, s.tint, s.glass, s.lift, s.inner, false),
+        "light" => ui.t = neri_px::theme::Theme::new(s.accent_rgb(), s.tint, s.glass, s.lift, s.inner, true),
+        "sakura" => ui.t = neri_px::theme::Theme::new(0xd9577c, s.tint, s.glass, s.lift, s.inner, false),
         // right-to-left: the whole sheet mirrored, as the shell draws every window in an RTL language
         "rtl" => ui.cv.mirror = true,
         _ => {}
@@ -102,26 +102,26 @@ pub fn sheet(ui: &mut Ui, _st: &State, w: i32, h: i32) {
     }
     y += 70;
 
-    y = heading(ui, m, y, "states: empty, loading, error (nemo_px::states)");
+    y = heading(ui, m, y, "states: empty, loading, error (neri_px::states)");
     let bw = (w - 2 * m - 2 * 16) / 3;
     for (i, name) in ["empty", "loading", "error"].into_iter().enumerate() {
         let r = R::new(m + i as i32 * (bw + 16), y, bw, 236);
         ui.cv.pxbox(r, &crate::gfx::BoxStyle::new(t.surface, t.border));
         let inner = R::new(r.x, r.y, r.w, r.h);
         match name {
-            "empty" => nemo_px::states::empty_state(ui, inner, "search", "nothing found", "try another word", Some(("clear the search", a.clone()))),
-            "loading" => nemo_px::states::loading_state(ui, inner, "looking around"),
-            _ => nemo_px::states::error_state(ui, inner, "could not connect", "the server did not answer in time", "check the network", Some(("try again", a.clone()))),
+            "empty" => neri_px::states::empty_state(ui, inner, "search", "nothing found", "try another word", Some(("clear the search", a.clone()))),
+            "loading" => neri_px::states::loading_state(ui, inner, "looking around"),
+            _ => neri_px::states::error_state(ui, inner, "could not connect", "the server did not answer in time", "check the network", Some(("try again", a.clone()))),
         }
     }
     y += 252;
 
-    y = heading(ui, m, y, "key hints (nemo_px::keyhint)");
-    nemo_px::keyhint::hints(ui, m, y, w - m, &[("Enter", "open"), ("Esc", "close"), ("Ctrl+P", "pin"), ("Del", "delete"), ("Tab", "next")]);
+    y = heading(ui, m, y, "key hints (neri_px::keyhint)");
+    neri_px::keyhint::hints(ui, m, y, w - m, &[("Enter", "open"), ("Esc", "close"), ("Ctrl+P", "pin"), ("Del", "delete"), ("Tab", "next")]);
     y += 34;
 
-    y = heading(ui, m, y, "alerts: the scale (nemo_px::alert)");
-    use nemo_px::alert::{Alert, Severity};
+    y = heading(ui, m, y, "alerts: the scale (neri_px::alert)");
+    use neri_px::alert::{Alert, Severity};
     for (i, (sev, what, why, fix)) in [
         (Severity::Info, "Update checked", "nothing new", ""),
         (Severity::Success, "Saved", "", ""),
@@ -140,7 +140,7 @@ pub fn sheet(ui: &mut Ui, _st: &State, w: i32, h: i32) {
     ui.cv.reach = ui.cv.reach.max(h);
 }
 
-/// the window `nemo open gallery`: the same sheet in a frame that scrolls (the sheet is taller than most screens)
+/// the window `neri open gallery`: the same sheet in a frame that scrolls (the sheet is taller than most screens)
 pub const SIZE: (i32, i32) = (W + 6, 680);
 
 /// how far the sheet is scrolled, in px (kept in a cell: the sheet is static and the window is a viewer)

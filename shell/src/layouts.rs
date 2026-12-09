@@ -1,5 +1,5 @@
 // Раскладки виджетов: набор виджетов с положением в долях монитора, видом подложек и подписью. Четыре поставляются внутри программы
-// (config/layouts/*.json), свои лежат в ~/.config/nemo/layouts/*.json и сохраняются кнопкой «сохранить текущую». Применение раскладки ничего не
+// (config/layouts/*.json), свои лежат в ~/.config/neri/layouts/*.json и сохраняются кнопкой «сохранить текущую». Применение раскладки ничего не
 // удаляет: прежние виджеты выключаются, а перед этим весь набор и вид запоминаются, чтобы вернуть кнопкой «вернуть как было».
 
 use crate::config::{Settings, Widget};
@@ -62,9 +62,9 @@ pub fn parse(id: &str, text: &str, user: bool) -> Option<Layout> {
 }
 
 pub fn user_dir() -> PathBuf {
-    // config_dir() — это ~/.config (или XDG_CONFIG_HOME), папка Nemo в нём — nemo: сквозная проверка (tools/e2e.sh) нашла, что раньше своя раскладка
+    // config_dir() — это ~/.config (или XDG_CONFIG_HOME), папка Neri в нём — neri: сквозная проверка (tools/e2e.sh) нашла, что раньше своя раскладка
     // сохранялась в ~/.config/layouts, мимо документации
-    nemo_px::paths::config_dir().join("nemo").join("layouts")
+    neri_px::paths::config_dir().join("neri").join("layouts")
 }
 
 fn load_all() -> Vec<Layout> {
@@ -193,8 +193,8 @@ mod tests {
     }
 
     #[test]
-    fn your_layouts_live_in_the_nemo_config_folder() {
-        assert!(user_dir().ends_with("nemo/layouts"), "{}", user_dir().display());
+    fn your_layouts_live_in_the_neri_config_folder() {
+        assert!(user_dir().ends_with("neri/layouts"), "{}", user_dir().display());
     }
 
     #[test]

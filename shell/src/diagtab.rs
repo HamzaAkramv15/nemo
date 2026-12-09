@@ -9,7 +9,7 @@ use crate::settings::title;
 use crate::ui::{Act, Tone, Ui};
 
 pub struct Diag {
-    /// запущенные части Nemo: имя, память (PSS, МБ), потоков
+    /// запущенные части Neri: имя, память (PSS, МБ), потоков
     pub procs: Vec<(String, f32, u32)>,
     /// сколько программ из списка есть и каких нет: (команда, зачем, нужна ли обязательно)
     pub present: usize,
@@ -33,7 +33,7 @@ pub fn parse_overrides(text: &str) -> (usize, String) {
         let f: Vec<&str> = l.split('\t').collect();
         let get = |k: &str| f.iter().find_map(|x| x.strip_prefix(k)).unwrap_or("?");
         let at: u64 = f.first().and_then(|a| a.parse().ok()).unwrap_or(0);
-        let tm = nemo_px::time::local_tm(at as i64);
+        let tm = neri_px::time::local_tm(at as i64);
         format!("{:04}-{:02}-{:02} {:02}:{:02} · {} · {}", tm.year, tm.mon, tm.day, tm.hour, tm.min, get("version="), get("signature="))
     });
     (lines.len(), last.unwrap_or_default())
@@ -42,10 +42,10 @@ pub fn parse_overrides(text: &str) -> (usize, String) {
 pub fn collect() -> Diag {
     let mut procs = vec![];
     if let Some(pid) = crate::doctor::shell_pids().first() {
-        procs.push(("nemo-shell".to_string(), crate::doctor::pss_mb(*pid), threads(*pid)));
+        procs.push(("neri-shell".to_string(), crate::doctor::pss_mb(*pid), threads(*pid)));
     }
-    for (name, arg) in [("nemo-agents", ""), ("nemo-files", "--portal")] {
-        if let Some(pid) = nemo_px::paths::pids(name, arg).first() {
+    for (name, arg) in [("neri-agents", ""), ("neri-files", "--portal")] {
+        if let Some(pid) = neri_px::paths::pids(name, arg).first() {
             procs.push((if arg.is_empty() { name.to_string() } else { format!("{name} {arg}") }, crate::doctor::pss_mb(*pid), threads(*pid)));
         }
     }
@@ -101,11 +101,11 @@ pub(crate) fn tab_diag(ui: &mut Ui, st: &State, b: R) {
         y += 24;
     }
     if d.procs.is_empty() {
-        ui.text_in(PX, R::new(b.x, y, b.w, 22), "ни одной части Nemo не нашёл в процессах", t.warn);
+        ui.text_in(PX, R::new(b.x, y, b.w, 22), "ни одной части Neri не нашёл в процессах", t.warn);
         y += 24;
     }
     y += 8;
-    y = title(ui, b.x, y, b.w, "программы, которым Nemo доверяет работу");
+    y = title(ui, b.x, y, b.w, "программы, которым Neri доверяет работу");
     let need = d.missing.iter().filter(|m| m.2).count();
     let line = if d.missing.is_empty() {
         crate::tf!("все {} на месте", "all {} are here", "todos os {} estão presentes", d.present)
@@ -125,7 +125,7 @@ pub(crate) fn tab_diag(ui: &mut Ui, st: &State, b: R) {
         y += 22;
     }
     if !d.missing.is_empty() {
-        ui.text_in(PX, R::new(b.x, y + 2, b.w, 20), "как поставить: nemo doctor", t.text_faint);
+        ui.text_in(PX, R::new(b.x, y + 2, b.w, 20), "как поставить: neri doctor", t.text_faint);
         y += 26;
     }
     y += 8;
@@ -134,8 +134,8 @@ pub(crate) fn tab_diag(ui: &mut Ui, st: &State, b: R) {
     let ver = if u.version.is_empty() { env!("CARGO_PKG_VERSION").to_string() } else { u.version.clone() };
     let commit: String = u.commit.chars().take(8).collect();
     for (k, v) in [
-        ("nemo", crate::tf!("{} (шелл {}{})", "{} (shell {}{})", "{} (shell {}{})", nemo_px::brand::VERSION, ver, if commit.is_empty() { String::new() } else { format!(", {commit}") })),
-        ("niri", if d.niri.is_empty() { "—".to_string() } else { format!("{}{}", d.niri, if st.niri.nemo { " · nemo-niri" } else { "" }) }),
+        ("neri", crate::tf!("{} (шелл {}{})", "{} (shell {}{})", "{} (shell {}{})", neri_px::brand::VERSION, ver, if commit.is_empty() { String::new() } else { format!(", {commit}") })),
+        ("niri", if d.niri.is_empty() { "—".to_string() } else { format!("{}{}", d.niri, if st.niri.neri { " · neri-niri" } else { "" }) }),
     ] {
         ui.text_in(PX, R::new(b.x, y, 120, 22), k, t.text_faint);
         ui.text_in(PX, R::new(b.x + 130, y, b.w - 130, 22), &v, t.text);

@@ -1,13 +1,13 @@
 # Design tokens
 
-What the look of every Nemo program is made of. The values live in `nemo-px` (`shell/px/src/theme.rs`, `gfx.rs`, `font.rs`); this page names
+What the look of every Neri program is made of. The values live in `neri-px` (`shell/px/src/theme.rs`, `gfx.rs`, `font.rs`); this page names
 them, says what each is for, and is the place to check before writing a colour or a size into code (a colour written into the code cannot be
 changed from the Look editor: `tools/exposure.sh` counts them and may only go down).
 
 ## Colour: one accent, every shade derived
 
 A theme is made from a single accent (`Preset { id, name, accent }`); the palette is derived from it for dark and light. The same set goes to
-`~/.local/state/nemo/palette.json`, from which `nemo recolor` colours terminals, editors, GTK/Qt and niri's borders.
+`~/.local/state/neri/palette.json`, from which `neri recolor` colours terminals, editors, GTK/Qt and niri's borders.
 
 | Token (`Theme` field) | Role |
 |---|---|
@@ -20,13 +20,13 @@ A theme is made from a single accent (`Preset { id, name, accent }`); the palett
 | `glass` | how transparent the panels are (0 opaque … 1 glass); blur comes from the compositor |
 | `light` | the theme is light |
 
-Presets: `nemo` (violet on graphite, the default), `blood`, `ash`, `sakura`, `amber`, `venom`, `ice`, `dusk`. Text size follows the font scale.
+Presets: `neri` (violet on graphite, the default), `blood`, `ash`, `sakura`, `amber`, `venom`, `ice`, `dusk`. Text size follows the font scale.
 
 ## Type
 
 | Face | Use |
 |---|---|
-| `PX` (16 px) | all text: Tiny5 (pixel) with the `nemo` look, Noto Sans with `plain`; set per module in settings → look |
+| `PX` (16 px) | all text: Tiny5 (pixel) with the `neri` look, Noto Sans with `plain`; set per module in settings → look |
 | `PX24` (24 px) | large headings and clocks |
 | Noto Emoji, Noto Sans Arabic, DotGothic16 | bundled fallbacks (symbols, Arabic, Japanese) so a picture looks the same on every machine |
 
@@ -44,7 +44,7 @@ Presets: `nemo` (violet on graphite, the default), `blood`, `ash`, `sakura`, `am
 Animations respect "reduce motion" (settings → accessibility) and the lite mode; transitions are short and never carry
 information alone. A signature sound set is planned (P9).
 
-## Shared widgets (`nemo-px`)
+## Shared widgets (`neri-px`)
 
 | Module | What it gives | Used by |
 |---|---|---|
@@ -58,10 +58,10 @@ Every pure rule has a unit test in the module. A screen is moved to a shared wid
 
 ## The gallery
 
-`nemo-shell shot gallery` (and `gallery:light`, `gallery:sakura`) draws every component in every state on one sheet with the same code the
+`neri-shell shot gallery` (and `gallery:light`, `gallery:sakura`) draws every component in every state on one sheet with the same code the
 shell uses: buttons (plain, primary, danger, ghost; normal, selected, disabled, with an icon), toggles, sliders, fields (empty, filled,
-focused, masked), a header, frames, the text roles, the palette swatches, and the shared widgets of `nemo-px`: empty, loading and error states, key hints and the scale of alerts. The three sheets are golden pictures, so restyling a component
-changes exactly these pictures. Source: `shell/src/gallery.rs`; add a component there when you add one to `nemo-px`.
+focused, masked), a header, frames, the text roles, the palette swatches, and the shared widgets of `neri-px`: empty, loading and error states, key hints and the scale of alerts. The three sheets are golden pictures, so restyling a component
+changes exactly these pictures. Source: `shell/src/gallery.rs`; add a component there when you add one to `neri-px`.
 
 What the sheets showed when they were first drawn (findings, to be fixed in P3 with the popups and settings pass):
 - the *danger* button and the *selected* button share the same fill, so a selected danger button cannot be told from an unselected one;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# nemo-script: load average (1 minute); turns amber above one task per core
+# neri-script: load average (1 minute); turns amber above one task per core
 read -r l _ </proc/loadavg
 n=$(nproc 2>/dev/null || echo 1)
 c=text

@@ -117,7 +117,7 @@ pub fn offline_state() -> (bool, bool) {
     (p.get_property::<bool>("UpdatePrepared").unwrap_or(false), p.get_property::<bool>("UpdateTriggered").unwrap_or(false))
 }
 
-/// install the prepared updates at the next restart (the restart itself is the person's: Nemo never restarts alone)
+/// install the prepared updates at the next restart (the restart itself is the person's: Neri never restarts alone)
 pub fn schedule() -> Result<(), PkError> {
     let (conn, iface) = offline()?;
     let p = Proxy::new(&conn, DEST, "/org/freedesktop/PackageKit", iface).map_err(bus)?;

@@ -1,18 +1,18 @@
 [package]
-name = "nemo-updates"
+name = "neri-updates"
 version = "3.3.1"
 edition = "2021"
 description = "One model of every update (the desktop, apps, the system, firmware) and its PackageKit, Flatpak and fwupd readers (plan UPD)"
 license = "MIT"
-repository = "https://github.com/HamzaAkramv15/nemo"
+repository = "https://github.com/HamzaAkramv15/neri"
 publish = false
 
 [lib]
-name = "nemo_updates"
+name = "neri_updates"
 path = "src/lib.rs"
 
 [[bin]]
-name = "nemo-updates"
+name = "neri-updates"
 path = "src/main.rs"
 
 [dependencies]

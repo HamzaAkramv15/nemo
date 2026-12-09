@@ -63,7 +63,7 @@ pub fn signal_for(b: Backend, op: Op) -> Option<i32> {
 
 /// the state: "pid backend dir" in the runtime folder
 pub fn state_file(runtime: &Path) -> PathBuf {
-    runtime.join("nemo-game-record")
+    runtime.join("neri-game-record")
 }
 
 pub fn parse_state(t: &str) -> Option<(i32, Backend, String)> {
@@ -92,7 +92,7 @@ pub fn send(runtime: &Path, op: Op) -> Result<(), String> {
         return Err("no recording is running".into());
     }
     let sig = signal_for(b, op).ok_or_else(|| match (b, op) {
-        (Backend::GpuScreenRecorder, Op::Save) => "this is a plain recording, not a replay: nothing to save (nemo-game record stop writes it)".to_string(),
+        (Backend::GpuScreenRecorder, Op::Save) => "this is a plain recording, not a replay: nothing to save (neri-game record stop writes it)".to_string(),
         (Backend::WfRecorder, Op::Save) => "this recorder keeps no replay: start it with gpu-screen-recorder installed".to_string(),
         (Backend::GsrReplay, Op::Pause) => "a replay buffer cannot be paused (stop it instead)".to_string(),
         _ => "this recorder cannot pause".to_string(),
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn save_pause_and_stop_reach_a_running_recorder_and_nothing_running_is_said() {
-        let rt = nemo_px::paths::private_tmp("nemo-rec").unwrap();
+        let rt = neri_px::paths::private_tmp("neri-rec").unwrap();
         assert_eq!(send(&rt, Op::Save).unwrap_err(), "no recording is running");
         // a stand-in for the recorder: it notes each signal it gets in a file
         let mark = rt.join("got");

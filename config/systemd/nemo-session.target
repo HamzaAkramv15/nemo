@@ -1,5 +1,0 @@
-# nemo: what runs with the session when `nemo session enable` is on: the shell (and, in time, the other services).
-[Unit]
-Description=Nemo desktop session
-Wants=nemo-shell.service
-After=graphical-session.target

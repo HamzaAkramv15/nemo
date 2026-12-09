@@ -34,8 +34,8 @@ pub fn empty_lines<A: Action>(ui: &mut Ui<A>, r: R, line: &str, hint: Option<&st
 pub fn loading_state<A: Action>(ui: &mut Ui<A>, r: R, line: &str) {
     let t = ui.t;
     ui.text_center(crate::font::PX, R::new(r.x, r.y + 40, r.w, 24), line, t.text_dim);
-    // a picture (NEMO_FROZEN_NOW) holds the dots still so it is the same every time
-    let phase = if std::env::var_os("NEMO_FROZEN_NOW").is_some() { 1 } else { (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0) / 300 % 3) as i32 };
+    // a picture (NERI_FROZEN_NOW) holds the dots still so it is the same every time
+    let phase = if std::env::var_os("NERI_FROZEN_NOW").is_some() { 1 } else { (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0) / 300 % 3) as i32 };
     for i in 0..3 {
         let c = if i == phase { t.red } else { t.border };
         ui.cv.fill(R::new(r.x + r.w / 2 - 14 + i * 12, r.y + 72, 6, 6), c);

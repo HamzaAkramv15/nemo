@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""nemo-fedora-update: apply the Fedora updates that cannot hurt, hold back the ones that can.
+"""neri-fedora-update: apply the Fedora updates that cannot hurt, hold back the ones that can.
 
-  nemo-fedora-update            check: what would be updated and what is held back (changes nothing)
-  nemo-fedora-update --apply    take a snapshot (when snapper exists), then update the safe set (asks first)
-  nemo-fedora-update --apply --yes     the same without asking
-  nemo-fedora-update --apply --include-held   the held ones too (kernel, drivers, systemd…): you are sure; the snapshot
+  neri-fedora-update            check: what would be updated and what is held back (changes nothing)
+  neri-fedora-update --apply    take a snapshot (when snapper exists), then update the safe set (asks first)
+  neri-fedora-update --apply --yes     the same without asking
+  neri-fedora-update --apply --include-held   the held ones too (kernel, drivers, systemd…): you are sure; the snapshot
                                        is still taken first and a reboot is advised afterwards
-  nemo-fedora-update --hold NAME ...   hold more packages back for this run (shell patterns: 'python3*')
-  nemo-fedora-update --held     list the rules that hold packages back
-  nemo-fedora-update --json     the check as one line of JSON (for the settings page): safe, held, total, held_by
-  nemo-fedora-update --when-safe        install what is safe NOW, and the held ones too when the moment is safe for them:
+  neri-fedora-update --hold NAME ...   hold more packages back for this run (shell patterns: 'python3*')
+  neri-fedora-update --held     list the rules that hold packages back
+  neri-fedora-update --json     the check as one line of JSON (for the settings page): safe, held, total, held_by
+  neri-fedora-update --when-safe        install what is safe NOW, and the held ones too when the moment is safe for them:
                                        on AC power, no game running, no other package manager, enough free disk, a snapshot to roll
                                        back to, and the package has been out for 3 days (--min-age-days N). Asks nothing; for a timer.
                                        Major version jumps and our own session (niri, pipewire, NetworkManager…) are never taken by it.
-  nemo-fedora-update --when-safe --no-snapshot-ok   do not require the snapshot (the held ones then cannot be rolled back that way)
-  nemo-fedora-update --when-safe --dry-run     only say what it would do, and why not when it would not (add --json for one line)
-  nemo-fedora-update --when-safe --notify      also tell the desktop what happened (notify-send)
-  nemo-fedora-update --timer on|off|status     a user timer that runs --when-safe --notify once a day (off by default)
+  neri-fedora-update --when-safe --no-snapshot-ok   do not require the snapshot (the held ones then cannot be rolled back that way)
+  neri-fedora-update --when-safe --dry-run     only say what it would do, and why not when it would not (add --json for one line)
+  neri-fedora-update --when-safe --notify      also tell the desktop what happened (notify-send)
+  neri-fedora-update --timer on|off|status     a user timer that runs --when-safe --notify once a day (off by default)
 
 What is held back, and why (a held package is not skipped for good: update it yourself when you can reboot):
   boot and kernel      kernel*, kmod-*, akmod-*, grub2*, shim*, dracut*, linux-firmware*, microcode_ctl
@@ -26,7 +26,7 @@ What is held back, and why (a held package is not skipped for good: update it yo
   a major version jump the first number of the version changes (python 3 stays, openssl 3 -> 4 is held)
 
 Only Fedora (and Nobara and other Fedora-based systems with dnf); changes nothing without --apply.
-The log of every run: ~/.local/state/nemo/fedora-update.log
+The log of every run: ~/.local/state/neri/fedora-update.log
 """
 import fnmatch
 import os
@@ -42,7 +42,7 @@ HOLD = [
     ("the base of the system", ["glibc*", "systemd*", "selinux-policy*", "dnf*", "libdnf*", "rpm", "rpm-*", "filesystem", "setup", "basesystem"]),
     ("our own session", ["niri*", "xdg-desktop-portal*", "pipewire*", "wireplumber*", "pulseaudio*", "NetworkManager*", "bluez*", "greetd*"]),
 ]
-LOG = os.path.expanduser("~/.local/state/nemo/fedora-update.log")
+LOG = os.path.expanduser("~/.local/state/neri/fedora-update.log")
 # when each upgrade was built (unix time), filled by upgrades(): the age rule of --when-safe
 BUILT = {}
 # what --when-safe may take from the held groups; a major version jump and our own session are never in it
@@ -54,7 +54,7 @@ MIN_FREE_GB = 4
 def out(cmd, check=False):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if check and r.returncode:
-        sys.exit(f"nemo-fedora-update: {' '.join(cmd)} failed:\n{r.stderr.strip()[-600:]}")
+        sys.exit(f"neri-fedora-update: {' '.join(cmd)} failed:\n{r.stderr.strip()[-600:]}")
     return r.stdout
 
 
@@ -178,7 +178,7 @@ def show(safe, held):
 def snapshot():
     if shutil.which("snapper") and out(["findmnt", "-no", "FSTYPE", "/"]).strip() == "btrfs":
         # the root config lets this user take snapshots (ALLOW_USERS); otherwise ask sudo as before
-        cmd = ["snapper", "-c", "root", "create", "--description", "nemo: before dnf upgrade", "--cleanup-algorithm", "number"]
+        cmd = ["snapper", "-c", "root", "create", "--description", "neri: before dnf upgrade", "--cleanup-algorithm", "number"]
         r = subprocess.run(cmd, capture_output=True)
         if r.returncode != 0:
             r = subprocess.run(["sudo"] + cmd)
@@ -263,11 +263,11 @@ def priv():
 
 def notify(title, body):
     if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "-a", "nemo", "-i", "system-software-update", title, body])
+        subprocess.run(["notify-send", "-a", "neri", "-i", "system-software-update", title, body])
 
 
 TIMER_DIR = os.path.expanduser("~/.config/systemd/user")
-UNIT = "nemo-safe-update"
+UNIT = "neri-safe-update"
 
 
 def timer(arg):
@@ -284,12 +284,12 @@ def timer(arg):
         print("the timer is off")
         return 0
     if arg != "on":
-        print("nemo-fedora-update --timer on|off|status")
+        print("neri-fedora-update --timer on|off|status")
         return 2
     exe = os.path.realpath(sys.argv[0])
     os.makedirs(TIMER_DIR, exist_ok=True)
-    open(svc, "w").write(f"[Unit]\nDescription=Nemo: install updates when the moment is safe\n\n[Service]\nType=oneshot\nExecStart={exe} --when-safe --notify\n")
-    open(tmr, "w").write(f"[Unit]\nDescription=Nemo: safe updates, once a day\n\n[Timer]\nOnCalendar=daily\nRandomizedDelaySec=2h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n")
+    open(svc, "w").write(f"[Unit]\nDescription=Neri: install updates when the moment is safe\n\n[Service]\nType=oneshot\nExecStart={exe} --when-safe --notify\n")
+    open(tmr, "w").write(f"[Unit]\nDescription=Neri: safe updates, once a day\n\n[Timer]\nOnCalendar=daily\nRandomizedDelaySec=2h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n")
     subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
     r = subprocess.run(["systemctl", "--user", "enable", "--now", f"{UNIT}.timer"], capture_output=True, text=True)
     print("the timer is on: once a day it installs what is safe" if r.returncode == 0 else f"could not start the timer: {r.stderr.strip()}")
@@ -332,7 +332,7 @@ def when_safe(argv, extra):
     exclude = [p for _, pats in HOLD for p in pats if not any(fnmatch.fnmatch(n, p) for n in install)] + extra
     held_taken = [n for n in install if n in held]
     if held_taken and shutil.which("snapper"):
-        subprocess.run(priv() + ["snapper", "create", "--description", "nemo: before held updates", "--cleanup-algorithm", "number"])
+        subprocess.run(priv() + ["snapper", "create", "--description", "neri: before held updates", "--cleanup-algorithm", "number"])
     cmd = priv() + ["dnf", "upgrade", "--assumeyes", "--exclude=" + ",".join(exclude)] + sorted(install)
     log(f"when-safe apply: {len(install)} packages, {len(held_taken)} of them were held")
     rc = subprocess.run(cmd).returncode
@@ -342,7 +342,7 @@ def when_safe(argv, extra):
             tail = f", {len(held_taken)} of them were held back until now" if held_taken else ""
             notify("Updates installed", f"{len(install)} packages{tail}. " + ("A reboot is advised." if held_taken else ""))
         else:
-            notify("Updates did not install", "dnf stopped without finishing; nothing is half-installed. Run nemo-fedora-update --when-safe in a terminal.")
+            notify("Updates did not install", "dnf stopped without finishing; nothing is half-installed. Run neri-fedora-update --when-safe in a terminal.")
     return rc
 
 
@@ -356,7 +356,7 @@ def main(argv):
         print(f"{'a major version jump':<26} (the first number of the version changes)")
         return 0
     if not is_fedora():
-        print("nemo-fedora-update works on Fedora (and systems built on it) with dnf; this is not one.")
+        print("neri-fedora-update works on Fedora (and systems built on it) with dnf; this is not one.")
         return 2
     if "--timer" in argv:
         i = argv.index("--timer")
@@ -389,7 +389,7 @@ def main(argv):
         print("\nnote: " + n)
     log(f"check: {len(safe)} safe, {len(held)} held")
     if "--apply" not in argv:
-        print("\nthis was only a check. To apply the safe ones: nemo-fedora-update --apply")
+        print("\nthis was only a check. To apply the safe ones: neri-fedora-update --apply")
         return 0
     include_held = "--include-held" in argv
     if include_held:

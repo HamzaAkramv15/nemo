@@ -1,8 +1,8 @@
 {
-  "format": "nemo-bundle",
+  "format": "neri-bundle",
   "version": 1,
   "kind": "theme",
-  "nemo": "3.0.0",
+  "neri": "3.0.0",
   "name": "High contrast",
   "keepWallpaper": true,
   "settings": {

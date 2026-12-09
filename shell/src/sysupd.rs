@@ -1,5 +1,5 @@
 // Обновления самого дистрибутива в настройках: сколько пакетов ждёт обновления и кнопка «обновить в
-// терминале» (sudo спросит пароль там, шелл его не видит). Fedora — полноценно: `nemo-fedora-update`
+// терминале» (sudo спросит пароль там, шелл его не видит). Fedora — полноценно: `neri-fedora-update`
 // делит обновления на безопасные и удержанные (ядро, графика, основа системы); Arch, Debian/Ubuntu и
 // openSUSE — число ждущих пакетов и обычная команда обновления. Проверка идёт в отдельной нити и только
 // когда страница открыта (не чаще раза в шесть часов): ни таймера, ни фоновых запросов.
@@ -63,7 +63,7 @@ pub struct Sys {
     pub at: u64,
 }
 
-/// ответ `nemo-fedora-update --json`
+/// ответ `neri-fedora-update --json`
 pub fn parse_fedora_json(text: &str) -> Option<Found> {
     let v: serde_json::Value = serde_json::from_str(text.lines().rev().find(|l| l.trim_start().starts_with('{'))?).ok()?;
     let mut held: Vec<(String, usize)> = v["held_by"].as_object()?.iter().map(|(k, n)| (k.clone(), n.as_u64().unwrap_or(0) as usize)).collect();
@@ -96,7 +96,7 @@ pub fn parse_fwupd_json(text: &str) -> Option<usize> {
 
 /// прошивки через fwupd (читает только список, ничего не ставит); None — fwupdmgr нет
 pub fn check_firmware() -> Option<usize> {
-    let exe = nemo_px::paths::find_exe("fwupdmgr")?;
+    let exe = neri_px::paths::find_exe("fwupdmgr")?;
     let out = Command::new(exe).args(["get-updates", "--json", "--no-unreported-check", "--no-metadata-check"]).stdin(Stdio::null()).output().ok()?;
     parse_fwupd_json(&String::from_utf8_lossy(&out.stdout))
 }
@@ -112,9 +112,9 @@ fn check_packages(family: Family) -> Found {
     let fail = |e: String| Found { err: e, ..Default::default() };
     match family {
         Family::Fedora => {
-            let exe = nemo_px::paths::find_exe("nemo-fedora-update");
+            let exe = neri_px::paths::find_exe("neri-fedora-update");
             match exe.as_ref().map(|e| run(&e.to_string_lossy(), &["--json"])) {
-                Some(Ok(t)) => parse_fedora_json(&t).unwrap_or_else(|| fail(crate::tf!("не разобрал ответ nemo-fedora-update", "could not read nemo-fedora-update's answer", "não entendi a resposta do nemo-fedora-update"))),
+                Some(Ok(t)) => parse_fedora_json(&t).unwrap_or_else(|| fail(crate::tf!("не разобрал ответ neri-fedora-update", "could not read neri-fedora-update's answer", "não entendi a resposta do neri-fedora-update"))),
                 Some(Err(e)) => fail(e),
                 None => match run("dnf", &["repoquery", "--upgrades", "--qf", "%{name}\n"]) {
                     Ok(t) => Found { total: t.lines().filter(|l| !l.trim().is_empty() && !l.contains("repositories") && !l.starts_with(' ')).count(), ..Default::default() },
@@ -141,7 +141,7 @@ fn check_packages(family: Family) -> Found {
 /// команда обновления для терминала; None — нет
 pub fn update_command(family: Family) -> Option<&'static str> {
     match family {
-        Family::Fedora => Some("nemo-fedora-update --apply"),
+        Family::Fedora => Some("neri-fedora-update --apply"),
         Family::Arch => Some("sudo pacman -Syu"),
         Family::Debian => Some("sudo apt update && sudo apt upgrade"),
         Family::Suse => Some("sudo zypper refresh && sudo zypper update"),
@@ -151,7 +151,7 @@ pub fn update_command(family: Family) -> Option<&'static str> {
 
 /// запустить проверку в нити, если пора (page открыта, не чаще раза в шесть часов)
 pub fn start(st: &mut State, tx: Sender<Msg>, force: bool) {
-    let now = nemo_px::time::unix_now();
+    let now = neri_px::time::unix_now();
     let s = &mut st.sys_upd;
     let (fam, _) = s.fam.get_or_insert_with(detect).clone();
     if s.checking || (!force && s.found.is_some() && now.saturating_sub(s.at) < 6 * 3600) {
@@ -165,7 +165,7 @@ pub fn start(st: &mut State, tx: Sender<Msg>, force: bool) {
 
 /// включён ли суточный таймер «ставить, когда безопасно» (его юнит лежит в пользовательском systemd)
 pub fn safe_timer_on() -> bool {
-    nemo_px::paths::config_dir().join("systemd/user/nemo-safe-update.timer").exists()
+    neri_px::paths::config_dir().join("systemd/user/neri-safe-update.timer").exists()
 }
 
 #[cfg(test)]
@@ -216,6 +216,6 @@ mod tests {
             assert!(update_command(f).is_some(), "{f:?}");
         }
         assert!(update_command(Family::Other).is_none());
-        assert!(update_command(Family::Fedora).unwrap().starts_with("nemo-fedora-update"));
+        assert!(update_command(Family::Fedora).unwrap().starts_with("neri-fedora-update"));
     }
 }

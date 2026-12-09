@@ -137,14 +137,14 @@ pub struct SwGpu {
     pub env: Vec<(String, String)>,
 }
 
-/// where the variables came from, for `nemo doctor games` and the game's page
+/// where the variables came from, for `neri doctor games` and the game's page
 #[derive(Clone, Debug, PartialEq)]
 pub enum Why {
     /// nothing to set: the system's default is what was asked for
     Default,
     /// the system's own table (switcheroo-control) gave them
     System,
-    /// Nemo's table for this vendor and driver
+    /// Neri's table for this vendor and driver
     Table(&'static str),
     /// the dedicated card was asked for and cannot be used (the verdict says why): no variables, the game runs on what works
     DiscreteUnavailable(Verdict),
@@ -313,7 +313,7 @@ mod tests {
     use std::os::unix::fs::symlink;
 
     fn tree(devs: &[(&str, &str, &str, Option<&str>)]) -> std::path::PathBuf {
-        let d = nemo_px::paths::private_tmp("nemo-gpu-lib").unwrap();
+        let d = neri_px::paths::private_tmp("neri-gpu-lib").unwrap();
         let pci = d.join("sys/bus/pci/devices");
         std::fs::create_dir_all(&pci).unwrap();
         for (addr, vendor, class, drv) in devs {
@@ -398,7 +398,7 @@ mod tests {
         let e = env_of(&[INTEL, NV], Choice::Discrete, Some(&sw));
         assert_eq!(e.why, Why::System);
         assert_eq!(e.vars, sw[1].env);
-        // the default card's variables are never used for the dedicated choice, and a table with nothing for it falls back to Nemo's own
+        // the default card's variables are never used for the dedicated choice, and a table with nothing for it falls back to Neri's own
         let only_default = [sw[0].clone()];
         assert_eq!(env_of(&[INTEL, NV], Choice::Discrete, Some(&only_default)).why, Why::Table("nvidia"));
     }

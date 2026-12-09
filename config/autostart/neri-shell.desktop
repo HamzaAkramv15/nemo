@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=neri
+Comment=The neri shell, for a session whose niri config does not start it yet
+Exec=neri-shell autostart
+OnlyShowIn=niri;
+NoDisplay=true

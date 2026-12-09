@@ -1,4 +1,4 @@
-// Игры: правила niri для игровых окон (на весь экран, VRR, разрывы на nemo-niri, кеш шейдеров)
+// Игры: правила niri для игровых окон (на весь экран, VRR, разрывы на neri-niri, кеш шейдеров)
 // и игровой режим шелла: пока игра (или любое окно на весь экран) в фокусе — уведомления
 // молча уходят в историю, а профиль питания — «производительность»; после — как было.
 
@@ -43,8 +43,8 @@ pub fn is_game(set: &crate::config::Settings, app_id: &str) -> bool {
 }
 
 /// часть rules.kdl: правило игровых окон и кеш шейдеров
-pub fn kdl(set: &crate::config::Settings, nemo: bool, l: &mut Vec<String>) {
-    let tearing = set.game_tearing && nemo;
+pub fn kdl(set: &crate::config::Settings, neri: bool, l: &mut Vec<String>) {
+    let tearing = set.game_tearing && neri;
     // скруглённые углы обрезали бы угол картинки и интерфейса игры
     let square = set.num("win_radius") > 0;
     if set.game_fullscreen || set.game_vrr || tearing || square || set.game_workspace {
@@ -67,7 +67,7 @@ pub fn kdl(set: &crate::config::Settings, nemo: bool, l: &mut Vec<String>) {
             l.push("    variable-refresh-rate true".into());
         }
         if tearing {
-            // nemo-niri: кадр — сразу, без ожидания vblank (меньше задержка, возможны разрывы)
+            // neri-niri: кадр — сразу, без ожидания vblank (меньше задержка, возможны разрывы)
             l.push("    allow-tearing true".into());
         }
         if square {
@@ -153,25 +153,25 @@ impl App {
     }
 }
 
-/// a game of the list as the page shows it (the files of `nemo-game` are read here, nothing more: the launcher is its own program)
+/// a game of the list as the page shows it (the files of `neri-game` are read here, nothing more: the launcher is its own program)
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GameRow {
     pub id: String,
     pub name: String,
     pub preset: String,
     pub gpu: String,
-    /// the first step that fails for this game (`nemo-game doctor`), if any: «step»: what to do
+    /// the first step that fails for this game (`neri-game doctor`), if any: «step»: what to do
     pub problem: Option<String>,
 }
 
-/// the keys of the settings page (the same as `nemo-game show` prints)
+/// the keys of the settings page (the same as `neri-game show` prints)
 const KEYS: [&str; 10] = ["gpu", "window", "scale", "upscale", "fps", "sync", "shader_cache", "overlay", "gamemode", "backup_saves"];
 const PRESETS: [&str; 4] = ["balanced", "performance", "quality", "compatibility"];
 const CARDS: [&str; 3] = ["auto", "integrated", "discrete"];
 
-/// the games of ~/.local/share/nemo/games, by name, with the problem `nemo-game doctor` finds for each
+/// the games of ~/.local/share/neri/games, by name, with the problem `neri-game doctor` finds for each
 pub fn load_list() -> Vec<GameRow> {
-    let dir = nemo_px::paths::home().join(".local/share/nemo/games");
+    let dir = neri_px::paths::home().join(".local/share/neri/games");
     let mut v: Vec<GameRow> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -186,7 +186,7 @@ pub fn load_list() -> Vec<GameRow> {
         .collect();
     v.sort_by_key(|g| g.name.to_lowercase());
     // one call for all of them: lines «✗ Name   stops at «step»: detail»
-    if let Ok(o) = std::process::Command::new("nemo-game").arg("doctor").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() {
+    if let Ok(o) = std::process::Command::new("neri-game").arg("doctor").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() {
         for l in String::from_utf8_lossy(&o.stdout).lines() {
             // «✗ ID<TAB>Name<TAB>stops at «step»: detail»: matched by the id, so that «Portal» never takes the line of «Portal 2»
             if let Some(rest) = l.strip_prefix("✗ ") {
@@ -202,9 +202,9 @@ pub fn load_list() -> Vec<GameRow> {
     v
 }
 
-/// the settings of one game as `nemo-game show` prints them: (key, value)
+/// the settings of one game as `neri-game show` prints them: (key, value)
 pub fn load_items(id: &str) -> Vec<(String, String)> {
-    let o = std::process::Command::new("nemo-game").args(["show", id]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+    let o = std::process::Command::new("neri-game").args(["show", id]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
     String::from_utf8_lossy(&o.map(|o| o.stdout).unwrap_or_default())
         .lines()
         .filter_map(|l| {
@@ -228,7 +228,7 @@ pub fn load_async(tx: calloop::channel::Sender<crate::app::Msg>) {
     });
 }
 
-/// the `nemo-game` arguments that move a game to its next preset (`card` false) or next card (`card` true)
+/// the `neri-game` arguments that move a game to its next preset (`card` false) or next card (`card` true)
 pub fn next_setting(g: &GameRow, card: bool) -> Vec<String> {
     let next = |list: &[&str], cur: &str| list[(list.iter().position(|x| *x == cur).map(|i| i + 1).unwrap_or(0)) % list.len()].to_string();
     if card {
@@ -265,7 +265,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_fullscreen", None);
     crate::schema::toggle(ui, st, R::new(r, y, half, 40), "game_vrr", None);
     y += 46;
-    let hint = if st.niri.nemo { "меньше задержка, возможны разрывы" } else { "нужен nemo-niri (наш форк)" };
+    let hint = if st.niri.neri { "меньше задержка, возможны разрывы" } else { "нужен neri-niri (наш форк)" };
     crate::schema::toggle(ui, st, R::new(l, y, half, 40), "game_tearing", Some(hint));
     y += 46;
     // свои игры: какие ещё окна считать играми
@@ -293,7 +293,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     // your games: start, preset, card; the first step that fails is said under the name
     y = title(ui, b.x, y, b.w, "твои игры");
     if st.game_list.is_empty() {
-        nemo_px::states::empty_state(ui, R::new(b.x, y, b.w, 120), "play", "пока пусто", "nemo-game scan (Steam) · nemo-game add · .exe: клик", None);
+        neri_px::states::empty_state(ui, R::new(b.x, y, b.w, 120), "play", "пока пусто", "neri-game scan (Steam) · neri-game add · .exe: клик", None);
         y += 130;
     }
     for (i, g) in st.game_list.iter().enumerate() {

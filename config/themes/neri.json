@@ -1,12 +1,12 @@
 {
-  "format": "nemo-bundle",
+  "format": "neri-bundle",
   "version": 1,
   "kind": "theme",
-  "nemo": "3.0.0",
-  "name": "Nemo",
+  "neri": "3.0.0",
+  "name": "Neri",
   "keepWallpaper": true,
   "settings": {
-    "preset": "nemo",
+    "preset": "neri",
     "corners": "notch",
     "radius": -1,
     "shadow": "soft",
@@ -17,7 +17,7 @@
     "fontMono": "",
     "iconPixel": true,
     "iconStyle": "normal",
-    "cursor": "nemo",
+    "cursor": "neri",
     "reveal": "dither",
     "revealGrain": 1
   }

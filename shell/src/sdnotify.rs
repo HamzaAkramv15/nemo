@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn a_message_reaches_a_path_socket_and_an_abstract_one() {
-        let dir = std::env::temp_dir().join(format!("nemo-sdnotify-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("neri-sdnotify-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("notify.sock");
         let rx = UnixDatagram::bind(&p).unwrap();
@@ -51,7 +51,7 @@ mod tests {
         assert_eq!(&buf[..n], b"READY=1");
         // abstract: the receiver binds the same name
         use std::os::linux::net::SocketAddrExt;
-        let name = format!("nemo-test-{}", std::process::id());
+        let name = format!("neri-test-{}", std::process::id());
         let a = std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes()).unwrap();
         let rx2 = UnixDatagram::bind_addr(&a).unwrap();
         send_to(&format!("@{name}"), "WATCHDOG=1").unwrap();

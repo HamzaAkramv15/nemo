@@ -1,5 +1,5 @@
 // "Why will this game not start?": the steps a start goes through, each checked on its own, and the first one that fails named. This is what
-// `nemo-game check ID` and `nemo doctor games` show; the same checks run before a start so that the notification can say the step.
+// `neri-game check ID` and `neri doctor games` show; the same checks run before a start so that the notification can say the step.
 
 use crate::registry::{Game, Kind};
 use std::path::Path;
@@ -16,7 +16,7 @@ pub struct Step {
 pub struct Machine<'a> {
     pub home: &'a Path,
     pub on_path: &'a dyn Fn(&str) -> bool,
-    pub rt: &'a nemo_gpu::Report,
+    pub rt: &'a neri_gpu::Report,
     /// is there a display for programs that want X (DISPLAY set)
     pub x_display: bool,
     /// the 32-bit Vulkan loader is installed
@@ -34,7 +34,7 @@ pub fn check(g: &Game, m: &Machine) -> Vec<Step> {
     match g.kind {
         Kind::Steam => {
             v.push(step("steam", (m.on_path)("steam"), "Steam must be installed (sudo dnf install steam)"));
-            v.push(step("game", g.appid.is_some(), "a Steam game has a number: nemo-game scan"));
+            v.push(step("game", g.appid.is_some(), "a Steam game has a number: neri-game scan"));
         }
         Kind::Native | Kind::Windows => {
             let exe = g.exe.as_deref();
@@ -49,24 +49,24 @@ pub fn check(g: &Game, m: &Machine) -> Vec<Step> {
             } else {
                 v.push(step("umu-launcher", (m.on_path)("umu-run"), "sudo dnf install umu-launcher"));
                 let runner = crate::launch::find_runner(m.home, &g.runner);
-                v.push(step("runner", runner.is_some(), if g.runner.is_empty() { "no Proton runner: nemo-game prepare".to_string() } else { format!("runner {} is not there: nemo-game prepare, or change the setting", g.runner) }));
+                v.push(step("runner", runner.is_some(), if g.runner.is_empty() { "no Proton runner: neri-game prepare".to_string() } else { format!("runner {} is not there: neri-game prepare, or change the setting", g.runner) }));
                 v.push(step("32-bit Vulkan", m.lib32_vulkan, "many Windows games need it: sudo dnf install vulkan-loader.i686 mesa-vulkan-drivers.i686"));
             }
             v.push(step("display", m.x_display, "no X display: xwayland-satellite must be running (it starts with niri)"));
         }
     }
     // the card the game was told to use
-    let choice = nemo_gpu::Choice::parse(&g.gpu);
-    if choice == nemo_gpu::Choice::Discrete {
-        let verdict = nemo_gpu::verdict(m.rt, None);
-        let env = nemo_gpu::launch_env(m.rt, &verdict, choice, None);
-        let ok = !matches!(env.why, nemo_gpu::Why::DiscreteUnavailable(_));
-        v.push(step("dedicated card", ok, "it was asked for and is not available (off in the BIOS or no driver): the game runs on the other card; nemo doctor games says why"));
+    let choice = neri_gpu::Choice::parse(&g.gpu);
+    if choice == neri_gpu::Choice::Discrete {
+        let verdict = neri_gpu::verdict(m.rt, None);
+        let env = neri_gpu::launch_env(m.rt, &verdict, choice, None);
+        let ok = !matches!(env.why, neri_gpu::Why::DiscreteUnavailable(_));
+        v.push(step("dedicated card", ok, "it was asked for and is not available (off in the BIOS or no driver): the game runs on the other card; neri doctor games says why"));
     }
     // how the last start ended (not what an old log says: a failure that a retry cured is gone)
     if let Some(l) = m.last {
         let ok = l.code == Some(0);
-        let detail = l.findings.first().map(|id| crate::rules::text(id, "en").to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "it ended with an error and the log shows no cause: nemo-game diagnose".into());
+        let detail = l.findings.first().map(|id| crate::rules::text(id, "en").to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "it ended with an error and the log shows no cause: neri-game diagnose".into());
         v.push(step("last start", ok, detail));
     }
     v
@@ -81,28 +81,28 @@ pub fn first_failure(steps: &[Step]) -> Option<&Step> {
 mod tests {
     use super::*;
 
-    fn m<'a>(home: &'a Path, on: &'a dyn Fn(&str) -> bool, rt: &'a nemo_gpu::Report, last: Option<&'a crate::launch::Last>) -> Machine<'a> {
+    fn m<'a>(home: &'a Path, on: &'a dyn Fn(&str) -> bool, rt: &'a neri_gpu::Report, last: Option<&'a crate::launch::Last>) -> Machine<'a> {
         Machine { home, on_path: on, rt, x_display: true, lib32_vulkan: true, last }
     }
     fn tmp(t: &str) -> std::path::PathBuf {
-        nemo_px::paths::private_tmp(t).unwrap()
+        neri_px::paths::private_tmp(t).unwrap()
     }
 
     #[test]
     fn a_windows_game_on_a_bare_machine_fails_at_the_first_missing_step_in_order() {
-        let h = tmp("nemo-check-bare");
+        let h = tmp("neri-check-bare");
         let exe = h.join("g.exe");
         std::fs::write(&exe, "").unwrap();
         let mut g = Game::new("G", Kind::Windows);
         g.exe = Some(exe);
-        let rt = nemo_gpu::Report::default();
+        let rt = neri_gpu::Report::default();
         let none = |_: &str| false;
         let steps = check(&g, &m(&h, &none, &rt, None));
         assert_eq!(first_failure(&steps).unwrap().name, "umu-launcher");
         let have = |_: &str| true;
         let steps = check(&g, &m(&h, &have, &rt, None));
         assert_eq!(first_failure(&steps).unwrap().name, "runner", "umu is there, the runner is not");
-        let rd = h.join(".local/share/nemo/runners/GE-Proton10-4");
+        let rd = h.join(".local/share/neri/runners/GE-Proton10-4");
         std::fs::create_dir_all(&rd).unwrap();
         std::fs::write(rd.join("proton"), "").unwrap();
         assert!(first_failure(&check(&g, &m(&h, &have, &rt, None))).is_none(), "everything is there");
@@ -117,8 +117,8 @@ mod tests {
 
     #[test]
     fn a_missing_program_a_missing_permission_and_a_known_log_line_are_named() {
-        let h = tmp("nemo-check-prog");
-        let rt = nemo_gpu::Report::default();
+        let h = tmp("neri-check-prog");
+        let rt = neri_gpu::Report::default();
         let have = |_: &str| true;
         let mut g = Game::new("N", Kind::Native);
         assert_eq!(first_failure(&check(&g, &m(&h, &have, &rt, None))).unwrap().name, "program");
@@ -145,8 +145,8 @@ mod tests {
 
     #[test]
     fn steam_games_need_steam_and_a_number() {
-        let h = tmp("nemo-check-steam");
-        let rt = nemo_gpu::Report::default();
+        let h = tmp("neri-check-steam");
+        let rt = neri_gpu::Report::default();
         let mut g = Game::new("P", Kind::Steam);
         let none = |_: &str| false;
         assert_eq!(first_failure(&check(&g, &m(&h, &none, &rt, None))).unwrap().name, "steam");

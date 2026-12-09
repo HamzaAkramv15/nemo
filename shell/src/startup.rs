@@ -3,13 +3,13 @@
 // файл пользователя перекрывает системный с тем же именем, Hidden=true и
 // X-GNOME-Autostart-enabled=false выключают запись, OnlyShowIn/NotShowIn решают, для этого ли она
 // рабочего стола. Выключение системной записи — маленький файл-пометка у пользователя (с
-// комментарием «# nemo:»), включение его убирает; своих файлов человека мы не стираем, а правим две
+// комментарием «# neri:»), включение его убирает; своих файлов человека мы не стираем, а правим две
 // строки. Ничего не запускается и не останавливается: меняется только то, что будет при следующем входе.
 // i18n: inline pairs
 
 use std::path::{Path, PathBuf};
 
-const MARK: &str = "# nemo:";
+const MARK: &str = "# neri:";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
@@ -207,7 +207,7 @@ pub fn tab(ui: &mut crate::ui::Ui, st: &crate::app::State, b: crate::gfx::R) {
     let _ = st;
     for (i, e) in list.iter().enumerate() {
         if e.other_desktop {
-            ui.text_in(nemo_px::font::PX, R::new(b.x + 4, y, b.w - 4, 24), &format!("{}  ·  {}", e.name, crate::i18n::tr("не для этого рабочего стола")), t.text_faint);
+            ui.text_in(neri_px::font::PX, R::new(b.x + 4, y, b.w - 4, 24), &format!("{}  ·  {}", e.name, crate::i18n::tr("не для этого рабочего стола")), t.text_faint);
             y += 26;
             continue;
         }
@@ -216,10 +216,10 @@ pub fn tab(ui: &mut crate::ui::Ui, st: &crate::app::State, b: crate::gfx::R) {
         y += 46;
     }
     if list.is_empty() {
-        nemo_px::states::empty_state(ui, R::new(b.x, y - 20, b.w, 150), "power", "в автозапуске ничего нет", "программы, которые запускаются при входе, появятся здесь", None);
+        neri_px::states::empty_state(ui, R::new(b.x, y - 20, b.w, 150), "power", "в автозапуске ничего нет", "программы, которые запускаются при входе, появятся здесь", None);
         y += 120;
     }
-    ui.text_in(nemo_px::font::PX, R::new(b.x, y + 8, b.w, 24), "выключение — файл-пометка в ~/.config/autostart; убрать его — включить", t.text_faint);
+    ui.text_in(neri_px::font::PX, R::new(b.x, y + 8, b.w, 24), "выключение — файл-пометка в ~/.config/autostart; убрать его — включить", t.text_faint);
 }
 
 #[cfg(test)]
@@ -227,7 +227,7 @@ mod tests {
     use super::*;
 
     fn tmp(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("nemo-startup-{tag}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("neri-startup-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d

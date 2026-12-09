@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `cargo test` for the shell workspace in a throwaway home: HOME and every XDG folder point into a temporary directory, so no test can
-# touch the real ~/.config/nemo, ~/.local/state/nemo or ~/.cache (finding #6: tests used to write the update keys into the real state
+# touch the real ~/.config/neri, ~/.local/state/neri or ~/.cache (finding #6: tests used to write the update keys into the real state
 # folder). Afterwards it checks that the real state folder's files did not change under us and that the tests really wrote into the
 # throwaway home (so a test that bypasses the environment is noticed).
 #   tools/test.sh [cargo test arguments...]     default: --release --locked --workspace --quiet
@@ -9,14 +9,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REAL_HOME="$HOME"
 export CARGO_HOME="${CARGO_HOME:-$REAL_HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$REAL_HOME/.rustup}"
 # the real files that only a test (never the running desktop) would rewrite: the update key list
-real_keys="$REAL_HOME/.local/state/nemo/update-keys"
+real_keys="$REAL_HOME/.local/state/neri/update-keys"
 before=""; [[ -e $real_keys ]] && before="$(stat -c '%Y %s' "$real_keys")"
 TH="$(mktemp -d)"
 trap 'rm -rf "$TH"' EXIT
 mkdir -p "$TH/home" "$TH/run"; chmod 700 "$TH/run"
 args=("$@"); ((${#args[@]})) || args=(--release --locked --workspace --quiet)
 mkdir -p "$TH/greet-look"
-env NEMO_GREET_LOOK="$TH/greet-look" HOME="$TH/home" XDG_CONFIG_HOME="$TH/home/.config" XDG_STATE_HOME="$TH/home/.local/state" XDG_DATA_HOME="$TH/home/.local/share" \
+env NERI_GREET_LOOK="$TH/greet-look" HOME="$TH/home" XDG_CONFIG_HOME="$TH/home/.config" XDG_STATE_HOME="$TH/home/.local/state" XDG_DATA_HOME="$TH/home/.local/share" \
   XDG_CACHE_HOME="$TH/home/.cache" XDG_RUNTIME_DIR="$TH/run" cargo test --manifest-path "$ROOT/shell/Cargo.toml" "${args[@]}"
 rc=$?
 after=""; [[ -e $real_keys ]] && after="$(stat -c '%Y %s' "$real_keys")"

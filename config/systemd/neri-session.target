@@ -1,0 +1,5 @@
+# neri: what runs with the session when `neri session enable` is on: the shell (and, in time, the other services).
+[Unit]
+Description=Neri desktop session
+Wants=neri-shell.service
+After=graphical-session.target

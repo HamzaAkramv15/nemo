@@ -10,7 +10,7 @@ summary_update() {
     exit 1
   fi
   say "$(t "обновлено" "updated" "atualizado")"
-  [[ -s $STATE/packages-needed ]] && note "$("$BIN/nemo-shell" update need --print 2>/dev/null)"
+  [[ -s $STATE/packages-needed ]] && note "$("$BIN/neri-shell" update need --print 2>/dev/null)"
   exit 0
 }
 
@@ -40,12 +40,12 @@ summary_install() {
   fi
   if [[ -s $STATE/packages-needed ]] && ((!DRY)); then
     warn "$(t "для выбранного не хватает пакетов — одна команда (или настройки → обновления):" "the chosen components miss packages; one command (or settings → updates):" "faltam pacotes para os componentes escolhidos; um comando (ou configurações → atualizações):")"
-    note "$("$BIN/nemo-shell" update need --print 2>/dev/null)"
+    note "$("$BIN/neri-shell" update need --print 2>/dev/null)"
   fi
   if [[ $FAM == nixos ]]; then
     printf '\n  %s%s%s\n' "$T" "$(t "NixOS: система — через flake (docs/PACKAGING.md):" "NixOS: the system goes through the flake (docs/PACKAGING.md):" "NixOS: o sistema vai pelo flake (docs/PACKAGING.md):")" "$R"
-    note "inputs.nemo.url = \"github:HamzaAkramv15/nemo\";"
-    note "imports = [ nemo.nixosModules.default ];  programs.nemo.enable = true;"
+    note "inputs.neri.url = \"github:HamzaAkramv15/neri\";"
+    note "imports = [ neri.nixosModules.default ];  programs.neri.enable = true;"
   fi
   # a run that stopped (the reason is above) did not get to niri: the hint would only mislead
   niri_ok || ((DRY || BUILD_FAILED)) || on fork || warn "$(t "нужен niri {} или новее — поставь его или запусти без --no-fork" "niri {} or newer is required: install it or rerun without --no-fork" "niri {} ou superior é necessário: instale ou execute novamente sem --no-fork" "$NIRI_MIN")"
@@ -78,5 +78,5 @@ summary_install() {
   fi
   printf '
   %s%s%s
-' "$F" "$(t "справка: nemo help · настройка ещё раз: nemo setup · удалить: ./install.sh --uninstall" "help: nemo help · setup again: nemo setup · remove: ./install.sh --uninstall" "ajuda: nemo help · configurar de novo: nemo setup · remover: ./install.sh --uninstall")" "$R"
+' "$F" "$(t "справка: neri help · настройка ещё раз: neri setup · удалить: ./install.sh --uninstall" "help: neri help · setup again: neri setup · remove: ./install.sh --uninstall" "ajuda: neri help · configurar de novo: neri setup · remover: ./install.sh --uninstall")" "$R"
 }

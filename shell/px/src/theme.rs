@@ -1,5 +1,5 @@
 // Тема из одного акцента: все оттенки выводятся из него.
-// Набор цветов уходит в ~/.local/state/nemo/palette.json — по нему tools/theme.py
+// Набор цветов уходит в ~/.local/state/neri/palette.json — по нему tools/theme.py
 // перекрашивает Qt, KDE, GTK, kitty, fastfetch, рамки niri и рисует обои.
 
 use crate::gfx::C;
@@ -11,8 +11,8 @@ pub struct Preset {
 }
 
 pub const PRESETS: &[Preset] = &[
-    // Nemo: сиреневый на тёмном графите; первый в списке и палитра по умолчанию
-    Preset { id: "nemo", name: "Nemo", accent: 0xa78bfa },
+    // Neri: сиреневый на тёмном графите; первый в списке и палитра по умолчанию
+    Preset { id: "neri", name: "Neri", accent: 0xa78bfa },
     Preset { id: "blood", name: "кровь", accent: 0xc4161c },
     Preset { id: "ash", name: "пепел", accent: 0xa8a29c },
     Preset { id: "sakura", name: "сакура", accent: 0xd9577c },

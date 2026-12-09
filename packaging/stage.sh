@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Put the ready binaries where a system-wide package wants them. For packagers: PKGBUILD, .deb, RPM,
 # ebuild call it with the package's root in --destdir. A home-folder install is install.sh's job.
-#   stage.sh --prefix /usr --destdir "$pkgdir" [--managed] [--only nemo-shell|nemo-files|…]
+#   stage.sh --prefix /usr --destdir "$pkgdir" [--managed] [--only neri-shell|neri-files|…]
 # --managed leaves the mark that hands updates and modules to the package manager (the updater stays off).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,37 +26,37 @@ service() { # the source file, the program it starts
 }
 licence() { install -Dm644 "$HERE/LICENSE" "$D/share/licenses/$1/LICENSE"; }
 M="$HERE/modules"
-if want nemo-shell; then
-  install -Dm755 "$HERE/bin/nemo-shell" "$D/bin/nemo-shell"
-  ln -sfn nemo-shell "$D/bin/nemo"
+if want neri-shell; then
+  install -Dm755 "$HERE/bin/neri-shell" "$D/bin/neri-shell"
+  ln -sfn neri-shell "$D/bin/neri"
   # the first login of a packaged install: niri's own config does not start the shell yet
-  install -Dm644 "$HERE/config/autostart/nemo-shell.desktop" "$DESTDIR/etc/xdg/autostart/nemo-shell.desktop"
-  install -Dm644 -t "$D/share/fonts/nemo" "$HERE"/fonts/*.ttf
-  install -Dm644 -t "$D/share/licenses/nemo-shell" "$HERE"/fonts/OFL-*.txt
-  install -Dm644 -t "$D/share/nemo" "$HERE/config/kitty/nemo.conf" "$HERE/config/fontconfig/50-nemo-pixel.conf"
-  ((MANAGED)) && install -Dm644 /dev/null "$D/share/nemo/package-managed"
-  licence nemo-shell
+  install -Dm644 "$HERE/config/autostart/neri-shell.desktop" "$DESTDIR/etc/xdg/autostart/neri-shell.desktop"
+  install -Dm644 -t "$D/share/fonts/neri" "$HERE"/fonts/*.ttf
+  install -Dm644 -t "$D/share/licenses/neri-shell" "$HERE"/fonts/OFL-*.txt
+  install -Dm644 -t "$D/share/neri" "$HERE/config/kitty/neri.conf" "$HERE/config/fontconfig/50-neri-pixel.conf"
+  ((MANAGED)) && install -Dm644 /dev/null "$D/share/neri/package-managed"
+  licence neri-shell
   # the shell's services (polkit window, screen sharing, automount): part of the shell's package
-  install -Dm755 "$HERE/bin/nemo-agents" "$D/bin/nemo-agents"
-  install -Dm644 "$M/nemo-agents/config/nemo-agents.portal" "$D/share/xdg-desktop-portal/portals/nemo-agents.portal"
-  service "$M/nemo-agents/config/org.freedesktop.impl.portal.desktop.nemoagents.service" nemo-agents
+  install -Dm755 "$HERE/bin/neri-agents" "$D/bin/neri-agents"
+  install -Dm644 "$M/neri-agents/config/neri-agents.portal" "$D/share/xdg-desktop-portal/portals/neri-agents.portal"
+  service "$M/neri-agents/config/org.freedesktop.impl.portal.desktop.neriagents.service" neri-agents
 fi
-for m in nemo-files nemo-view nemo-play nemo-shot; do
+for m in neri-files neri-view neri-play neri-shot; do
   want "$m" || continue
   install -Dm755 "$HERE/bin/$m" "$D/bin/$m"
   licence "$m"
   [[ -f $M/$m/config/$m.desktop ]] && install -Dm644 "$M/$m/config/$m.desktop" "$D/share/applications/$m.desktop"
 done
-if want nemo-files; then
-  install -Dm644 "$M/nemo-files/config/nemo.portal" "$D/share/xdg-desktop-portal/portals/nemo.portal"
-  service "$M/nemo-files/config/org.freedesktop.impl.portal.desktop.nemo.service" nemo-files
+if want neri-files; then
+  install -Dm644 "$M/neri-files/config/neri.portal" "$D/share/xdg-desktop-portal/portals/neri.portal"
+  service "$M/neri-files/config/org.freedesktop.impl.portal.desktop.neri.service" neri-files
   # no org.freedesktop.FileManager1 here: Nautilus owns that system file, and «show in folder» for every
-  # app is each person's choice (`nemo-files install` asks and puts it into the home folder)
+  # app is each person's choice (`neri-files install` asks and puts it into the home folder)
 fi
-if want nemo-greet; then
-  # the login screen finds bin/nemo-greet from libexec/nemo and its fonts in share/nemo-greet/fonts (docs/PACKAGING.md)
-  install -Dm755 "$HERE/bin/nemo-greet" "$D/bin/nemo-greet"
-  install -Dm755 "$M/nemo-greet/greet-session" "$D/libexec/nemo/greet-session"
-  install -Dm644 -t "$D/share/nemo-greet/fonts" "$M/nemo-greet/fonts/Tiny5.ttf" "$M/nemo-greet/fonts/DotGothic16-Regular.ttf"
-  licence nemo-greet
+if want neri-greet; then
+  # the login screen finds bin/neri-greet from libexec/neri and its fonts in share/neri-greet/fonts (docs/PACKAGING.md)
+  install -Dm755 "$HERE/bin/neri-greet" "$D/bin/neri-greet"
+  install -Dm755 "$M/neri-greet/greet-session" "$D/libexec/neri/greet-session"
+  install -Dm644 -t "$D/share/neri-greet/fonts" "$M/neri-greet/fonts/Tiny5.ttf" "$M/neri-greet/fonts/DotGothic16-Regular.ttf"
+  licence neri-greet
 fi

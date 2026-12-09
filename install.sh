@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# NEMO: the minimal install. One command, from anywhere, as yourself (not root):
+# NERI: the minimal install. One command, from anywhere, as yourself (not root):
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/HamzaAkramv15/nemo/main/install.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/HamzaAkramv15/neri/main/install.sh)
 #
-# It puts in niri, the Nemo shell and what the desktop cannot start without. Everything else (files,
+# It puts in niri, the Neri shell and what the desktop cannot start without. Everything else (files,
 # player, screenshots, login screen, themes) is chosen in the graphical setup at the first login.
 #
 # A release installs ready binaries (x86_64, glibc 2.34 or newer) and asks for no compiler; otherwise it
@@ -12,32 +12,32 @@
 #   ./install.sh --full           the old way: everything now, no first-run setup
 #   ./install.sh --yes            no questions
 #   ./install.sh --dry-run        show the plan, change nothing
-#   ./install.sh --uninstall      remove Nemo, restore what it replaced
-#   ./install.sh --update         rebuild from this tree, keep every setting, no sudo (`nemo update`)
+#   ./install.sh --uninstall      remove Neri, restore what it replaced
+#   ./install.sh --update         rebuild from this tree, keep every setting, no sudo (`neri update`)
 #   ./install.sh --apply "files view …"   install exactly these modules (what the first-run setup runs)
 #
 # Choices: --lang en|ru|pt-BR|es|de|fr|uk|pl  --palette blood|ash|sakura|amber|venom|ice|dusk  --theme dark|light
 #   --look matte|glass|light|solid  --font sans|pixel  --fetch mini|full
 #   --restyle LIST (all, none, or: gtk qt cursor kitty fastfetch btop firefox mangohud foot cava starship)
-# Modules (with --full or --apply): files view play shot login games fork (the services, nemo-agents, come with the shell)
+# Modules (with --full or --apply): files view play shot login games fork (the services, neri-agents, come with the shell)
 #   --no-ID leaves one out, --ID takes it. --no-sudo: the home folder only, no packages.
 # Rarely needed: --no-monocraft, --no-count, --keep-build, --no-anim, --print-packages,
 #   --prebuilt DIR|URL  (a folder or address with the release's archive and SHA256SUMS).
-# Run again over an installed Nemo: it updates and repairs, your choices and settings stay.
+# Run again over an installed Neri: it updates and repairs, your choices and settings stay.
 #
 # Families: Arch, Fedora (incl. atomic), Debian/Ubuntu, openSUSE, Void, Alpine, Gentoo. NixOS: the
 # flake (docs/PACKAGING.md). Anything replaced is kept next to itself as *.bak-DATE.
-# Log: ~/.cache/nemo/install.log. Each module in installer/*.sh holds one job.
+# Log: ~/.cache/neri/install.log. Each module in installer/*.sh holds one job.
 set -uo pipefail
 # the whole script is one block and the modules are read whole when sourced: bash parses all of it
 # before running, so an update of these files mid-run (git pull, an editor) cannot shift lines
 {
 
 # ── bootstrap: started outside the repo (curl | bash) — fetch it and run from there ──
-NEMO_REPO="${NEMO_REPO:-https://github.com/HamzaAkramv15/nemo.git}"
+NERI_REPO="${NERI_REPO:-https://github.com/HamzaAkramv15/neri.git}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
 if [[ ! -f $ROOT/shell/Cargo.toml || ! -f $ROOT/installer/ui.sh ]]; then
-  SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/nemo/src"
+  SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/neri/src"
   if ! command -v git >/dev/null; then
     # a bare system: git is the one thing needed before the installer proper
     pm="" su=""
@@ -51,23 +51,23 @@ if [[ ! -f $ROOT/shell/Cargo.toml || ! -f $ROOT/installer/ui.sh ]]; then
     tty=""
     { : </dev/tty; } 2>/dev/null && tty=/dev/tty
     if [[ -n $pm ]] && { ((EUID == 0)) || [[ -n $su ]]; } && { [[ -n $tty ]] || ((EUID == 0)) || $su -n true 2>/dev/null; }; then
-      echo "nemo: git is needed to fetch the installer, installing it (the administrator password is asked once more later)" >&2
+      echo "neri: git is needed to fetch the installer, installing it (the administrator password is asked once more later)" >&2
       # shellcheck disable=SC2086 # the command and its arguments
-      $su $pm <"${tty:-/dev/null}" || { echo "nemo: could not install git; install it yourself and run this again: $su $pm" >&2; exit 1; }
+      $su $pm <"${tty:-/dev/null}" || { echo "neri: could not install git; install it yourself and run this again: $su $pm" >&2; exit 1; }
     else
-      echo "nemo: git is needed to fetch the installer; install it and run this again${pm:+: $su $pm}" >&2
+      echo "neri: git is needed to fetch the installer; install it and run this again${pm:+: $su $pm}" >&2
       exit 1
     fi
   fi
   if [[ -d $SRC_DIR/.git ]]; then
     # a clone of an older address follows the current one; it may stand on a release tag
-    [[ "$(git -C "$SRC_DIR" remote get-url origin 2>/dev/null)" == "$NEMO_REPO" ]] || git -C "$SRC_DIR" remote set-url origin "$NEMO_REPO"
-    git -C "$SRC_DIR" fetch --quiet --tags origin main || echo "nemo: could not update $SRC_DIR, using it as is" >&2
+    [[ "$(git -C "$SRC_DIR" remote get-url origin 2>/dev/null)" == "$NERI_REPO" ]] || git -C "$SRC_DIR" remote set-url origin "$NERI_REPO"
+    git -C "$SRC_DIR" fetch --quiet --tags origin main || echo "neri: could not update $SRC_DIR, using it as is" >&2
   else
-    echo "nemo: downloading the installer…" >&2
+    echo "neri: downloading the installer…" >&2
     mkdir -p "${SRC_DIR%/*}"
     # history without file contents: small like --depth 1, but updates can compare versions
-    git clone --filter=blob:none "$NEMO_REPO" "$SRC_DIR" || { echo "nemo: git clone $NEMO_REPO failed" >&2; exit 1; }
+    git clone --filter=blob:none "$NERI_REPO" "$SRC_DIR" || { echo "neri: git clone $NERI_REPO failed" >&2; exit 1; }
   fi
   # the newest release (its ready binaries need no compiler); --main: the head of the development branch
   at=""
@@ -75,7 +75,7 @@ if [[ ! -f $ROOT/shell/Cargo.toml || ! -f $ROOT/installer/ui.sh ]]; then
   # by full name: a bare «v3.0.0» would also match a branch of that name, and checkout takes a branch first
   ref="refs/remotes/origin/main"
   [[ -n $at ]] && ref="refs/tags/$at"
-  git -C "$SRC_DIR" checkout --quiet --detach "$ref" || echo "nemo: could not switch $SRC_DIR, using it as is" >&2
+  git -C "$SRC_DIR" checkout --quiet --detach "$ref" || echo "neri: could not switch $SRC_DIR, using it as is" >&2
   # curl … | bash: give the interactive installer the terminal back
   if [[ ! -t 0 ]] && { : </dev/tty; } 2>/dev/null; then exec bash "$SRC_DIR/install.sh" "$@" </dev/tty; fi
   exec bash "$SRC_DIR/install.sh" "$@"
@@ -83,15 +83,15 @@ fi
 
 # ── where things go ─────────────────────────────────────────────────────────
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/nemo"
-STATE="${XDG_STATE_HOME:-$HOME/.local/state}/nemo"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/neri"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/neri"
 BIN="$HOME/.local/bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-# settings of this shell: ~/.config/nemo/shell.json; before 3.0 ~/.config/yami-shell.json (the shell moves it)
-SET_JSON="$CFG/nemo/shell.json"
+# settings of this shell: ~/.config/neri/shell.json; before 3.0 ~/.config/yami-shell.json (the shell moves it)
+SET_JSON="$CFG/neri/shell.json"
 [[ -f $SET_JSON || ! -f $CFG/yami-shell.json ]] || SET_JSON="$CFG/yami-shell.json"
-# the environment variables kept their meaning when YAMI_* became NEMO_*
-for v in $(compgen -e | grep '^YAMI_'); do n="NEMO_${v#YAMI_}"; [[ -n ${!n+x} ]] || export "$n=${!v}"; done
+# the environment variables kept their meaning when YAMI_* became NERI_*
+for v in $(compgen -e | grep '^YAMI_'); do n="NERI_${v#YAMI_}"; [[ -n ${!n+x} ]] || export "$n=${!v}"; done
 unset v n
 # an installation under the old name (yami) moves to the new one first, with its settings (installer/legacy.sh)
 # shellcheck source=/dev/null
@@ -148,8 +148,8 @@ while (($#)); do
 done
 [[ -t 0 && -t 1 ]] || { YES=1; ANIM=0; }
 # the first install is the base alone; the rest comes from the first-run setup. Run again over an
-# installed Nemo it is a repair: the same choice, nothing is dropped and no first-run setup
-if ((!UPDATE && !FULL && !APPLY && !UNINSTALL)) && [[ -f $STATE/install.json && -x $BIN/nemo-shell ]]; then
+# installed Neri it is a repair: the same choice, nothing is dropped and no first-run setup
+if ((!UPDATE && !FULL && !APPLY && !UNINSTALL)) && [[ -f $STATE/install.json && -x $BIN/neri-shell ]]; then
   REPAIR=1
 fi
 ((UPDATE || FULL || APPLY || REPAIR)) || SHELL_ONLY=1
@@ -159,7 +159,7 @@ export GIT_TERMINAL_PROMPT=0
 # ── the modules: each only defines (installer/*.sh) ─────────────────────────
 for m in ui json detect root packages components restyle choices modules prebuilt build apps desktop niri login backup uninstall summary; do
   # shellcheck source=/dev/null
-  . "$ROOT/installer/$m.sh" || { echo "nemo: $ROOT/installer/$m.sh is missing" >&2; exit 1; }
+  . "$ROOT/installer/$m.sh" || { echo "neri: $ROOT/installer/$m.sh is missing" >&2; exit 1; }
 done
 unset m
 
@@ -170,10 +170,10 @@ if ((PRINT_PKGS)); then
   exit 0
 fi
 # `sudo ./install.sh` would put the desktop into root's home: the installer asks for the password
-# itself, only where it is needed (containers and CI run as root on purpose: NEMO_AS_ROOT=1)
-if ((EUID == 0)) && [[ -z ${NEMO_AS_ROOT:-} && -z ${CI:-} ]]; then
-  echo "nemo: run the installer as yourself, not as root: it asks for the password when it needs it" >&2
-  echo "      ./install.sh   (a root shell on purpose, e.g. a container: NEMO_AS_ROOT=1)" >&2
+# itself, only where it is needed (containers and CI run as root on purpose: NERI_AS_ROOT=1)
+if ((EUID == 0)) && [[ -z ${NERI_AS_ROOT:-} && -z ${CI:-} ]]; then
+  echo "neri: run the installer as yourself, not as root: it asks for the password when it needs it" >&2
+  echo "      ./install.sh   (a root shell on purpose, e.g. a container: NERI_AS_ROOT=1)" >&2
   exit 1
 fi
 mkdir -p "$CACHE"
@@ -223,7 +223,7 @@ if ((UPDATE)); then
   plan_desktop  # desktop.sh: fonts, niri config, everything from the palette
   plan_record   # desktop.sh: install record, packages-needed, counter, restart
   run_steps
-  fork_after    # niri.sh: nemo-niri when its patch series moved
+  fork_after    # niri.sh: neri-niri when its patch series moved
   login_after   # login.sh: offers the new login screen
   legacy_cleanup # legacy.sh: the commands and glue files of the old name
   summary_update
@@ -254,7 +254,7 @@ paint
 [[ -t 1 ]] && printf '\e[H\e[J'
 banner $((YES))
 root_begin      # root.sh: the password once
-plan_snapshot   # backup.sh: only over an installed Nemo
+plan_snapshot   # backup.sh: only over an installed Neri
 
 # root steps first: the root shell closes before the build (run_steps, root.sh)
 plan_packages   # packages.sh (git and ssh-keygen too: the next step needs them)
@@ -269,8 +269,8 @@ plan_record
 run_steps
 root_end        # root.sh
 legacy_cleanup  # legacy.sh: the commands and glue files of the old name
-login_after     # login.sh: nemo-greet itself
-fork_after      # niri.sh: nemo-niri (minutes)
+login_after     # login.sh: neri-greet itself
+fork_after      # niri.sh: neri-niri (minutes)
 summary_install # summary.sh
 # a run that stopped half way is a failure for whoever started it
 ((BUILD_FAILED)) && exit 1

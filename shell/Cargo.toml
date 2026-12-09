@@ -1,5 +1,5 @@
 [package]
-name = "nemo-shell"
+name = "neri-shell"
 version = "3.3.1"
 edition = "2021"
 publish = false
@@ -10,7 +10,7 @@ categories = ["gui"]
 license = "MIT"
 
 [[bin]]
-name = "nemo-shell"
+name = "neri-shell"
 path = "src/main.rs"
 
 [features]
@@ -20,14 +20,14 @@ default = ["a11y"]
 # Package managers own upgrades; disable the CLI/GUI updater and scheduled checks.
 package-managed = []
 # Screen-reader support: the accessibility tree of the shell windows over AT-SPI (src/a11y.rs).
-a11y = ["nemo-px/a11y"]
+a11y = ["neri-px/a11y"]
 
 [dependencies]
 # the drawing library lives here (px/); the modules take it by the tag px-vX.Y.Z of this repository
-nemo-px = { path = "px" }
-nemo-gpu = { path = "gpu" }
-# the update model (plan UPD): the shell reads what nemo-updates writes; the readers themselves run in that program
-nemo-updates = { path = "updates" }
+neri-px = { path = "px" }
+neri-gpu = { path = "gpu" }
+# the update model (plan UPD): the shell reads what neri-updates writes; the readers themselves run in that program
+neri-updates = { path = "updates" }
 smithay-client-toolkit = "0.20"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }

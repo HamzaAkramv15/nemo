@@ -1,9 +1,9 @@
-// `nemo-dev preview <target>`: look at one surface or component without opening anything: it renders the shot target, puts it on a
+// `neri-dev preview <target>`: look at one surface or component without opening anything: it renders the shot target, puts it on a
 // checkerboard (so transparency shows), and prints where the picture is. `--watch` rebuilds and re-renders when a source file changes,
 // so a change to the code is a picture a second later. Themes and right-to-left are switches: --theme light, --lang ar.
 //
-//   nemo-dev preview settings:games [--theme dark|light] [--lang CODE] [--watch] [--open] [-o FILE]
-//   nemo-dev preview list            the targets (the same as `nemo-shell shot list`)
+//   neri-dev preview settings:games [--theme dark|light] [--lang CODE] [--watch] [--open] [-o FILE]
+//   neri-dev preview list            the targets (the same as `neri-shell shot list`)
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -48,11 +48,11 @@ fn newest_source(root: &Path) -> SystemTime {
 }
 
 fn render(root: &Path, target: &str, theme: &str, lang: &str, out: &Path) -> Result<PathBuf, String> {
-    let bin = root.join("shell/target/release/nemo-shell");
+    let bin = root.join("shell/target/release/neri-shell");
     if !bin.exists() {
         return Err("build the release shell first: cargo build --release --manifest-path shell/Cargo.toml".into());
     }
-    let dir = std::env::temp_dir().join(format!("nemo-preview-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("neri-preview-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut cmd = Command::new(&bin);
@@ -61,12 +61,12 @@ fn render(root: &Path, target: &str, theme: &str, lang: &str, out: &Path) -> Res
         cmd.args(["--lang", lang]);
     }
     // the clock stands still so a picture does not change by itself between two renders
-    cmd.env("NEMO_FROZEN_NOW", "1795000000");
+    cmd.env("NERI_FROZEN_NOW", "1795000000");
     let o = cmd.output().map_err(|e| e.to_string())?;
     if !o.status.success() {
         return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
     }
-    let png = std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).find(|p| p.extension().and_then(|x| x.to_str()) == Some("png")).ok_or("the shot made no picture (is the target name right? `nemo-dev preview list`)")?;
+    let png = std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).find(|p| p.extension().and_then(|x| x.to_str()) == Some("png")).ok_or("the shot made no picture (is the target name right? `neri-dev preview list`)")?;
     let img = image::open(&png).map_err(|e| e.to_string())?.to_rgba8();
     let mut flat = image::RgbImage::new(img.width(), img.height());
     for (x, y, p) in img.enumerate_pixels() {
@@ -83,11 +83,11 @@ fn render(root: &Path, target: &str, theme: &str, lang: &str, out: &Path) -> Res
 
 pub fn run(args: &[String]) -> i32 {
     let Some(root) = root() else {
-        eprintln!("preview: run it inside the nemo repository");
+        eprintln!("preview: run it inside the neri repository");
         return 2;
     };
     if args.first().map(|s| s.as_str()) == Some("list") {
-        let st = Command::new(root.join("shell/target/release/nemo-shell")).args(["shot", "list"]).status();
+        let st = Command::new(root.join("shell/target/release/neri-shell")).args(["shot", "list"]).status();
         return if st.map(|s| s.success()).unwrap_or(false) { 0 } else { 1 };
     }
     let (mut target, mut theme, mut lang, mut watch, mut open, mut out) = (String::new(), "dark".to_string(), String::new(), false, false, None::<PathBuf>);
@@ -104,10 +104,10 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     if target.is_empty() {
-        eprintln!("usage: nemo-dev preview <target> [--theme dark|light] [--lang CODE] [--watch] [--open] [-o FILE] | list");
+        eprintln!("usage: neri-dev preview <target> [--theme dark|light] [--lang CODE] [--watch] [--open] [-o FILE] | list");
         return 2;
     }
-    let out = out.unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cache/nemo/preview").join(format!("{}.png", target.replace(':', "-"))));
+    let out = out.unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cache/neri/preview").join(format!("{}.png", target.replace(':', "-"))));
     let mut opened = false;
     loop {
         let t0 = std::time::Instant::now();
@@ -130,13 +130,13 @@ pub fn run(args: &[String]) -> i32 {
             return 0;
         }
         // wait for a source newer than the binary, rebuild, render again
-        let bin = root.join("shell/target/release/nemo-shell");
+        let bin = root.join("shell/target/release/neri-shell");
         loop {
             std::thread::sleep(Duration::from_millis(800));
             let built = bin.metadata().and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH);
             if newest_source(&root) > built {
                 eprintln!("preview: rebuilding…");
-                let ok = Command::new("cargo").args(["build", "--release", "--locked", "-q", "--manifest-path"]).arg(root.join("shell/Cargo.toml")).args(["-p", "nemo-shell"]).status().map(|s| s.success()).unwrap_or(false);
+                let ok = Command::new("cargo").args(["build", "--release", "--locked", "-q", "--manifest-path"]).arg(root.join("shell/Cargo.toml")).args(["-p", "neri-shell"]).status().map(|s| s.success()).unwrap_or(false);
                 if !ok {
                     eprintln!("preview: the build failed; fix it and save again");
                     std::thread::sleep(Duration::from_secs(2));

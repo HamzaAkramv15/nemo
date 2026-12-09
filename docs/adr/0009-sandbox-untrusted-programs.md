@@ -1,9 +1,9 @@
-# 0009 Programs Nemo did not verify run sandboxed
+# 0009 Programs Neri did not verify run sandboxed
 Status: accepted (not built yet: planned with the game layer, P2, and script widgets, P7)
 Date: 2026-11-30
 
 ## Context
-Installers of games from unknown sites, script widgets and downloaded themes are code or data Nemo did not write and cannot vouch for.
+Installers of games from unknown sites, script widgets and downloaded themes are code or data Neri did not write and cannot vouch for.
 The vision says nothing leaves the machine unasked and nothing is installed without the person's decision.
 
 ## Decision

@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "neri-shell",
+  "name": "Neri",
+  "actions": [
+    { "title": "панель управления", "keywords": "quick settings control panel tiles volume brightness", "icon": "slides", "command": ["neri-shell", "msg", "popup", "control"] },
+    { "title": "календарь и уведомления", "keywords": "calendar notifications history date", "icon": "cal", "command": ["neri-shell", "msg", "popup", "cal"] },
+    { "title": "выбрать обои", "keywords": "wallpaper background picture login", "icon": "image", "command": ["neri-shell", "msg", "walls"] },
+    { "title": "следующий профиль питания", "keywords": "power profile saver balanced performance", "icon": "gauge", "command": ["neri-shell", "msg", "profile"] },
+    { "title": "настроить виджеты на столе", "keywords": "edit widgets desktop move arrange", "icon": "grid", "command": ["neri-shell", "msg", "edit"] },
+    { "title": "перечитать настройки", "keywords": "reload settings refresh", "icon": "reboot", "command": ["neri-shell", "msg", "reload"] }
+  ]
+}

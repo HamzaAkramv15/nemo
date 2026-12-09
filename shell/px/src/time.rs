@@ -16,11 +16,11 @@ pub fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-/// NEMO_FROZEN_NOW=<секунды с 1970-го> замораживает часы: картинки `shot` (tools/golden.sh) не зависят от дня и минуты, когда их сняли.
+/// NERI_FROZEN_NOW=<секунды с 1970-го> замораживает часы: картинки `shot` (tools/golden.sh) не зависят от дня и минуты, когда их сняли.
 /// Читается один раз; в обычной работе переменной нет и время настоящее
 fn frozen_now() -> Option<i64> {
     static F: std::sync::OnceLock<Option<i64>> = std::sync::OnceLock::new();
-    *F.get_or_init(|| std::env::var("NEMO_FROZEN_NOW").ok().and_then(|v| v.trim().parse().ok()))
+    *F.get_or_init(|| std::env::var("NERI_FROZEN_NOW").ok().and_then(|v| v.trim().parse().ok()))
 }
 
 /// время работы системы в секундах (/proc/uptime); при замороженных часах — постоянное (3 ч 25 мин), чтобы картинки не зависели от машины

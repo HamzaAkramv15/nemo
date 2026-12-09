@@ -1,11 +1,11 @@
-// NEMO // шелл для niri на Rust: бар, лаунчер, буфер, питание, настройки, уведомления,
+// NERI // шелл для niri на Rust: бар, лаунчер, буфер, питание, настройки, уведомления,
 // трей, всплывашки (календарь, звук, сеть, bluetooth, система), виджеты рабочего стола,
 // заголовки окон в режиме «стол», блокировка. Рисует сам, пикселями, в shm — без тулкитов.
 //
-//   nemo-shell                запустить (так зовёт niri)
-//   nemo <команда>            то же, что nemo-shell <команда>: справка — `nemo help` (cmd.rs)
+//   neri-shell                запустить (так зовёт niri)
+//   neri <команда>            то же, что neri-shell <команда>: справка — `neri help` (cmd.rs)
 
-pub use nemo_px::{font, gfx, icons, theme};
+pub use neri_px::{font, gfx, icons, theme};
 
 mod a11y;
 mod agents;
@@ -140,13 +140,13 @@ mod widgets;
 mod wizinst;
 mod wizpages;
 
-/// версия для надписи, которую видно на снимках: в прогонах со снимками (NEMO_FROZEN_NOW — замороженные часы) постоянная, иначе каждый выпуск
+/// версия для надписи, которую видно на снимках: в прогонах со снимками (NERI_FROZEN_NOW — замороженные часы) постоянная, иначе каждый выпуск
 /// менял бы картинку «о системе» и сравнение снимков падало бы на самом выпуске
 pub fn version_for_pictures() -> &'static str {
-    if std::env::var_os("NEMO_FROZEN_NOW").is_some() { "x.y.z" } else { env!("CARGO_PKG_VERSION") }
+    if std::env::var_os("NERI_FROZEN_NOW").is_some() { "x.y.z" } else { env!("CARGO_PKG_VERSION") }
 }
 
-/// переменные, которые прежний Nemo положил в сеанс и которые ломают старые программы (SDL2 старых игр не понимает список
+/// переменные, которые прежний Neri положил в сеанс и которые ломают старые программы (SDL2 старых игр не понимает список
 /// драйверов «wayland,x11»): только если значение ровно наше прежнее, чужое не трогаем
 fn legacy_env_to_remove(get: impl Fn(&str) -> Option<String>) -> Vec<&'static str> {
     [("SDL_VIDEODRIVER", "wayland,x11")].into_iter().filter(|(k, v)| get(k).as_deref() == Some(*v)).map(|(k, _)| k).collect()
@@ -162,7 +162,7 @@ fn main() {
         // SAFETY: первая строка main, потоков ещё нет
         unsafe { std::env::remove_var(k) };
     }
-    nemo_px::paths::migrate_legacy();
+    neri_px::paths::migrate_legacy();
     // sudo спрашивает пароль для установки модулей из первой настройки (wizinst.rs)
     if wizinst::askpass() {
         return;
@@ -176,9 +176,9 @@ fn main() {
         libc::mallopt(libc::M_ARENA_MAX, 2);
     }
     let args: Vec<String> = std::env::args().collect();
-    // `nemo` (ссылка на этот бинарь) без команды — справка; `nemo-shell` без команды — шелл
+    // `neri` (ссылка на этот бинарь) без команды — справка; `neri-shell` без команды — шелл
     let me = args.first().map(|a| a.rsplit('/').next().unwrap_or(a).to_string()).unwrap_or_default();
-    if args.len() == 1 && me != "nemo" && me != "nemo" {
+    if args.len() == 1 && me != "neri" && me != "neri" {
         crashlog::start(); // only the running shell: a command line that panics is not the desktop crashing
         app::run();
         return;

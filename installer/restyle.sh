@@ -1,7 +1,7 @@
-# What Nemo restyles in other programs: GTK, Qt and KDE, the cursor, kitty, fastfetch, btop, Firefox,
+# What Neri restyles in other programs: GTK, Qt and KDE, the cursor, kitty, fastfetch, btop, Firefox,
 # MangoHud, foot, cava, starship. The choice lives in the shell's settings (themeApps, cursor), so an
 # update, a palette change and recolor all keep to it; settings → color → apps changes it later. Off
-# means Nemo leaves that program's files alone (kitty: the include line it added goes). Flags:
+# means Neri leaves that program's files alone (kitty: the include line it added goes). Flags:
 # --restyle LIST|all|none, --shell-only. The Qt/GTK theme packages (component look) follow GTK or Qt.
 # shellcheck shell=bash
 
@@ -50,7 +50,7 @@ restyle_saved() {
   else list="${T_ID[*]}"; fi
   list=" ${list//$'\n'/ } "
   local out=() c
-  c="$(json_field "$SET_JSON" cursor)" || c=nemo
+  c="$(json_field "$SET_JSON" cursor)" || c=neri
   for id in "${T_ID[@]}"; do
     if [[ $id == cursor ]]; then
       [[ $c != system ]] && out+=("$id")
@@ -81,19 +81,19 @@ t_name() {
 }
 t_desc() {
   case $1 in
-    gtk) t "adw-gtk3 в палитре, шрифт, тёмная или светлая: settings.ini, gtk.css, gsettings (прежние — в .bak-nemo)" "adw-gtk3 in the palette, the font, dark or light: settings.ini, gtk.css, gsettings (the old ones kept as .bak-nemo)" "adw-gtk3 na paleta, a fonte, escuro ou claro: settings.ini, gtk.css, gsettings (os antigos ficam como .bak-nemo)" ;;
-    qt) t "qt6ct с Fusion в палитре, kdeglobals (прежние — в .bak-nemo)" "qt6ct with Fusion in the palette, kdeglobals (the old ones kept as .bak-nemo)" "qt6ct com Fusion na paleta, kdeglobals (os antigos ficam como .bak-nemo)" ;;
+    gtk) t "adw-gtk3 в палитре, шрифт, тёмная или светлая: settings.ini, gtk.css, gsettings (прежние — в .bak-neri)" "adw-gtk3 in the palette, the font, dark or light: settings.ini, gtk.css, gsettings (the old ones kept as .bak-neri)" "adw-gtk3 na paleta, a fonte, escuro ou claro: settings.ini, gtk.css, gsettings (os antigos ficam como .bak-neri)" ;;
+    qt) t "qt6ct с Fusion в палитре, kdeglobals (прежние — в .bak-neri)" "qt6ct with Fusion in the palette, kdeglobals (the old ones kept as .bak-neri)" "qt6ct com Fusion na paleta, kdeglobals (os antigos ficam como .bak-neri)" ;;
     cursor) t "пиксельный курсор в палитре: niri, GTK, X11-программы; выкл — системный" "the pixel cursor in the palette: niri, GTK, X11 apps; off: the system one" "o cursor em pixel na paleta: niri, GTK, apps X11; desligado: o do sistema" ;;
-    kitty) t "цвета, шрифт и стекло: одна строка include nemo.conf в конце kitty.conf, остальное твоё не трогается" "colours, font and glass: one line include nemo.conf at the end of kitty.conf, the rest of yours stays" "cores, fonte e vidro: uma linha include nemo.conf no fim do kitty.conf, o resto continua seu" ;;
-    fastfetch) t "свой конфиг с логотипом Nemo (прежний — в .bak)" "its own config with the Nemo logo (the old one kept as .bak)" "uma configuração própria com o logo Nemo (a antiga fica como .bak)" ;;
-    btop) t "тема Nemo в btop" "the Nemo theme in btop" "o tema Nemo no btop" ;;
-    firefox) t "меню и шрифт: userChrome.css, только если он наш" "menus and font: userChrome.css, only one Nemo wrote" "menus e fonte: userChrome.css, só um escrito pelo Nemo" ;;
-    mangohud) t "цвета и шрифт оверлея, только если конфиг наш" "the overlay's colours and font, only a config Nemo wrote" "cores e fonte do overlay, só uma configuração escrita pelo Nemo" ;;
+    kitty) t "цвета, шрифт и стекло: одна строка include neri.conf в конце kitty.conf, остальное твоё не трогается" "colours, font and glass: one line include neri.conf at the end of kitty.conf, the rest of yours stays" "cores, fonte e vidro: uma linha include neri.conf no fim do kitty.conf, o resto continua seu" ;;
+    fastfetch) t "свой конфиг с логотипом Neri (прежний — в .bak)" "its own config with the Neri logo (the old one kept as .bak)" "uma configuração própria com o logo Neri (a antiga fica como .bak)" ;;
+    btop) t "тема Neri в btop" "the Neri theme in btop" "o tema Neri no btop" ;;
+    firefox) t "меню и шрифт: userChrome.css, только если он наш" "menus and font: userChrome.css, only one Neri wrote" "menus e fonte: userChrome.css, só um escrito pelo Neri" ;;
+    mangohud) t "цвета и шрифт оверлея, только если конфиг наш" "the overlay's colours and font, only a config Neri wrote" "cores e fonte do overlay, só uma configuração escrita pelo Neri" ;;
     foot) t "терминал: include первой строкой foot.ini" "the terminal: an include as the first line of foot.ini" "o terminal: um include na primeira linha do foot.ini" ;;
     cava) t "градиент полос в его конфиге" "a gradient of the bars in its config" "um gradiente das barras na configuração dele" ;;
-    starship) t "палитра Nemo в starship.toml" "the Nemo palette in starship.toml" "a paleta Nemo no starship.toml" ;;
+    starship) t "палитра Neri в starship.toml" "the Neri palette in starship.toml" "a paleta Neri no starship.toml" ;;
   esac
 }
 
-# settings → ~/.config/nemo/shell.json (do_dotfiles): themeApps and the cursor
-restyle_json() { "$BIN/nemo-shell" config restyle "$(t_list)" "$(t_on cursor && echo Nemo || echo system)"; }
+# settings → ~/.config/neri/shell.json (do_dotfiles): themeApps and the cursor
+restyle_json() { "$BIN/neri-shell" config restyle "$(t_list)" "$(t_on cursor && echo Neri || echo system)"; }

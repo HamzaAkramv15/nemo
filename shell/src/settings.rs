@@ -1,5 +1,5 @@
 // Настройки: группы вкладок слева, содержимое справа. Всё применяется сразу и пишется в
-// ~/.config/nemo/shell.json (его можно править и руками — шелл подхватит).
+// ~/.config/neri/shell.json (его можно править и руками — шелл подхватит).
 //
 // Вкладка — строка в GROUPS: ключ, имя, значок, слова для поиска и функция рисования (каждая в
 // своём модуле). Содержимое листается колесом: сколько его, узнаём по зонам, которые вкладка
@@ -118,14 +118,14 @@ pub fn desc(id: &str) -> &'static str {
         "keys" => "клавиши: что делает каждое сочетание, свои сочетания",
         "shots" => "скриншоты и запись экрана: куда сохраняются, звук, частота кадров",
         "games" => "игры: что включается на время игры",
-        "system" => "сеанс: вернуть программы при входе, части Nemo в конфиге niri, быстрые действия",
+        "system" => "сеанс: вернуть программы при входе, части Neri в конфиге niri, быстрые действия",
         "startup" => "что запускается при входе: включить или выключить",
         "login" => "экран входа: вид, пользователи, numlock, менеджер входа",
         "bt" => "bluetooth: устройства, сопряжение, заряд",
         "agents" => "службы: окна паролей, трей, порталы, диски, погода",
-        "updates" => "обновления Nemo и системы, проверка подписей, откат",
+        "updates" => "обновления Neri и системы, проверка подписей, откат",
         "diag" => "здоровье рабочего стола: память, версии, нехватка программ, журнал решений",
-        "about" => "о Nemo: версия, авторы, модули",
+        "about" => "о Neri: версия, авторы, модули",
         _ => "",
     }
 }
@@ -209,7 +209,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let fr = R::new(0, 0, w - 6, h - 6);
     ui.frame(fr, false);
-    let sub = crate::tf!("Nemo {} · {:.0} МБ", "Nemo {} · {:.0} MB", "Nemo {} · {:.0} MB", nemo_px::brand::VERSION, st.rss);
+    let sub = crate::tf!("Neri {} · {:.0} МБ", "Neri {} · {:.0} MB", "Neri {} · {:.0} MB", neri_px::brand::VERSION, st.rss);
     ui.header(R::new(1, 1, fr.w - 2, 30), "gear", "настройки", &sub);
     // за заголовок окно двигается (крестик зарегистрирован позже — он сверху)
     ui.zone(R::new(1, 1, fr.w - 2, 30), Act::MDrag, Cur::Default);
@@ -264,7 +264,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             y += 2;
             continue;
         }
-        // вкладки модулей, которых нет (скриншоты без nemo-shot, экран входа без nemo-greet), прячутся
+        // вкладки модулей, которых нет (скриншоты без neri-shot, экран входа без neri-greet), прячутся
         for tb in tabs.iter().filter(|tb| listed(st, tb, &query)) {
             let r = R::new(side.x + 8, y, side.w - 16, ROW_H - 2);
             // подложка и нажатие — от кнопки; значок и имя — от левого края, чтобы значки стояли одним столбцом
@@ -421,7 +421,7 @@ impl App {
             "system" => self.st.niri_link = crate::niricfg::status(),
             "wall" => self.st.skwd_here = crate::skwd::installed(),
             "updates" => {
-                // новая страница: что ждёт (nemo-updates) и, как раньше, выпуски самого Nemo
+                // новая страница: что ждёт (neri-updates) и, как раньше, выпуски самого Neri
                 let tx = self.tx.clone();
                 crate::updpage::start(&mut self.st, tx.clone(), false);
                 crate::sysupd::start(&mut self.st, tx, false);
@@ -468,7 +468,7 @@ impl App {
                     let n = crate::setindex::search(&q).len().min(40);
                     if n > 0 {
                         let cur = crate::setindex::selected(&self.st, &q, n);
-                        let next = nemo_px::list::step(cur, n, e.keysym == Keysym::Down);
+                        let next = neri_px::list::step(cur, n, e.keysym == Keysym::Down);
                         self.st.search_sel = (q, next);
                         // the list follows the selection down and up
                         let view = body_rect(SIZE.0, SIZE.1, SIDE_W).h;

@@ -1,7 +1,7 @@
 # Niri itself. Upstream niri from source when the distro's is older than 26.04 (the one root step
-# here), and nemo-niri (its own repository): built into ~/.local/lib when its patch series moved, its sources (~4 GB)
+# here), and neri-niri (its own repository): built into ~/.local/lib when its patch series moved, its sources (~4 GB)
 # removed after a build unless they hold patch work. Realtime priority is never granted behind your
-# back: `nemo-niri.sh status` says how (a realtime group or setcap) when the system has no rtprio limit.
+# back: `neri-niri.sh status` says how (a realtime group or setcap) when the system has no rtprio limit.
 # shellcheck shell=bash
 
 plan_niri() {
@@ -25,11 +25,11 @@ do_xwls_source() {
   $SU install -Dm755 "$CACHE/target-xwls/release/xwayland-satellite" /usr/local/bin/xwayland-satellite || return 1
   rm -rf -- "$CACHE/target-xwls" "$src"
 }
-# after the steps: nemo-niri is built last (minutes of output, nothing waits on it)
+# after the steps: neri-niri is built last (minutes of output, nothing waits on it)
 fork_after() {
   on fork || return 0
   if ((DRY)); then
-    printf '  %s·%s %s%s%s\n' "$A" "$R" "$T" "$(t "nemo-niri: сборка и включение со следующего входа" "nemo-niri: build and enable from the next login" "nemo-niri: compilar e ativar a partir do próximo login")" "$R"
+    printf '  %s·%s %s%s%s\n' "$A" "$R" "$T" "$(t "neri-niri: сборка и включение со следующего входа" "neri-niri: build and enable from the next login" "neri-niri: compilar e ativar a partir do próximo login")" "$R"
     return 0
   fi
   ((!BUILD_FAILED)) || return 0
@@ -37,15 +37,15 @@ fork_after() {
     # an update (and the first-run setup, which lists it again when it is already there) builds it only
     # when it is missing or its patch series moved, and nothing else failed
     ((${#FAILED[@]} == 0)) && fork_stale || return 0
-    if [[ -x $HOME/.local/lib/nemo-niri/current/niri ]]; then
-      say "$(t "nemo-niri: новая серия патчей — сборка (5–25 минут)" "nemo-niri: a new patch series, building (5–25 minutes)" "nemo-niri: nova série de patches, compilando (5–25 minutos)")"
+    if [[ -x $HOME/.local/lib/neri-niri/current/niri ]]; then
+      say "$(t "neri-niri: новая серия патчей — сборка (5–25 минут)" "neri-niri: a new patch series, building (5–25 minutes)" "neri-niri: nova série de patches, compilando (5–25 minutos)")"
     else
-      printf '\n  %s%s%s\n\n' "$T" "$(t "сборка nemo-niri — 5–25 минут, вывод прямо здесь:" "building nemo-niri takes 5–25 minutes, output below:" "compilar o nemo-niri leva de 5 a 25 minutos; saída abaixo:")" "$R"
+      printf '\n  %s%s%s\n\n' "$T" "$(t "сборка neri-niri — 5–25 минут, вывод прямо здесь:" "building neri-niri takes 5–25 minutes, output below:" "compilar o neri-niri leva de 5 a 25 minutos; saída abaixo:")" "$R"
     fi
   else
-    printf '\n  %s%s%s\n\n' "$T" "$(t "сборка nemo-niri — 5–25 минут, вывод прямо здесь:" "building nemo-niri takes 5–25 minutes, output below:" "compilar o nemo-niri leva de 5 a 25 minutos; saída abaixo:")" "$R"
+    printf '\n  %s%s%s\n\n' "$T" "$(t "сборка neri-niri — 5–25 минут, вывод прямо здесь:" "building neri-niri takes 5–25 minutes, output below:" "compilar o neri-niri leva de 5 a 25 minutos; saída abaixo:")" "$R"
   fi
-  fork_build || FAILED+=("nemo-niri")
+  fork_build || FAILED+=("neri-niri")
 }
 
 niri_ok() {
@@ -93,44 +93,44 @@ do_niri_source() {
   [[ -x /usr/local/bin/niri ]] && rm -rf -- "$CACHE/target-niri" "$src"
 }
 
-# update: nemo-niri only when the patch series moved (5–25 min), else the built one stays
+# update: neri-niri only when the patch series moved (5–25 min), else the built one stays
 fork_stale() {
   local want have
-  want="$(sed -n 's/^VERSION="\(.*\)"/\1/p' "$(m_src nemo-niri)/nemo-niri.sh")"
-  have="$("$HOME/.local/lib/nemo-niri/current/niri" --version 2>/dev/null | awk '{print $2}')"
+  want="$(sed -n 's/^VERSION="\(.*\)"/\1/p' "$(m_src neri-niri)/neri-niri.sh")"
+  have="$("$HOME/.local/lib/neri-niri/current/niri" --version 2>/dev/null | awk '{print $2}')"
   [[ $want != "$have" ]]
 }
 
-# the nemo-niri sources and their build cache are ~4 GB and only the next fork build needs them (the
+# the neri-niri sources and their build cache are ~4 GB and only the next fork build needs them (the
 # installed binary does not), so after a successful build they go; the next build clones them again.
-# Kept with --keep-build / NEMO_KEEP_BUILD, when this is not the updater's own clone (running from
+# Kept with --keep-build / NERI_KEEP_BUILD, when this is not the updater's own clone (running from
 # any other checkout is development), and when the trees hold work: edits or commits not from the
-# patch series (those are made by nemo@localhost, `git am` in nemo-niri.sh)
-# the trees hold only what nemo-niri.sh makes (no other folder by mistake via NEMO_NIRI_SRC) and no
-# work: no edits, no commits outside the patch series (those are made by nemo@localhost, `git am`)
+# patch series (those are made by neri@localhost, `git am` in neri-niri.sh)
+# the trees hold only what neri-niri.sh makes (no other folder by mistake via NERI_NIRI_SRC) and no
+# work: no edits, no commits outside the patch series (those are made by neri@localhost, `git am`)
 niri_src_plain() {
   local src=$1 e d
   [[ -d $src ]] || return 1
   for e in "$src"/* "$src"/.[!.]*; do
     [[ -e $e ]] || continue
-    case ${e##*/} in nemo-niri | nemo-smithay) ;; *) return 1 ;; esac
+    case ${e##*/} in neri-niri | neri-smithay) ;; *) return 1 ;; esac
   done
-  for d in "$src/nemo-niri" "$src/nemo-smithay"; do
+  for d in "$src/neri-niri" "$src/neri-smithay"; do
     [[ -d $d/.git ]] || continue
     [[ -z $(git -C "$d" status --porcelain 2>/dev/null) ]] || return 1
-    ! git -C "$d" log --format=%ce HEAD --not --remotes 2>/dev/null | grep -qvx 'nemo@localhost' || return 1
+    ! git -C "$d" log --format=%ce HEAD --not --remotes 2>/dev/null | grep -qvx 'neri@localhost' || return 1
   done
 }
 fork_tidy() {
-  ((KEEP_BUILD)) || [[ -n ${NEMO_KEEP_BUILD:-} ]] && return 0
-  local src="${NEMO_NIRI_SRC:-$CACHE/niri-src}" sz
-  [[ $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/nemo/src" ]] && niri_src_plain "$src" || return 0
+  ((KEEP_BUILD)) || [[ -n ${NERI_KEEP_BUILD:-} ]] && return 0
+  local src="${NERI_NIRI_SRC:-$CACHE/niri-src}" sz
+  [[ $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/neri/src" ]] && niri_src_plain "$src" || return 0
   sz="$(du -sh "$src" 2>/dev/null | cut -f1)"
-  rm -rf -- "$src" && note "$(t "исходники nemo-niri удалены ({}): бинарник стоит, следующая сборка скачает их заново (--keep-build — оставить)" "nemo-niri sources removed ({}): the binary stays, the next build fetches them again (--keep-build keeps them)" "código-fonte do nemo-niri removido ({}): o binário permanece; a próxima compilação baixa novamente (--keep-build preserva)" "${sz:-?}")"
+  rm -rf -- "$src" && note "$(t "исходники neri-niri удалены ({}): бинарник стоит, следующая сборка скачает их заново (--keep-build — оставить)" "neri-niri sources removed ({}): the binary stays, the next build fetches them again (--keep-build keeps them)" "código-fonte do neri-niri removido ({}): o binário permanece; a próxima compilação baixa novamente (--keep-build preserva)" "${sz:-?}")"
 }
 
-# nemo-niri: build (5–25 min, the output stays on the terminal), then the sources go
+# neri-niri: build (5–25 min, the output stays on the terminal), then the sources go
 fork_build() {
-  need_rust && "$(m_src nemo-niri)/nemo-niri.sh" build 2>&1 | tee -a "$LOG" || return 1
+  need_rust && "$(m_src neri-niri)/neri-niri.sh" build 2>&1 | tee -a "$LOG" || return 1
   fork_tidy
 }

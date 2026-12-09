@@ -4,7 +4,7 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     if let Ok(s) = std::str::from_utf8(data) {
-        for (name, kv) in nemo_px::icons::parse_ini(s) {
+        for (name, kv) in neri_px::icons::parse_ini(s) {
             let _ = (name, kv);
         }
     }

@@ -1,87 +1,87 @@
 {
   "nodes": {
-    "nemo-files": {
+    "neri-files": {
       "flake": false,
       "locked": {
         "lastModified": 1796727429,
         "narHash": "sha256-5IxKEF7OGrTOQY9Ph2V7N/Q6Ox0AyH+8z7xvrBNJgTg=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-files",
+        "repo": "neri-files",
         "rev": "44785d90fc6544da91057c4341a18eba37de63ad",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
         "ref": "v3.3.1",
-        "repo": "nemo-files",
+        "repo": "neri-files",
         "type": "github"
       }
     },
-    "nemo-greet": {
+    "neri-greet": {
       "flake": false,
       "locked": {
         "lastModified": 1796727431,
         "narHash": "sha256-3EJykCUwI+a/Flfqn+K5lUzHOd3ygOyTqlHJxNhfbuA=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-greet",
+        "repo": "neri-greet",
         "rev": "65847f2acce8f19fce7a64cc6c439f218d6d737c",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
         "ref": "v3.3.1",
-        "repo": "nemo-greet",
+        "repo": "neri-greet",
         "type": "github"
       }
     },
-    "nemo-play": {
+    "neri-play": {
       "flake": false,
       "locked": {
         "lastModified": 1796727429,
         "narHash": "sha256-Y/A+oFbcP4NaSb0pr3qfuntdNW1NCj/f/Jv3ltjTnno=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-play",
+        "repo": "neri-play",
         "rev": "d94bce0ef9cff52daa85b7fcd558b0eec24fa7cf",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
         "ref": "v3.3.1",
-        "repo": "nemo-play",
+        "repo": "neri-play",
         "type": "github"
       }
     },
-    "nemo-shot": {
+    "neri-shot": {
       "flake": false,
       "locked": {
         "lastModified": 1796727429,
         "narHash": "sha256-Y2/GezUf7jQN5bTKaFOF1u4dMhUwygcjax2HtMNySLI=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-shot",
+        "repo": "neri-shot",
         "rev": "add88bec1a3f08ae3564b9966dc22c46a8f1122d",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
         "ref": "v3.3.1",
-        "repo": "nemo-shot",
+        "repo": "neri-shot",
         "type": "github"
       }
     },
-    "nemo-view": {
+    "neri-view": {
       "flake": false,
       "locked": {
         "lastModified": 1796727429,
         "narHash": "sha256-MXfhxO57vHFC835FKqOhrdQ7Cl88XukOrav5hHsSJS4=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-view",
+        "repo": "neri-view",
         "rev": "550862c87ea608b0592fc3c3d3545b6cf45a8abc",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
         "ref": "v3.3.1",
-        "repo": "nemo-view",
+        "repo": "neri-view",
         "type": "github"
       }
     },
@@ -103,11 +103,11 @@
     },
     "root": {
       "inputs": {
-        "nemo-files": "nemo-files",
-        "nemo-greet": "nemo-greet",
-        "nemo-play": "nemo-play",
-        "nemo-shot": "nemo-shot",
-        "nemo-view": "nemo-view",
+        "neri-files": "neri-files",
+        "neri-greet": "neri-greet",
+        "neri-play": "neri-play",
+        "neri-shot": "neri-shot",
+        "neri-view": "neri-view",
         "nixpkgs": "nixpkgs",
         "yami-files": "yami-files",
         "yami-greet": "yami-greet",
@@ -122,14 +122,14 @@
         "lastModified": 1795110175,
         "narHash": "sha256-yiwBfkuLjoLcaHTOMaY2SWc859N2v/ZUX7f/3Cegtew=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-files",
+        "repo": "neri-files",
         "rev": "1dd84abc1cfca8e292af4ed44565d7c780065db5",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "nemo-v0.2.2",
-        "repo": "nemo-files",
+        "ref": "neri-v0.2.2",
+        "repo": "neri-files",
         "type": "github"
       }
     },
@@ -139,14 +139,14 @@
         "lastModified": 1795104530,
         "narHash": "sha256-BpFMfT746NgcOOex3zOOO/lcwR1koJIsdQP85175H20=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-greet",
+        "repo": "neri-greet",
         "rev": "b6c8819d36c39989448dec04fb714d6b500c97e0",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "nemo-v0.2.0",
-        "repo": "nemo-greet",
+        "ref": "neri-v0.2.0",
+        "repo": "neri-greet",
         "type": "github"
       }
     },
@@ -156,14 +156,14 @@
         "lastModified": 1795110178,
         "narHash": "sha256-52vHpQLFkqEDtycWFUnNCxm4tOeDK6kVmrJxvUvjPmc=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-play",
+        "repo": "neri-play",
         "rev": "8febdf16ae5d13a59b2fdd4ff5beb62539c7d5e1",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "nemo-v0.2.2",
-        "repo": "nemo-play",
+        "ref": "neri-v0.2.2",
+        "repo": "neri-play",
         "type": "github"
       }
     },
@@ -173,14 +173,14 @@
         "lastModified": 1795120388,
         "narHash": "sha256-rsgpQZpPJLyv5H2TNo3pxWaNm7fONTKBTtHskVm0x7Q=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-shot",
+        "repo": "neri-shot",
         "rev": "203e02d50a114f98daf3ee7d1f549ee4f502ec27",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "nemo-v0.3.2",
-        "repo": "nemo-shot",
+        "ref": "neri-v0.3.2",
+        "repo": "neri-shot",
         "type": "github"
       }
     },
@@ -190,14 +190,14 @@
         "lastModified": 1795110176,
         "narHash": "sha256-0ya1Q+263vIfY18eJxdjQ776V4bWHnUnVZ6ubNcd03o=",
         "owner": "HamzaAkramv15",
-        "repo": "nemo-view",
+        "repo": "neri-view",
         "rev": "1cd093db6a96a022b635f6c05ffb55f478622d1c",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "nemo-v0.2.2",
-        "repo": "nemo-view",
+        "ref": "neri-v0.2.2",
+        "repo": "neri-view",
         "type": "github"
       }
     }

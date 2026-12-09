@@ -1,7 +1,7 @@
--- nemo-output: ~/.config/nvim/colors/nemo.lua
--- nemo: the palette as a Neovim colour scheme: :colorscheme nemo
+-- neri-output: ~/.config/nvim/colors/neri.lua
+-- neri: the palette as a Neovim colour scheme: :colorscheme neri
 vim.cmd("highlight clear")
-vim.g.colors_name = "nemo"
+vim.g.colors_name = "neri"
 vim.o.termguicolors = true
 
 local c = {

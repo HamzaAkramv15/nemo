@@ -121,7 +121,7 @@ pub fn text(st: &State, key: &str) -> Option<Vec<String>> {
         }
         "clock" => {
             let now = crate::clock::local_now();
-            let mut v = vec![nemo_px::i18n::long_date(crate::i18n::tr(crate::clock::RU_DAY_FULL[now.wday as usize]), now.day, (now.mon - 1) as usize, crate::i18n::tr(crate::clock::RU_MON[(now.mon - 1) as usize]))];
+            let mut v = vec![neri_px::i18n::long_date(crate::i18n::tr(crate::clock::RU_DAY_FULL[now.wday as usize]), now.day, (now.mon - 1) as usize, crate::i18n::tr(crate::clock::RU_MON[(now.mon - 1) as usize]))];
             if st.set.hijri {
                 let days = crate::widgets::days_from_civil(now.year, now.mon, now.day);
                 v.push(crate::hijri::text(days, crate::i18n::code() == "ar"));
@@ -232,7 +232,7 @@ impl App {
             let Some(lines) = text(&self.st, key) else { return self.tip_off() };
             let (w, h) = measure(&mut self.res.fonts, &lines);
             let (x, top) = self.tip_place(&out, at, w, h);
-            let id = self.mk(SKind::Tip, &out, Layer::Overlay, "nemo-tip", Anchor::TOP | Anchor::LEFT, (w, h), (top, 0, 0, x), -1, KeyboardInteractivity::None);
+            let id = self.mk(SKind::Tip, &out, Layer::Overlay, "neri-tip", Anchor::TOP | Anchor::LEFT, (w, h), (top, 0, 0, x), -1, KeyboardInteractivity::None);
             if let Some(s) = self.surfs.get_mut(&id) {
                 s.margin = (x, top);
                 s.applied = s.margin;

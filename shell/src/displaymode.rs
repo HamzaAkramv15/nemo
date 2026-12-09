@@ -186,7 +186,7 @@ impl App {
     }
 }
 
-/// для `nemo-shell shot displays`: ноутбук и HDMI, сейчас «расширить»
+/// для `neri-shell shot displays`: ноутбук и HDMI, сейчас «расширить»
 pub fn mock() -> Dm {
     let outs = crate::displays::mock();
     Dm { now: Some(DMode::Extend), mirror_ok: false, cur: 2, outs }

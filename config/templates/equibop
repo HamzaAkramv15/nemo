@@ -1,9 +1,9 @@
 /**
- * @name nemo
- * @description The nemo palette for Discord: follows nemo's colours, wallpaper palette included
- * @author nemo
- * nemo-output: ~/.config/equibop/themes/nemo.theme.css
- * nemo: the palette for equibop; turn it on in settings → themes → nemo.theme.css
+ * @name neri
+ * @description The neri palette for Discord: follows neri's colours, wallpaper palette included
+ * @author neri
+ * neri-output: ~/.config/equibop/themes/neri.theme.css
+ * neri: the palette for equibop; turn it on in settings → themes → neri.theme.css
  */
 .theme-dark, .theme-light, .visual-refresh {
   --background-base-lowest: {{bg}};

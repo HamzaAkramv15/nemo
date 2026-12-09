@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Detail audit: places that show a nothing-to-show message as a bare line of text instead of the shared empty state (an icon, a sentence,
-# a hint, an action: nemo_px::states), and places that match a query by hand instead of with nemo_px::matchx. The count may only fall
+# a hint, an action: neri_px::states), and places that match a query by hand instead of with neri_px::matchx. The count may only fall
 # (standard S-3 and the detail standard S-2).
 #   tools/detail-audit.sh            check against tools/detail-audit-baseline
 #   tools/detail-audit.sh --list     every place
@@ -24,7 +24,7 @@ case "${1:-}" in
 esac
 if ((n > want)); then
   list | cut -c1-170
-  printf '\e[31m✗ detail audit: %d places, the baseline allows %d (use nemo_px::states and nemo_px::matchx)\e[0m\n' "$n" "$want"
+  printf '\e[31m✗ detail audit: %d places, the baseline allows %d (use neri_px::states and neri_px::matchx)\e[0m\n' "$n" "$want"
   exit 1
 elif ((n < want)); then
   printf '\e[32m✓ detail audit: %d places (baseline %d: lower it with tools/detail-audit.sh --update)\e[0m\n' "$n" "$want"

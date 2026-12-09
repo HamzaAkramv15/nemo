@@ -1,7 +1,7 @@
 // Вкладка «шрифты»: свой шрифт шеллу и отдельно файлам и просмотрщику, программам (GTK, Qt),
 // терминалу; браузеру — только меню ПКМ в палитре и, по желанию, пиксельный шрифт.
 // Список — из установленных (fc-list) среди известных; любое другое семейство:
-// nemo-shell config set fontShell "Имя".
+// neri-shell config set fontShell "Имя".
 
 use crate::app::{App, State};
 use crate::gfx::R;
@@ -80,7 +80,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let s = &st.set;
     let t = ui.t;
     let half = (b.w - 20) / 2;
-    let mut y = title(ui, b.x, b.y, b.w, "шелл и приложения Nemo");
+    let mut y = title(ui, b.x, b.y, b.w, "шелл и приложения Neri");
     // строки модулей, которых нет, не показываются
     let here = st.mods_here;
     let rows = [("font_shell", "шелл", &s.font_shell, true), ("font_files", "файлы", &s.font_files, here.files), ("font_view", "просмотр картинок", &s.font_view, here.view)];
@@ -113,7 +113,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     ui.toggle(R::new(b.x, y, half, 40), "меню ПКМ в палитре", "тема браузера — твоя, не трогаем", s.browser_menus, Act::SBool("browser_menus"));
     ui.toggle(R::new(b.x + half + 20, y, half, 40), "пиксельный шрифт", "в меню, не на сайтах", s.browser_font, Act::SBool("browser_font"));
     y += 48;
-    ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 40), "браузер подхватит при следующем запуске. Любой другой шрифт: nemo-shell config set fontShell \"Имя\"", t.text_faint, 2);
+    ui.wrap(crate::font::PX, R::new(b.x, y, b.w, 40), "браузер подхватит при следующем запуске. Любой другой шрифт: neri-shell config set fontShell \"Имя\"", t.text_faint, 2);
 }
 
 impl App {

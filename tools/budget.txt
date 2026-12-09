@@ -1,16 +1,16 @@
 # limits for tools/budget.sh. A limit is about 25 % above the worst steady value measured. Raise one only with a reason in the commit message.
 #
 # Binary sizes (release build):
-# nemo-shell 13.7 MB, nemo-agents 5.3 MB
-# 2026-11-24: nemo-shell 12.0 -> 13.7 MB with the screen-reader bridge (accesskit + atspi, feature `a11y`, on by default). Idle memory, wakeups and
+# neri-shell 13.7 MB, neri-agents 5.3 MB
+# 2026-11-24: neri-shell 12.0 -> 13.7 MB with the screen-reader bridge (accesskit + atspi, feature `a11y`, on by default). Idle memory, wakeups and
 # threads measured unchanged (the adapter exists only after a screen reader switches accessibility on); the limit moved by that growth plus 5 %.
 # 2026-11-26: 13.9 MB after RTL mirroring, notification groups, the integration registry and the crash-loop guard: limit moved to 14.5 MB
 # 2026-11-30: binary 14.07 MiB against 14.5 MiB (3 % headroom): limit raised to 15 MiB (6.6 %) for the settings search, phone tab, firmware row and graphics truth; rule recorded in docs/adr/0001-binary-size-budget.md: limit must leave at least 5 % headroom, reclaim (Q2b i18n data files) before the next big feature set.
 # 2026-12-09: 15412 KB (+52 KB: jpeg-decoder, so JPEGs decode at 1/2–1/8 size; the deck open went from 3.8 s to 0.2 s CPU). Limit 15488 leaves only 0.5 % headroom, below the 5 % rule of ADR 0001: the reclaim (Q2b, i18n data files) is due before any new feature lands.
-size_nemo-shell 15488
-size_nemo-agents 6656
+size_neri-shell 15488
+size_neri-agents 6656
 #
-# Fixture shells: a fresh nemo-shell in a nested niri (1280x720 window), throwaway home, tools/nested-session.sh.
+# Fixture shells: a fresh neri-shell in a nested niri (1280x720 window), throwaway home, tools/nested-session.sh.
 # Measured 2026-11-22, wakeups of all threads. The shell pages its unused code out about half a minute after it starts (shed_code), so memory is
 # measured 35 s after the start: 9.0 MB (minimal) and 9.8 MB (realistic) then, against 13-17 MB in the first 12 s.
 #   minimal   (default settings)                     PSS 9.0 MB, 5-8 wakeups/s, 0.1-0.4 % CPU, 19 threads

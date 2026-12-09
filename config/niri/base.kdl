@@ -1,6 +1,6 @@
-// nemo: written by nemo-shell from its copy at every start. nemo's niri look: input, layout,
-// animations, window rules, environment. ~/.config/nemo/niri/nemo.kdl includes it while settings →
-// system → niri → «nemo's niri look» is on (niriLook); your config.kdl is read after it and wins.
+// neri: written by neri-shell from its copy at every start. neri's niri look: input, layout,
+// animations, window rules, environment. ~/.config/neri/niri/neri.kdl includes it while settings →
+// system → niri → «neri's niri look» is on (niriLook); your config.kdl is read after it and wins.
 
 // ─── input ─────────────────────────────────────────────────────────────────
 input {
@@ -178,7 +178,7 @@ window-rule {
     match app-id=r#"^org\.pulseaudio\.pavucontrol$"#
     match app-id=r#"^nm-connection-editor$"#
     match app-id=r#"^xdg-desktop-portal"#
-    match app-id=r#"^nemo-files-pick$"#
+    match app-id=r#"^neri-files-pick$"#
     match title=r#"^(Picture-in-Picture|Картинка в картинке)$"#
     // the whole title: a window named «OpenRGB» or a page «Save the date — Firefox» stays tiled
     match title=r#"^(Open|Save|Открыть|Сохранить)( (File|Files|Folder|As|Image)| (файл|файлы|папку|как))?(…|\.\.\.)?$"#
@@ -190,7 +190,7 @@ window-rule {
 
 // the wallpaper stays behind the overview (Mod+Tab), like a real desktop
 layer-rule {
-    match namespace="^nemo-wall$"
+    match namespace="^neri-wall$"
     place-within-backdrop true
 }
 // notifications are hidden from screen capture by a rule in rules.kdl
@@ -209,7 +209,7 @@ environment {
     QT_QPA_PLATFORMTHEME "qt6ct"
     QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
     MOZ_ENABLE_WAYLAND "1"
-    // file dialogs through the portal → nemo-files (GTK 3/4, Firefox, KDE platform theme)
+    // file dialogs through the portal → neri-files (GTK 3/4, Firefox, KDE platform theme)
     GTK_USE_PORTAL "1"
     GDK_DEBUG "portals"
     PLASMA_INTEGRATION_USE_PORTAL "1"
@@ -219,7 +219,7 @@ environment {
 }
 
 cursor {
-    // the pixel cursor in the palette comes from cursor.kdl (nemo-shell recolor); this is the fallback
+    // the pixel cursor in the palette comes from cursor.kdl (neri-shell recolor); this is the fallback
     xcursor-theme "Adwaita"
     xcursor-size 24
     hide-when-typing

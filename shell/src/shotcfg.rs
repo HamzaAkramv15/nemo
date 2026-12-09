@@ -1,4 +1,4 @@
-// Настройки скриншотов: файл ~/.config/nemo/shot.json принадлежит nemo-shot, вкладка шелла правит его же.
+// Настройки скриншотов: файл ~/.config/neri/shot.json принадлежит neri-shot, вкладка шелла правит его же.
 // До 2.8 они лежали в настройках шелла: при первой загрузке переезжают оттуда.
 
 use serde::{Deserialize, Serialize};
@@ -22,19 +22,19 @@ pub struct ShotCfg {
     pub record_dir: String,
     /// кадров в секунду записи: 0 — как у экрана, иначе 30 или 60
     pub record_fps: u32,
-    /// когда файл прочитан: nemo-shot правит его и сам (кнопка таймера), шелл перечитывает перед правкой
+    /// когда файл прочитан: neri-shot правит его и сам (кнопка таймера), шелл перечитывает перед правкой
     #[serde(skip)]
     mtime: Option<std::time::SystemTime>,
 }
 
 impl Default for ShotCfg {
     fn default() -> ShotCfg {
-        ShotCfg { dir: String::new(), copy: true, save: true, loupe: true, notify: true, delay: 3, confirm: "space".into(), prefix: "nemo".into(), record_audio: "off".into(), record_dir: String::new(), record_fps: 0, mtime: None }
+        ShotCfg { dir: String::new(), copy: true, save: true, loupe: true, notify: true, delay: 3, confirm: "space".into(), prefix: "neri".into(), record_audio: "off".into(), record_dir: String::new(), record_fps: 0, mtime: None }
     }
 }
 
 fn path() -> PathBuf {
-    crate::config::config_dir().join("nemo/shot.json")
+    crate::config::config_dir().join("neri/shot.json")
 }
 
 fn mtime() -> Option<std::time::SystemTime> {
@@ -45,7 +45,7 @@ impl ShotCfg {
     pub fn load() -> ShotCfg {
         // файл есть — он главный: негодный ключ берётся по умолчанию, остальное остаётся, файл не переписывается
         if let Ok(t) = std::fs::read_to_string(path()) {
-            let mut c: ShotCfg = nemo_px::paths::lenient_json(&t);
+            let mut c: ShotCfg = neri_px::paths::lenient_json(&t);
             c.mtime = mtime();
             return c;
         }
@@ -70,7 +70,7 @@ impl ShotCfg {
         c
     }
 
-    /// файл изменился с прошлого чтения (nemo-shot, руками): прочитать заново; true — изменился
+    /// файл изменился с прошлого чтения (neri-shot, руками): прочитать заново; true — изменился
     pub fn fresh(&mut self) -> bool {
         if mtime() == self.mtime {
             return false;
@@ -91,16 +91,16 @@ impl ShotCfg {
         if d.is_empty() {
             crate::config::home().join("Videos")
         } else {
-            nemo_px::paths::expand(d)
+            neri_px::paths::expand(d)
         }
     }
 
     pub fn folder(&self) -> PathBuf {
         let d = self.dir.trim();
         if d.is_empty() {
-            nemo_px::paths::pictures().join("Screenshots")
+            neri_px::paths::pictures().join("Screenshots")
         } else {
-            nemo_px::paths::expand(d)
+            neri_px::paths::expand(d)
         }
     }
 }

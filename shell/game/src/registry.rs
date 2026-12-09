@@ -30,7 +30,7 @@ pub struct Game {
     /// a Proton runner by name (empty: the newest found)
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub runner: String,
-    /// the card: auto | integrated | discrete (nemo_gpu::Choice)
+    /// the card: auto | integrated | discrete (neri_gpu::Choice)
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub gpu: String,
     /// variables the person set for this game
@@ -66,7 +66,7 @@ pub struct Game {
     /// the last preset applied (a name only; the fields above are what counts)
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub preset: String,
-    /// the Windows prefix of this game (an installer made one; empty: Nemo's own folder for the game)
+    /// the Windows prefix of this game (an installer made one; empty: Neri's own folder for the game)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix: Option<PathBuf>,
     /// copy the game's saves with Ludusavi after it ends
@@ -98,7 +98,7 @@ pub fn slug(name: &str) -> String {
 }
 
 pub fn dir(home: &Path) -> PathBuf {
-    home.join(".local/share/nemo/games")
+    home.join(".local/share/neri/games")
 }
 
 impl Game {
@@ -200,7 +200,7 @@ mod tests {
     use super::*;
 
     fn home(tag: &str) -> PathBuf {
-        nemo_px::paths::private_tmp(tag).unwrap()
+        neri_px::paths::private_tmp(tag).unwrap()
     }
 
     #[test]
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn a_game_is_saved_and_read_back_and_a_bad_file_does_not_hide_the_others() {
-        let h = home("nemo-game-reg");
+        let h = home("neri-game-reg");
         let mut g = Game::new("Being a DIK", Kind::Native);
         g.exe = Some("/games/dik/run.sh".into());
         g.gpu = "discrete".into();
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn steams_library_is_read_and_its_tools_are_not_games() {
-        let h = home("nemo-game-steam");
+        let h = home("neri-game-steam");
         let apps = h.join(".local/share/Steam/steamapps");
         std::fs::create_dir_all(&apps).unwrap();
         let acf = |id: u64, name: &str| format!("\"AppState\"\n{{\n\t\"appid\"\t\t\"{id}\"\n\t\"name\"\t\t\"{name}\"\n\t\"installdir\"\t\"x\"\n}}\n");

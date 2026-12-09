@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn a_short_note_is_a_single_line_pill_and_a_long_one_hangs_a_card() {
         assert!(!rich(&note("mail", "New mail", "From Sam")));
-        assert!(!rich(&note("nemo", "Plugged in", "")));
+        assert!(!rich(&note("neri", "Plugged in", "")));
         assert!(rich(&note("mail", "Report", &"x".repeat(80))), "a long body needs room");
         assert!(rich(&note("mail", "Report", "line one\nline two")));
         let mut n = note("mail", "Report", "");

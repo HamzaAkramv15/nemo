@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Sourced by tools/budget.sh and tools/power-bench.sh: a second niri running as a window inside the current session, with its own
-# nemo-shell, a throwaway home, a private D-Bus session and its own runtime folder, so measurements do not depend on what the live desktop
+# neri-shell, a throwaway home, a private D-Bus session and its own runtime folder, so measurements do not depend on what the live desktop
 # is doing and nothing the fixture does can reach the real one (no shared IPC socket, no shared notification or tray names, no second
-# polkit agent: nemo-agents is left off its PATH). It needs a running Wayland session; without one `nested_available` fails.
+# polkit agent: neri-agents is left off its PATH). It needs a running Wayland session; without one `nested_available` fails.
 #
 #   nested_available               returns 0 when a nested session can be started
 #   nested_start FIXTURE           FIXTURE: minimal (default settings) | realistic (dock, 3 designed widgets, the shipped reef wallpaper) | bare (no widgets) | many (eight widgets)
@@ -14,7 +14,7 @@ NESTED_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 nested_niri_bin() {
   local b
-  for b in "$HOME/.local/lib/nemo-niri/current/niri" "$(command -v niri 2>/dev/null)"; do [[ -n $b && -x $b ]] && { echo "$b"; return 0; }; done
+  for b in "$HOME/.local/lib/neri-niri/current/niri" "$(command -v niri 2>/dev/null)"; do [[ -n $b && -x $b ]] && { echo "$b"; return 0; }; done
   return 1
 }
 
@@ -27,7 +27,7 @@ nested_host_socket() {
 
 nested_available() {
   local s; s="$(nested_host_socket)" && [[ -S $s ]] && nested_niri_bin >/dev/null && command -v dbus-run-session >/dev/null &&
-    [[ -x $NESTED_ROOT/shell/target/release/nemo-shell ]]
+    [[ -x $NESTED_ROOT/shell/target/release/neri-shell ]]
 }
 
 nested_fixture_settings() {
@@ -37,7 +37,7 @@ nested_fixture_settings() {
     minimal) echo '{}' ;;
     realistic)
       cat <<'JSON'
-{"wallpaper":"~/.local/share/nemo/wallpapers/nemo-reef.png",
+{"wallpaper":"~/.local/share/neri/wallpapers/neri-reef.png",
  "widgets":[
   {"id":1,"kind":"sky","on":true,"x":700,"y":60,"size":"m","frame":true,"date":true},
   {"id":2,"kind":"week","on":true,"x":40,"y":60,"size":"m","frame":true,"date":true},
@@ -61,24 +61,24 @@ nested_start() {
   local fixture="${1:-minimal}" host niri t i
   host="$(nested_host_socket)" || return 1
   niri="$(nested_niri_bin)" || return 1
-  t="$(mktemp -d "${TMPDIR:-/tmp}/nemo-nested.XXXXXX")"
+  t="$(mktemp -d "${TMPDIR:-/tmp}/neri-nested.XXXXXX")"
   NESTED_DIR="$t"
-  mkdir -p "$t/home/.config/nemo" "$t/home/.local/share/nemo/wallpapers" "$t/run" "$t/bin"
+  mkdir -p "$t/home/.config/neri" "$t/home/.local/share/neri/wallpapers" "$t/run" "$t/bin"
   chmod 700 "$t/run"
-  # only the shell on the PATH: it must not find nemo-agents (polkit agent, automount) or a second launcher to start
-  ln -s "$NESTED_ROOT/shell/target/release/nemo-shell" "$t/bin/nemo-shell"
-  # NESTED_EXTRA_BINS="nemo-shot ...": programs a test needs and that are safe in a nested session (tools/e2e.sh record)
+  # only the shell on the PATH: it must not find neri-agents (polkit agent, automount) or a second launcher to start
+  ln -s "$NESTED_ROOT/shell/target/release/neri-shell" "$t/bin/neri-shell"
+  # NESTED_EXTRA_BINS="neri-shot ...": programs a test needs and that are safe in a nested session (tools/e2e.sh record)
   for b in ${NESTED_EXTRA_BINS:-}; do p="$(command -v "$b")" && ln -s "$p" "$t/bin/$b"; done
-  nested_fixture_settings "$fixture" >"$t/home/.config/nemo/shell.json" || return 1
-  cp "$NESTED_ROOT/config/wallpapers/nemo-reef.png" "$t/home/.local/share/nemo/wallpapers/" 2>/dev/null
+  nested_fixture_settings "$fixture" >"$t/home/.config/neri/shell.json" || return 1
+  cp "$NESTED_ROOT/config/wallpapers/neri-reef.png" "$t/home/.local/share/neri/wallpapers/" 2>/dev/null
   # NESTED_SPAWN: another way to start the shell (tools/resilience.sh uses the real one, the restart loop of the live session)
-  printf '%s\nhotkey-overlay { skip-at-startup; }\n' "${NESTED_SPAWN:-spawn-at-startup \"nemo-shell\"}" >"$t/niri.kdl"
+  printf '%s\nhotkey-overlay { skip-at-startup; }\n' "${NESTED_SPAWN:-spawn-at-startup \"neri-shell\"}" >"$t/niri.kdl"
   # GIO_USE_VFS=local: no gvfs daemon (it leaves a FUSE mount inside the folder); GSETTINGS_BACKEND=memory: nothing reaches dconf
   mkdir -p "$t/greet-look"
-  # свой каталог вида экрана входа: иначе вложенный шелл пишет в настоящий /var/lib/nemo-greet/look и подменяет обои на экране входа
-  setsid env -i NEMO_GREET_LOOK="$t/greet-look" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" XDG_STATE_HOME="$t/home/.local/state" XDG_DATA_HOME="$t/home/.local/share" \
+  # свой каталог вида экрана входа: иначе вложенный шелл пишет в настоящий /var/lib/neri-greet/look и подменяет обои на экране входа
+  setsid env -i NERI_GREET_LOOK="$t/greet-look" HOME="$t/home" XDG_CONFIG_HOME="$t/home/.config" XDG_STATE_HOME="$t/home/.local/state" XDG_DATA_HOME="$t/home/.local/share" \
     XDG_CACHE_HOME="$t/home/.cache" XDG_RUNTIME_DIR="$t/run" WAYLAND_DISPLAY="$host" PATH="$t/bin:/usr/bin:/bin" LANG=C.UTF-8 \
-    GIO_USE_VFS=local GSETTINGS_BACKEND=memory NEMO_NO_KBD=1 NEMO_TEST_IPC=1 dbus-run-session -- "$niri" -c "$t/niri.kdl" >"$t/niri.log" 2>&1 &
+    GIO_USE_VFS=local GSETTINGS_BACKEND=memory NERI_NO_KBD=1 NERI_TEST_IPC=1 dbus-run-session -- "$niri" -c "$t/niri.kdl" >"$t/niri.log" 2>&1 &
   NESTED_NIRI_PID=$!
   NESTED_SHELL_PID=""
   for i in $(seq 1 40); do
@@ -90,10 +90,10 @@ nested_start() {
   sleep "${NESTED_SETTLE:-35}"   # startup work (fonts, icons, first frames) is not idle
 }
 
-# the nemo-shell whose HOME is ours (the live one has the real HOME)
+# the neri-shell whose HOME is ours (the live one has the real HOME)
 nested_find_shell() {
   local p
-  for p in $(pgrep -x nemo-shell); do
+  for p in $(pgrep -x neri-shell); do
     tr '\0' '\n' <"/proc/$p/environ" 2>/dev/null | grep -qx "HOME=$NESTED_DIR/home" && { echo "$p"; return 0; }
   done
   return 1

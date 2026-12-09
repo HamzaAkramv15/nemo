@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "id": "neri-shot",
+  "name": "Neri Shot",
+  "requires": "neri-shot",
+  "actions": [
+    { "title": "скриншот области", "keywords": "screenshot capture area crop select", "icon": "camera", "command": ["neri-shell", "msg", "screenshot", "area"] },
+    { "title": "скриншот окна", "keywords": "screenshot capture window", "icon": "camera", "command": ["neri-shell", "msg", "screenshot", "window"] },
+    { "title": "скриншот всего экрана", "keywords": "screenshot capture screen monitor", "icon": "camera", "command": ["neri-shell", "msg", "screenshot", "screen"] },
+    { "title": "запись экрана: начать или остановить", "keywords": "record recording video capture screencast", "icon": "screen", "command": ["neri-shell", "msg", "screenshot", "record"] }
+  ]
+}

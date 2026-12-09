@@ -29,8 +29,8 @@ pub struct Icons {
 }
 
 pub fn icon_roots() -> Vec<PathBuf> {
-    // pictures (NEMO_FROZEN_NOW) must not depend on the icons installed on the machine they are made on
-    if std::env::var_os("NEMO_FROZEN_NOW").is_some() {
+    // pictures (NERI_FROZEN_NOW) must not depend on the icons installed on the machine they are made on
+    if std::env::var_os("NERI_FROZEN_NOW").is_some() {
         return vec![];
     }
     let h = crate::paths::home();
@@ -126,7 +126,7 @@ impl Icons {
                 queue.push("hicolor".into());
             }
         }
-        if std::env::var_os("NEMO_FROZEN_NOW").is_none() {
+        if std::env::var_os("NERI_FROZEN_NOW").is_none() {
             ic.dirs.push(ThemeDir { path: "/usr/share/pixmaps".into(), size: 48, scalable: false, theme: u16::MAX });
         }
         ic
@@ -491,16 +491,16 @@ pub fn decode(data: &[u8], max_alloc: u64) -> Option<image::DynamicImage> {
 
 /// кеш миниатюр: не открытые 120 дней уходят, и всего не больше 512 МБ (раз в сутки, из нити)
 pub fn thumbs_tidy() {
-    crate::paths::tidy(&crate::paths::cache_dir().join("nemo/thumbs"), 120, 512 << 20);
+    crate::paths::tidy(&crate::paths::cache_dir().join("neri/thumbs"), 120, 512 << 20);
 }
 
-/// где лежит миниатюра (~/.cache/nemo/thumbs): ключ — путь, время изменения и размер
+/// где лежит миниатюра (~/.cache/neri/thumbs): ключ — путь, время изменения и размер
 pub fn thumb_path(path: &Path, mtime: i64, size: i32) -> PathBuf {
     let h = crate::fnv(crate::FNV0, format!("{}|{}|{}", path.display(), mtime, size).as_bytes());
-    crate::paths::cache_dir().join("nemo/thumbs").join(format!("{h:016x}.png"))
+    crate::paths::cache_dir().join("neri/thumbs").join(format!("{h:016x}.png"))
 }
 
-/// миниатюра картинки, не больше size по большей стороне. Кеш общий у nemo-files и выбора обоев:
+/// миниатюра картинки, не больше size по большей стороне. Кеш общий у neri-files и выбора обоев:
 /// второй раз картинка не декодируется. Гигантские (больше 40 Мпикс) не декодируются вовсе
 /// JPEG прямо в уменьшенном виде: декодер масштабирует ещё в DCT (1/2, 1/4, 1/8) — в разы дешевле полного декода.
 /// Выход не меньше w×h по обеим сторонам (или сама картинка, если она меньше); None — не JPEG или не вышло, тогда
@@ -568,7 +568,7 @@ pub fn thumb(path: &Path, mtime: i64, size: i32) -> Option<image::RgbaImage> {
     Some(t)
 }
 
-/// куда писать миниатюру до готовности: кеш общий у nemo-files и выбора обоев, и полфайла (вторая
+/// куда писать миниатюру до готовности: кеш общий у neri-files и выбора обоев, и полфайла (вторая
 /// программа читает, пока первая пишет, или запись оборвалась) не должно попасть под настоящим именем
 pub fn thumb_tmp(cp: &Path) -> PathBuf {
     cp.with_extension(format!("{}.part", std::process::id()))

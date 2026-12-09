@@ -1,9 +1,9 @@
-# ADR 0001: the size of nemo-shell is budgeted, and moving the limit needs a reason
+# ADR 0001: the size of neri-shell is budgeted, and moving the limit needs a reason
 
 Status: accepted 2026-11-30 (corrected the same day: the first draft misread the file size). Context: plan card F12.
 
 ## Context
-`tools/budget.txt` limits the release binary: `size_nemo-shell 14848` KiB (14.5 MiB). The file measured on 2026-11-30 is **14,754,392 bytes = 14.07 MiB**
+`tools/budget.txt` limits the release binary: `size_neri-shell 14848` KiB (14.5 MiB). The file measured on 2026-11-30 is **14,754,392 bytes = 14.07 MiB**
 (14,403 KiB), so the headroom was **445 KiB = 3.0 %**. (A first reading took the `size` command's text segment, 13.4 MiB, for the file size and
 concluded there was 7 % room; that was wrong. The gate printed whole MiB, "14.0 MB (limit 14 MB)", which hid the real room.)
 History: 12.0 MB → 13.7 MB with the screen-reader bridge (2026-11-24) → limit 14.5 MiB (2026-11-26) → 14.07 MiB with the settings search, phone tab, firmware row and

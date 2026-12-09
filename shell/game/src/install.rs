@@ -1,7 +1,7 @@
 // Installers (GX5): a Windows installer is a program from the internet that runs with your rights. So it runs in a sandbox of its own: it sees the
 // system read-only, a prefix it may write, and nothing of your home folder, your documents or your keys; the network is off unless you ask. Before it
 // runs, the files that come with checksums are checked, so a broken or changed download is found before it is run, not after.
-// A sandbox limits the harm a bad installer can do; it does not make a bad one good. Nemo does not take repacks apart, run cracks or patch
+// A sandbox limits the harm a bad installer can do; it does not make a bad one good. Neri does not take repacks apart, run cracks or patch
 // executables.
 
 use std::path::{Path, PathBuf};
@@ -152,7 +152,7 @@ mod tests {
     use super::*;
 
     fn tmp(t: &str) -> PathBuf {
-        nemo_px::paths::private_tmp(t).unwrap()
+        neri_px::paths::private_tmp(t).unwrap()
     }
     fn sha(dir: &Path, name: &str) -> String {
         fingerprint(&dir.join(name)).unwrap()
@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn a_folder_with_a_good_list_passes_a_changed_file_fails_a_missing_one_is_named() {
-        let d = tmp("nemo-integrity");
+        let d = tmp("neri-integrity");
         assert_eq!(verify_dir(&d), Integrity::NoList, "no list: nothing to check");
         std::fs::write(d.join("a.bin"), "alpha").unwrap();
         std::fs::write(d.join("b.bin"), "beta").unwrap();
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn md5_lists_and_a_single_file_sha256_are_read_too() {
-        let d = tmp("nemo-integrity2");
+        let d = tmp("neri-integrity2");
         std::fs::write(d.join("setup.exe"), "installer").unwrap();
         let h = sha(&d, "setup.exe");
         std::fs::write(d.join("setup.exe.sha256"), format!("{h}  setup.exe\n")).unwrap();
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn the_sandbox_hides_the_home_folder_and_gives_back_only_what_the_installer_needs() {
-        let home = tmp("nemo-sb-home");
+        let home = tmp("neri-sb-home");
         let (prefix, src) = (home.join("prefix"), home.join("src"));
         std::fs::create_dir_all(&prefix).unwrap();
         std::fs::create_dir_all(&src).unwrap();
@@ -216,7 +216,7 @@ mod tests {
             eprintln!("no bwrap: the live sandbox test is skipped");
             return;
         }
-        let home = tmp("nemo-sb-live");
+        let home = tmp("neri-sb-live");
         let (prefix, src) = (home.join("prefix"), home.join("src"));
         std::fs::create_dir_all(&prefix).unwrap();
         std::fs::create_dir_all(&src).unwrap();
@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn the_programs_an_installer_left_are_found_biggest_first_without_the_helpers() {
-        let p = tmp("nemo-prefix");
+        let p = tmp("neri-prefix");
         let pf = p.join("drive_c/Program Files/Some Game");
         std::fs::create_dir_all(pf.join("bin")).unwrap();
         std::fs::write(pf.join("game.exe"), vec![0u8; 5000]).unwrap();
