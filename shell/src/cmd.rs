@@ -657,6 +657,7 @@ pub fn run(args: &[String], me: &str) -> i32 {
         Some("config") => crate::cli::config(&args[1..]),
         Some("binds") => crate::cli::binds(&args[1..]),
         Some("niri") => crate::niricfg::cli(&y, &a[1..]),
+        Some("design") => crate::widgetlib::cli(&a[1..]),
         Some("session") => crate::svcunits::cli(&y, &a[1..]),
         Some(c) => {
             eprintln!(" {} {}", y.bad("✕"), crate::tf!("нет такой команды: {} (neri help)", "no such command: {} (neri help)", "comando inexistente: {} (neri help)", c));

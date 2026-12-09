@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Install designs from others:** `neri design import FILE|https://…` installs a shared widget design as data (kind, design, size, colours; never code: scripts are refused, 64 KB at most), with its author, licence and source kept and shown by `neri design list`; it always becomes a new entry in your library. `neri design export ID` prints one to share.
 - **Pointer settings (new page: settings → devices → pointer):** speed and acceleration of the mouse and of the touchpad, tap to click and phone-style scrolling. There were no input settings at all before (the mouse was fixed to a flat profile, the touchpad to the system defaults). Defaults stay exactly as they were; changes apply at once through `input.kdl`.
 - **Widgets of any size:** in edit mode every widget has a grip in its bottom-right corner; drag it to make the card any rectangle (8 px grid, hold Shift for free). The content picks the nearest size class for its type; choosing a size in the menu goes back to the preset.
 - **New clock design «double hour»:** the traditional 十二支 hour of the day as a vertical kanji (未時 at 14:00), a paper tile with the hour over the minute and a dotted scale of the twelve double-hours, straight on the wallpaper.

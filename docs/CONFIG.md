@@ -479,6 +479,8 @@ Four things you can write yourself, next to `shell.json`. None of them is ever o
 | `~/.config/neri/note.txt` | the text of the note widget; edit it in any editor, the widget follows the file |
 | `~/.config/neri/countdown.txt` | dates for the countdown widget, one per line as `YYYY-MM-DD label`; past dates are skipped; with none, it counts down to the next New Year |
 
+Designs of other people can be installed as data: `neri design import FILE` or `neri design import https://…` (a JSON file naming a widget kind, one of its designs, size and colours; no code, scripts are refused, 64 KB at most). The author, licence and source stay in the file and show in `neri design list`; `neri design export ID` prints one to share.
+
 The quote changes once a day (at midnight) and the countdown once a day: neither polls anything. The widget `design` field is written to `shell.json` only when it is not the classic one.
 
 ## files.json

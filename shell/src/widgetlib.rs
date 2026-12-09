@@ -17,12 +17,16 @@ pub struct Design {
     pub name: String,
     /// от чего пошёл: «вид:дизайн» (например «clock:washi»); пусто — с нуля
     pub parent: String,
+    /// откуда и под какой лицензией (у привезённых дизайнов; у своих пусто)
+    pub author: String,
+    pub licence: String,
+    pub source: String,
     pub widget: Widget,
 }
 
 impl Default for Design {
     fn default() -> Self {
-        Design { schema: SCHEMA, id: String::new(), name: String::new(), parent: String::new(), widget: Widget::default() }
+        Design { schema: SCHEMA, id: String::new(), name: String::new(), parent: String::new(), author: String::new(), licence: String::new(), source: String::new(), widget: Widget::default() }
     }
 }
 
@@ -82,16 +86,17 @@ pub fn all() -> Vec<Design> {
     all_in(&dir())
 }
 
-/// сохранить настройки виджета как НОВЫЙ дизайн: имя файла и имя свободны (при совпадении — «2», «3»…), существующее не трогается
-pub fn save_new_in(dir: &Path, w: &Widget, name: &str) -> Result<Design, String> {
+/// записать дизайн НОВЫМ файлом: имя файла и имя свободны (при совпадении — «2», «3»…), существующее не трогается
+fn store_in(dir: &Path, mut d: Design) -> Result<Design, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let existing = all_in(dir);
+    let name = d.name.clone();
     let mut n = 1;
     let (id, shown) = loop {
         let suffix = if n == 1 { String::new() } else { format!(" {n}") };
         let shown = format!("{name}{suffix}");
-        let id = format!("{}{}", slug(name), if n == 1 { String::new() } else { format!("-{n}") });
-        if !dir.join(format!("{id}.json")).exists() && !existing.iter().any(|d| d.name == shown) {
+        let id = format!("{}{}", slug(&name), if n == 1 { String::new() } else { format!("-{n}") });
+        if !dir.join(format!("{id}.json")).exists() && !existing.iter().any(|x| x.name == shown) {
             break (id, shown);
         }
         n += 1;
@@ -99,11 +104,12 @@ pub fn save_new_in(dir: &Path, w: &Widget, name: &str) -> Result<Design, String>
             return Err("too many designs with this name".into());
         }
     };
-    let mut widget = w.clone();
+    d.id = id.clone();
+    d.name = shown;
+    d.schema = SCHEMA;
     // это образец, а не экземпляр: ни места, ни номера, ни раскладки
-    (widget.id, widget.x, widget.y, widget.fx, widget.fy, widget.on, widget.layout) = (0, -1, -1, -1.0, -1.0, true, String::new());
-    let parent = format!("{}:{}", w.kind, w.design);
-    let d = Design { schema: SCHEMA, id: id.clone(), name: shown, parent, widget };
+    let w = &mut d.widget;
+    (w.id, w.x, w.y, w.fx, w.fy, w.on, w.layout) = (0, -1, -1, -1.0, -1.0, true, String::new());
     let text = serde_json::to_string_pretty(&d).map_err(|e| e.to_string())? + "\n";
     // create_new: ни при каких условиях не заменяет файл, который появился между проверкой и записью
     use std::io::Write;
@@ -111,6 +117,52 @@ pub fn save_new_in(dir: &Path, w: &Widget, name: &str) -> Result<Design, String>
     let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&path).map_err(|e| e.to_string())?;
     f.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(d)
+}
+
+/// сохранить настройки виджета как НОВЫЙ дизайн
+pub fn save_new_in(dir: &Path, w: &Widget, name: &str) -> Result<Design, String> {
+    let parent = format!("{}:{}", w.kind, w.design);
+    store_in(dir, Design { name: name.to_string(), parent, widget: w.clone(), ..Default::default() })
+}
+
+/// привезти дизайн из текста файла (чужой пакет): только данные, никакого кода. Проверяется схема, вид, дизайн вида, подложка, размеры; скрипты
+/// не принимаются вовсе. Автор, лицензия и источник остаются в файле; без лицензии дизайн всё равно ставится, но помечается «unspecified»
+pub fn import_in(dir: &Path, text: &str, source: &str) -> Result<Design, String> {
+    if text.len() > 65_536 {
+        return Err("the file is too big for a design (64 KB)".into());
+    }
+    let mut d: Design = serde_json::from_str(text).map_err(|e| format!("not a design file: {e}"))?;
+    if d.schema == 0 || d.schema > SCHEMA {
+        return Err(format!("a design of schema {} (this neri reads up to {SCHEMA})", d.schema));
+    }
+    let Some(k) = crate::widgetkind::get(&d.widget.kind) else { return Err(format!("unknown widget kind «{}»", d.widget.kind)) };
+    if d.widget.kind == "script" {
+        return Err("designs of script widgets are not imported: a script is code".into());
+    }
+    if !d.widget.design.is_empty() && !k.designs.iter().any(|x| x.0 == d.widget.design) {
+        return Err(format!("the widget kind «{}» has no design «{}» in this neri", k.id, d.widget.design));
+    }
+    if !d.widget.panel.is_empty() && !crate::widgetpanel::valid_style(&d.widget.panel) {
+        return Err(format!("unknown background style «{}»", d.widget.panel));
+    }
+    if !(0..=4000).contains(&d.widget.cw) || !(0..=4000).contains(&d.widget.ch) {
+        return Err("an impossible size".into());
+    }
+    if d.name.trim().is_empty() {
+        d.name = format!("{} · imported", k.id);
+    }
+    if d.licence.trim().is_empty() {
+        d.licence = "unspecified".into();
+    }
+    if d.source.trim().is_empty() {
+        d.source = source.to_string();
+    }
+    d.widget.text.clear();
+    store_in(dir, d)
+}
+
+pub fn import(text: &str, source: &str) -> Result<Design, String> {
+    import_in(&dir(), text, source)
 }
 
 pub fn save_new(w: &Widget, name: &str) -> Result<Design, String> {
@@ -216,7 +268,110 @@ mod tests {
     }
 
     #[test]
+    fn importing_a_design_checks_it_and_keeps_its_credits() {
+        let d = tmp("import");
+        let ok = r#"{"schema":1,"name":"Moon dark","author":"A. Person","licence":"MIT","widget":{"kind":"moon","design":"washi","size":"l"}}"#;
+        let a = import_in(&d, ok, "https://example.org/moon.json").unwrap();
+        assert_eq!((a.author.as_str(), a.licence.as_str(), a.source.as_str()), ("A. Person", "MIT", "https://example.org/moon.json"));
+        // второй раз — второй файл, а не замена
+        let b = import_in(&d, ok, "x").unwrap();
+        assert_ne!(a.id, b.id);
+        assert_eq!(all_in(&d).len(), 2);
+        // без лицензии — «unspecified»
+        let c = import_in(&d, r#"{"schema":1,"name":"x","widget":{"kind":"quote"}}"#, "f").unwrap();
+        assert_eq!(c.licence, "unspecified");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn importing_refuses_code_unknown_things_and_oversize() {
+        let d = tmp("refuse");
+        for bad in [
+            r#"{"schema":1,"name":"s","widget":{"kind":"script","source":"evil"}}"#,
+            r#"{"schema":1,"widget":{"kind":"nope"}}"#,
+            r#"{"schema":1,"widget":{"kind":"clock","design":"missing"}}"#,
+            r#"{"schema":1,"widget":{"kind":"clock","panel":"???"}}"#,
+            r#"{"schema":1,"widget":{"kind":"clock","cw":99999,"ch":10}}"#,
+            r#"{"schema":9,"widget":{"kind":"clock"}}"#,
+            "not json",
+        ] {
+            assert!(import_in(&d, bad, "t").is_err(), "{bad}");
+        }
+        assert!(import_in(&d, &" ".repeat(70_000), "t").is_err());
+        assert!(all_in(&d).is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn the_library_lives_in_the_neri_config_folder() {
         assert!(dir().ends_with("neri/designs"), "{}", dir().display());
+    }
+}
+
+/// `neri design list | import FILE|https://… | export ID`
+pub fn cli(args: &[&str]) -> i32 {
+    match args.first().copied() {
+        Some("list") | None => {
+            for d in all() {
+                let from = if d.author.is_empty() && d.source.is_empty() { String::new() } else { format!("  ({} · {} · {})", d.author, d.licence, d.source) };
+                println!("{}  {}{from}", d.id, d.name);
+            }
+            0
+        }
+        Some("import") => {
+            let Some(src) = args.get(1) else {
+                eprintln!("design import: a file or an https:// address");
+                return 2;
+            };
+            let text = if src.starts_with("https://") {
+                // только https, до 64 КБ, без перенаправлений на другие схемы; это данные, а не код
+                let out = std::process::Command::new("curl").args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-filesize", "65536", "--max-time", "20", src]).output();
+                match out {
+                    Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
+                    _ => {
+                        eprintln!("design import: could not fetch {src}");
+                        return 1;
+                    }
+                }
+            } else {
+                match std::fs::read_to_string(src) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        eprintln!("design import: {src}: {e}");
+                        return 1;
+                    }
+                }
+            };
+            match import(&text, src) {
+                Ok(d) => {
+                    println!("installed «{}» ({}) — author: {}, licence: {}, from {}", d.name, d.id, if d.author.is_empty() { "—" } else { &d.author }, d.licence, d.source);
+                    0
+                }
+                Err(e) => {
+                    eprintln!("design import: {e}");
+                    1
+                }
+            }
+        }
+        Some("export") => {
+            let Some(id) = args.get(1) else {
+                eprintln!("design export: the id from `neri design list`");
+                return 2;
+            };
+            match all().into_iter().find(|d| d.id == *id) {
+                Some(d) => {
+                    println!("{}", serde_json::to_string_pretty(&d).unwrap_or_default());
+                    0
+                }
+                None => {
+                    eprintln!("design export: no design «{id}»");
+                    1
+                }
+            }
+        }
+        _ => {
+            eprintln!("neri design list | import FILE|https://… | export ID");
+            2
+        }
     }
 }
