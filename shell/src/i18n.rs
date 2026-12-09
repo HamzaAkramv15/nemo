@@ -1560,6 +1560,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("своих дизайнов пока нет: в меню виджета — «сохранить как новый дизайн»", "no designs of your own yet: in a widget's menu — «save as a new design»"),
     ("прилив", "tide"),
     ("цитата", "quote"),
+    ("луна", "moon"),
 ];
 
 #[cfg(test)]

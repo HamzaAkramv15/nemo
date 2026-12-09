@@ -144,6 +144,15 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:moon",
+    "widget:moon-s",
+    "widget:moon-l",
+    "widget:moon-full",
+    "widget:moon-wane",
+    "widget:moon-washi",
+    "widget:moon-washi-s",
+    "widget:moon-washi-l",
+    "widget:moon-washi-wane",
     "widget:quote",
     "widget:quote-long",
     "widget:quote-long-s",
@@ -1126,6 +1135,18 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if k == "media" && var == "idle" {
                 st.media.title.clear();
                 st.media.artist.clear();
+            }
+            if k == "moon" {
+                // возраст задан: 9.2 — растущая, full — полная, wane — убывающая
+                crate::moon::set_mock_age(Some(if var.contains("full") { 14.77 } else if var.contains("wane") { 21.0 } else { 9.2 }));
+                if var.contains("washi") {
+                    w.design = "washi".into();
+                }
+                if var.ends_with("-s") {
+                    w.size = "s".into();
+                } else if var.ends_with("-l") {
+                    w.size = "l".into();
+                }
             }
             if k == "quote" {
                 // день фиксирован: 0 — самая короткая цитата, 9 — самая длинная (-long)

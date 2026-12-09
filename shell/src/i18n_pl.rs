@@ -1855,4 +1855,5 @@ const PL: &[(&str, &str)] = &[
     ("no designs of your own yet: in a widget's menu — «save as a new design»", "nie masz jeszcze własnych projektów: w menu widżetu — «zapisz jako nowy projekt»"),
     ("tide", "przypływ"),
     ("quote", "cytat"),
+    ("moon", "księżyc"),
 ];
