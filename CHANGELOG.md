@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Bar:** windows of the same app now show the END of their titles on the task buttons (paths and documents differ there, not at the start); the vertical bar's clock reads hour : minute with a colon, seconds and AM/PM dimmer, and the date as day over month; two readable date styles were added to settings → bar → date («Wed 9 Dec» and 12月9日(水)).
 - **Per-widget text colour, font and clock format:** every widget's menu now has «text colour», «font» and, for clocks, «hour format» (system, 24 or 12 hours); the accent choice has six more colours. They apply to that widget only.
 - **Resizing no longer breaks widgets:** a widget with its own size picks the largest size class that fits the card (it used to pick the nearest by area, so content could spill out) and cannot be made smaller than its kind can show.
 - **Quotes:** over 100 quotes (proverbs labelled as such) and 36 Japanese proverbs, one a day in a scrambled order so neighbouring days differ.

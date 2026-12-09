@@ -585,6 +585,8 @@ pub(crate) fn tab_region(ui: &mut Ui, st: &State, b: R) {
     let date_name = match s.date_style.as_str() {
         "md" => "мм/дд",
         "iso" => "2026-11-17",
+        "name" => "Wed 9 Dec",
+        "jp" => "12月9日(水)",
         _ => "дд.мм",
     };
     let week_name = match s.week_start.as_str() {

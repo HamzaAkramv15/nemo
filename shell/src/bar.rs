@@ -673,7 +673,7 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
         "clock" => {
             let tm = local_now();
             let time = crate::clock::clock_text(&tm, st.set.clock_seconds);
-            let date = crate::clock::date_short(&tm, &st.set.date_style, crate::i18n::tr(RU_DAY[tm.wday as usize]));
+            let date = bar_date(&tm, &st.set.date_style, crate::i18n::tr(RU_DAY[tm.wday as usize]));
             let tw = ui.w(PX, &time);
             let dw = if st.set.clock_date { ui.w(PX, &date) + 6 } else { 0 };
             let w = tw + dw;
@@ -1238,16 +1238,18 @@ fn vmodule(ui: &mut Ui, st: &State, out: &str, m: &str, y: i32, measure: bool) -
         }
         "clock" => {
             let tm = local_now();
-            let mut parts = vec![crate::clock::hour_text(&tm), format!("{:02}", tm.min)];
+            // час и минуты столбиком с двоеточием между ними (раньше цифры шли подряд и читались как столбец чисел); секунды и AM/PM тусклее
+            let mut items: Vec<(String, u8)> = vec![(crate::clock::hour_text(&tm), 0), (format!("{:02}", tm.min), 0)];
             if st.set.clock_seconds {
-                parts.push(format!("{:02}", tm.sec));
+                items.push((format!("{:02}", tm.sec), 1));
             }
             if let Some(p) = crate::clock::ampm(&tm) {
-                parts.push(p.to_string());
+                items.push((p.to_string(), 2));
             }
-            let lines = parts.len() as i32;
+            let lines = items.len() as i32;
             let date = st.set.clock_date;
-            let h = lines * 14 + (lines - 1) * 2 + if date { 6 + 14 } else { 0 };
+            let colon = 8;
+            let h = lines * 16 - 2 + colon + if date { 6 + 2 * 16 } else { 0 };
             if !measure {
                 let r = R::new(x0, y - 2, W, h + 4);
                 let hov = ui.hover(r) || st.popup_is("cal");
@@ -1255,14 +1257,28 @@ fn vmodule(ui: &mut Ui, st: &State, out: &str, m: &str, y: i32, measure: bool) -
                     let lx = if st.set.bar_pos == "right" { x0 } else { x0 + W - 2 };
                     ui.cv.fill(R::new(lx, r.y, 2, r.h), t.red);
                 }
-                for (i, p) in parts.iter().enumerate() {
-                    vtext(ui, st, y + i as i32 * 16, p, if hov { t.text_hi } else { t.text });
+                let mut py = y;
+                for (i, (txt, kind)) in items.iter().enumerate() {
+                    if i == 1 {
+                        // двоеточие: две точки между часом и минутами
+                        ui.cv.fill(R::new(cx - 1, py + 1, 2, 2), t.text_dim);
+                        ui.cv.fill(R::new(cx - 1, py + 5, 2, 2), t.text_dim);
+                        py += colon;
+                    }
+                    let col = match kind {
+                        1 => t.text_dim,
+                        2 => t.text_faint,
+                        _ if hov => t.text_hi,
+                        _ => t.text,
+                    };
+                    vtext(ui, st, py, txt, col);
+                    py += 16;
                 }
                 if date {
-                    // число месяца под часами, отделённое чертой
-                    let dy = y + lines * 16;
-                    ui.cv.fill(R::new(cx - 5, dy + 1, 10, 1), t.border);
-                    vtext(ui, st, dy + 6, &format!("{:02}", tm.day), t.text_dim);
+                    // число над месяцем, отделены чертой от времени
+                    ui.cv.fill(R::new(cx - 5, py + 1, 10, 1), t.border);
+                    vtext(ui, st, py + 6, &format!("{:02}", tm.day), t.text_dim);
+                    vtext(ui, st, py + 22, &format!("{:02}", tm.mon), t.text_faint);
                 }
                 ui.zone(r, Act::Popup("cal"), Cur::Pointer);
                 ui.tip(r, "clock");
@@ -1418,6 +1434,37 @@ fn tasks_width(st: &State, out: &str, max: i32) -> i32 {
     fit * iw + (fit - 1) * tg
 }
 
+/// дата в баре: к трём старым видам («дд.мм», «мм/дд», ISO) добавлены читаемые — «ср 9 дек» (месяц словом) и «12月9日(水)» по-японски
+fn bar_date(tm: &neri_px::time::Tm, style: &str, wday: &str) -> String {
+    match style {
+        "name" => {
+            // месяц: у латиницы три первые буквы, у остальных письменностей — целиком (обрезать арабский или кириллицу посередине нельзя)
+            let mon = crate::i18n::tr(crate::clock::RU_MON[(tm.mon - 1) as usize]);
+            let mon: String = if mon.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) { mon.chars().take(3).collect() } else { mon.to_string() };
+            format!("{wday} {} {mon}", tm.day)
+        }
+        "jp" => format!("{}月{}日({})", tm.mon, tm.day, crate::clockdesign::weekday(tm.wday).chars().next().unwrap_or(' ')),
+        _ => crate::clock::date_short(tm, style, wday),
+    }
+}
+
+/// заголовок окна по концу строки: «…/projects/neri» вместо «~/projects/n…» — у окон одной программы различается конец, а не начало
+fn elide_left(ui: &mut Ui, s: &str, max: i32) -> String {
+    if ui.w(PX, s) <= max {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let mut keep = chars.len();
+    while keep > 1 {
+        keep -= 1;
+        let t: String = std::iter::once('…').chain(chars[chars.len() - keep..].iter().copied()).collect();
+        if ui.w(PX, &t) <= max {
+            return t;
+        }
+    }
+    "…".to_string()
+}
+
 /// окна стола: активное — в акценте с яркой полоской, свёрнутое — блёклое, со значком
 fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
     let t = ui.t;
@@ -1430,6 +1477,7 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
     let iw = st.set.num("task_width").min((area.w + tg) / n - tg).max(MIN_TASK);
     ui.cv.push_clip(area);
     let mut x = area.x;
+    let same_app: Vec<String> = list.iter().map(|w| w.app_id.clone()).collect();
     for w in list {
         let r = R::new(x, area.cy() - 12, iw, 24);
         let hidden = st.niri.is_min(&w);
@@ -1453,7 +1501,14 @@ fn tasks(ui: &mut Ui, st: &State, out: &str, area: R) {
         }
         let title = if w.title.is_empty() { &w.app_id } else { &w.title };
         let c = if w.focused { t.text_hi } else if hidden { t.text_faint } else { t.text };
-        ui.text_in(font::PX, R::new(cx, r.y, r.right() - cx - 6, r.h), title, c);
+        // несколько окон одной программы: показываем конец названия (путь, документ), а не одинаковое начало
+        let room = r.right() - cx - 6;
+        if same_app.iter().filter(|a| **a == w.app_id).count() > 1 {
+            let shown = elide_left(ui, title, room);
+            ui.text_in(font::PX, R::new(cx, r.y, room, r.h), &shown, c);
+        } else {
+            ui.text_in(font::PX, R::new(cx, r.y, room, r.h), title, c);
+        }
         ui.zone(r, Act::Task(w.id), Cur::Pointer);
         x += iw + tg;
     }

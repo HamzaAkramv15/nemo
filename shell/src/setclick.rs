@@ -634,7 +634,7 @@ impl App {
                     s.personality = cycle(&[("quiet", ""), ("playful", ""), ("off", "")], &s.personality).into();
                 }
                 "date_style" => {
-                    s.date_style = cycle(&[("dm", ""), ("md", ""), ("iso", "")], &s.date_style).into();
+                    s.date_style = cycle(&[("dm", ""), ("md", ""), ("iso", ""), ("name", ""), ("jp", "")], &s.date_style).into();
                     self.settings_changed();
                 }
                 "weekend" => {

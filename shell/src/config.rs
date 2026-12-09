@@ -1198,7 +1198,7 @@ impl Settings {
         if !["off", "quiet", "playful"].contains(&self.personality.as_str()) {
             self.personality = "quiet".into();
         }
-        if !["dm", "md", "iso"].contains(&self.date_style.as_str()) {
+        if !["dm", "md", "iso", "name", "jp"].contains(&self.date_style.as_str()) {
             self.date_style = "dm".into();
         }
         if !["satsun", "frisat"].contains(&self.weekend.as_str()) {
