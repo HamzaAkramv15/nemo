@@ -1640,6 +1640,14 @@ const PAIRS: &[(&str, &str)] = &[
     ("по содержимому", "fit to content"),
     ("плашка по ширине модулей; выкл — шириной из «ширина, %»", "plate as wide as the modules; off: the width from «width, %»"),
     ("формы работают у бара сверху", "shapes work with a bar at the top"),
+    ("сводка", "overview"),
+    ("название дизайна", "design name"),
+    ("переименовать", "rename"),
+    ("имя", "name"),
+    ("динамический остров", "dynamic island"),
+    ("музыка, события и карточка с вкладками", "music, events and a card with tabs"),
+    ("открывается", "opens"),
+    ("по щелчку", "on click"),
 ];
 
 #[cfg(test)]

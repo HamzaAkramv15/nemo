@@ -1930,4 +1930,12 @@ const UK: &[(&str, &str)] = &[
     ("fit to content", "за вмістом"),
     ("plate as wide as the modules; off: the width from «width, %»", "плашка за шириною модулів; вимкнено — ширина з «ширина, %»"),
     ("shapes work with a bar at the top", "форми працюють у панелі зверху"),
+    ("overview", "огляд"),
+    ("design name", "назва дизайну"),
+    ("rename", "перейменувати"),
+    ("name", "назва"),
+    ("dynamic island", "динамічний острів"),
+    ("music, events and a card with tabs", "музика, події та картка з вкладками"),
+    ("opens", "відкривається"),
+    ("on click", "за клацанням"),
 ];

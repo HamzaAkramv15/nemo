@@ -23,8 +23,11 @@ pub const SHADE: i32 = 3;
 /// плашка (плавает или уже экрана) — с тенью, поверхность выше на её размер
 pub fn geo(s: &Settings, ow: i32) -> (i32, i32, i32) {
     // «hug» и «notch»: у самого края, на всю ширину поверхности; под полосой место для «ушей»
-    if shape(s) != "" {
-        return (0, 0, H + EAR);
+    match shape(s) {
+        "hug" => return (0, 0, H + EAR),
+        // выемка: поверхность выше видимой части на всю карточку, она прозрачна и пропускает мышь (input region)
+        "notch" => return (0, 0, H + EXP),
+        _ => {}
     }
     let m = if s.bar_float || s.bar_split { s.num("bar_margin") } else { 0 };
     let pc = s.num("bar_width_pc");
@@ -106,6 +109,33 @@ pub fn strip(s: &Settings) -> bool {
 
 /// высота «ушей» формы hug и notch (px)
 pub const EAR: i32 = 22;
+
+/// высота открытой карточки выемки и запас под неё в поверхности
+const CARD: i32 = 232;
+pub const EXP: i32 = CARD + 14;
+
+thread_local! {
+    /// выемка раскрыта и какая вкладка открыта (0 обзор, 1 музыка, 2 календарь, 3 система, 4 уведомления)
+    static NOTCH_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static NOTCH_TAB: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// для картинок: считать мышь над выемкой
+    static NOTCH_FORCE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub fn notch_toggle() {
+    NOTCH_OPEN.with(|o| o.set(!o.get()));
+}
+
+pub fn notch_tab(i: usize) {
+    NOTCH_TAB.with(|t| t.set(i.min(4)));
+}
+
+/// для картинок (`shot`): выемка открыта на вкладке
+pub fn set_notch_state(open: bool, tab: usize) {
+    NOTCH_OPEN.with(|o| o.set(open));
+    NOTCH_FORCE.with(|f| f.set(open));
+    NOTCH_TAB.with(|t| t.set(tab.min(4)));
+}
 
 /// форма бара: «hug», «notch» или пусто (обычный); формы работают у бара сверху, у остальных краёв бар обычный
 pub fn shape(s: &Settings) -> &'static str {
@@ -197,11 +227,35 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
     ui.t = saved;
 }
 
-/// «выемка»: плашка висит у середины верхнего края, по бокам вогнутые уши; все модули (левые, средние, правые) идут в ней подряд, ширина — по
-/// содержимому или bar_width_pc (тогда внутри остаётся место для острова). Остальная поверхность прозрачна и пропускает мышь
+/// силуэт выемки одной фигурой: от края экрана расширяется «ушами» к плашке и кончается закруглёнными нижними углами; одна заливка и одна кромка
+fn notch_silhouette(ui: &mut Ui, x0: i32, pw: i32, hh: i32, fill: crate::gfx::C, border: crate::gfx::C) {
+    let br = 9;
+    for y in 0..hh {
+        let d = (EAR - y) as f32 - 0.5;
+        let flare = if y < EAR { (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR) } else { 0 };
+        let rows_in = y - (hh - br);
+        let inset = if rows_in >= 0 { (br as f32 - ((br * br) as f32 - ((rows_in as f32) + 0.5).powi(2)).max(0.0).sqrt()).round() as i32 } else { 0 };
+        let (l, r) = (x0 - flare + inset, x0 + pw + flare - 1 - inset);
+        ui.cv.fill(R::new(l, y, r - l + 1, 1), fill);
+        if y == hh - 1 {
+            ui.cv.fill(R::new(l, y, r - l + 1, 1), border);
+        } else {
+            ui.cv.fill(R::new(l, y, 1, 1), border);
+            ui.cv.fill(R::new(r, y, 1, 1), border);
+        }
+    }
+}
+
+/// «выемка» (динамический остров, как у crest, latto и Ripple — своя реализация): плашка висит у середины верхнего края. Закрытая — модули бара
+/// подряд, а вместо часов живая часть: музыка (обложка, название, полоски), событие (таблетка острова: уведомление, громкость, яркость) или время.
+/// Открывается при наведении или по щелчку (настройка): под плашкой карточка с вкладками — обзор, музыка, календарь, система, уведомления; уходит,
+/// когда мышь ушла. Остальная поверхность прозрачна и пропускает мышь
 fn draw_notch(ui: &mut Ui, st: &State, out: &str, w: i32) {
     let t = ui.t;
     let set = &st.set;
+    let dynamic = set.bar_notch_dynamic;
+    let click_mode = set.bar_notch_open == "click";
+    let live = |m: &String| -> String { if dynamic && m == "clock" { "notchdyn".to_string() } else { m.clone() } };
     let mut all: Vec<String> = set.bar_left.clone();
     if !all.is_empty() && !set.bar_center.is_empty() {
         all.push("sep".into());
@@ -211,40 +265,114 @@ fn draw_notch(ui: &mut Ui, st: &State, out: &str, w: i32) {
         all.push("sep".into());
     }
     all.extend(set.bar_right.iter().cloned());
+    let all: Vec<String> = all.iter().map(live).collect();
     let has_tasks = all.iter().any(|m| m == "tasks");
     let pad = 14;
     let room = (w - 2 * EAR - 2 * pad).max(120);
     let tw = if has_tasks { tasks_width(st, out, room * 6 / 10) } else { 0 };
-    let cw = row(ui, st, out, &mut all.iter(), 0, 1, false, tw).min(room);
-    let want = if set.bar_notch_fit { cw + 2 * pad } else { (w * set.num("bar_width_pc") / 100).max(cw + 2 * pad) };
-    let pw = want.clamp(160, w - 2 * EAR);
+    let chev = if dynamic && click_mode { 22 } else { 0 };
+    let cw = row(ui, st, out, &mut all.iter(), 0, 1, false, tw).min(room) + chev;
+    // событие (уведомление, громкость…): плашка шире, чтобы таблетке острова было где раскрыться
+    let event = dynamic && set.island && !matches!(crate::island::pick(st), crate::island::Pick::Nothing);
+    let mut want_w = if set.bar_notch_fit { cw + 2 * pad } else { (w * set.num("bar_width_pc") / 100).max(cw + 2 * pad) };
+    if event {
+        want_w = want_w.max(cw + 2 * pad + 340);
+    }
+    let pw = want_w.clamp(160, w - 2 * EAR);
     let x0 = (w - pw) / 2;
-    // вся выемка — один силуэт: от края экрана плавно расширяется «ушами» к плашке и заканчивается закруглёнными нижними углами; одна заливка
-    // и одна рамка вдоль всего контура (раньше уши были отдельным слоем другого цвета и выглядели чужими)
+    let ew = ((w * 45 / 100).clamp(540, 780)).max(pw);
+    let ex0 = (w - ew) / 2;
+    // раскрыта ли: при наведении (или по щелчку) — да; мышь ушла — закрывается
+    let was_open = dynamic && NOTCH_OPEN.with(|o| o.get());
+    let now = if was_open { R::new(ex0 - EAR, 0, ew + 2 * EAR, H + CARD) } else { R::new(x0 - EAR, 0, pw + 2 * EAR, H) };
+    let hover = ui.hover(now) || NOTCH_FORCE.with(|f| f.get());
+    // при наведении открывается; по щелчку — только если уже открыта щелчком (и пока мышь над ней)
+    let open = dynamic && hover && (!click_mode || was_open);
+    if open != was_open {
+        NOTCH_OPEN.with(|o| o.set(open));
+        ui.anim = true;
+    }
+    let (px0, pww, hh) = if open { (ex0, ew, H + CARD) } else { (x0, pw, H) };
     let fill = if set.bar_alpha > 0.0 { t.panel.alpha(set.bar_alpha) } else { t.glass_panel() };
-    ui.cv.blur_rect(R::new(x0 - EAR, 0, pw + 2 * EAR, H), 0);
-    let br = 9;
-    for y in 0..H {
-        let d = (EAR - y) as f32 - 0.5;
-        let flare = if y < EAR { (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR) } else { 0 };
-        let rows_in = y - (H - br);
-        let inset = if rows_in >= 0 { (br as f32 - ((br * br) as f32 - ((rows_in as f32) + 0.5).powi(2)).max(0.0).sqrt()).round() as i32 } else { 0 };
-        let (l, r) = (x0 - flare + inset, x0 + pw + flare - 1 - inset);
-        ui.cv.fill(R::new(l, y, r - l + 1, 1), fill);
-        // кромка: боковая линия контура; внизу — сплошная
-        if y == H - 1 {
-            ui.cv.fill(R::new(l, y, r - l + 1, 1), t.border);
-        } else {
-            ui.cv.fill(R::new(l, y, 1, 1), t.border);
-            ui.cv.fill(R::new(r, y, 1, 1), t.border);
+    ui.cv.blur_rect(R::new(px0 - EAR, 0, pww + 2 * EAR, hh), 0);
+    notch_silhouette(ui, px0, pww, hh, fill, t.border);
+    ui.zone(R::new(px0, 0, pww, H), Act::BarBg, Cur::Default);
+    // модули — по центру верхней строки плашки (у закрытой она по содержимому)
+    let rx = px0 + (pww - (cw - chev)) / 2 - chev / 2;
+    let rx = if open { rx } else { px0 + pad };
+    crate::island::set_span(rx + cw - chev, px0 + pww - pad - chev);
+    if event {
+        crate::island::draw(ui, st, w, H, (rx + cw - chev, px0 + pww - pad - chev));
+    }
+    row(ui, st, out, &mut all.iter(), rx, 1, true, tw);
+    if chev > 0 {
+        // по щелчку: стрелка у правого края плашки открывает и закрывает карточку
+        let c = R::new(px0 + pww - pad - 18, 8, 18, H - 16);
+        ui.cv.icon(if open { "up" } else { "down" }, c.x + 3, c.y + 2, 1, if ui.hover(c) { t.text_hi } else { t.text_dim });
+        ui.zone(c, Act::NotchToggle, Cur::Pointer);
+    }
+    if open {
+        notch_card(ui, st, out, R::new(px0 + 14, H + 2, pww - 28, CARD - 12));
+    }
+    INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(px0 - EAR, 0, pww + 2 * EAR, hh)]));
+}
+
+/// карточка открытой выемки: вкладки и содержимое — те же карточки, что у виджетов и всплывашек Neri
+fn notch_card(ui: &mut Ui, st: &State, out: &str, r: R) {
+    let t = ui.t;
+    let tab = NOTCH_TAB.with(|x| x.get()).min(4);
+    const TABS: [(&str, &str); 5] = [("сводка", "clock"), ("музыка", "music"), ("календарь", "cal"), ("система", "cpu"), ("уведомления", "bell")];
+    let tw = r.w / 5;
+    for (i, (name, icon)) in TABS.iter().enumerate() {
+        ui.button(R::new(r.x + i as i32 * tw, r.y, tw - 4, 24), name, icon, Tone::Ghost, i == tab, true, Act::NotchTab(i));
+    }
+    let body = R::new(r.x, r.y + 32, r.w, r.h - 32);
+    let c = crate::widgets::color(&t, "accent");
+    match tab {
+        0 => {
+            // обзор: время и дата, погода справа, снизу — сеть, звук, батарея
+            let tm = local_now();
+            let time = crate::clock::clock_text(&tm, false);
+            let big = font::px(48);
+            ui.text(big, body.x + 4, body.y + 2, &time, t.text_hi);
+            let date = neri_px::i18n::long_date(crate::i18n::tr(crate::clock::RU_DAY_FULL[tm.wday as usize]), tm.day as u32, (tm.mon - 1) as usize, crate::i18n::tr(crate::clock::RU_MON[(tm.mon - 1) as usize]));
+            ui.text(PX, body.x + 6, body.y + 2 + ui.f.line(big), &date, t.text_dim);
+            let mut wv = crate::config::Widget::new(0, "weather");
+            wv.size = "m".into();
+            crate::widgets::weather(ui, st, &wv, R::new(body.x + body.w / 2, body.y, body.w / 2, body.h - 40), c);
+            // сеть, звук, батарея — внизу карточки: модули рисуются в строке бара, поэтому холст сдвигается так, чтобы середина строки легла сюда
+            let dy = body.bottom() - 14 - H / 2;
+            ui.cv.oy += dy;
+            let mut x = body.x + 6;
+            for m in ["net", "vol", "bat"] {
+                let mw = module(ui, st, out, m, x, false);
+                x += mw + 18;
+            }
+            ui.cv.oy -= dy;
+        }
+        1 => crate::widgets::media_card(ui, st, body.inset(2), "bars", c, true, true),
+        2 => crate::widgets::calendar(ui, st, body.inset(2), 0, c, true),
+        3 => {
+            let mut wv = crate::config::Widget::new(0, "vitals");
+            wv.size = "m".into();
+            crate::widgets::vitals_body(ui, st, &wv, body.inset(6), c);
+        }
+        _ => {
+            let list: Vec<&crate::notif::Note> = st.notifs.history.iter().rev().take(4).collect();
+            if list.is_empty() {
+                ui.text_in(PX, R::new(body.x, body.y + 8, body.w, 20), "тихо. ничего нового", t.text_faint);
+            }
+            for (i, n) in list.iter().enumerate() {
+                let row_r = R::new(body.x, body.y + i as i32 * 42, body.w, 38);
+                ui.cv.fill(row_r, t.surface.alpha(0.5));
+                ui.zone(row_r, Act::NotifClick(n.id), Cur::Pointer);
+                ui.text_in(PX, R::new(row_r.x + 8, row_r.y + 2, row_r.w - 60, 18), &n.summary, t.text);
+                let line = ui.f.elide(PX, &format!("{}  ·  {}", n.app, n.time), row_r.w - 60);
+                ui.text_in(PX, R::new(row_r.x + 8, row_r.y + 19, row_r.w - 60, 18), &line, t.text_faint);
+                ui.button(R::new(row_r.right() - 30, row_r.y + 7, 24, 24), "", "close", Tone::Ghost, false, true, Act::NotifDel(n.id));
+            }
         }
     }
-    ui.zone(R::new(x0, 0, pw, H), Act::BarBg, Cur::Default);
-    // свободное место внутри плашки — острову (если ширину задали)
-    let (l, r) = (x0 + pad + cw, x0 + pw - pad);
-    crate::island::set_span(l.min(r), r);
-    row(ui, st, out, &mut all.iter(), x0 + pad, 1, true, tw);
-    INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(x0 - EAR, 0, pw + 2 * EAR, H)]));
 }
 
 fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
@@ -277,13 +405,25 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         w - SHADE
     } else if strip(set) {
         ui.cv.blur_rect(R::new(0, 0, w, H), 0);
-        ui.cv.fill(R::new(0, 0, w, H), t.glass_panel());
+        // полоса тоже слушает «стиль плашки», прозрачность и рамку из настроек (раньше их читали только плавающий и раздельный бар)
+        if crate::widgetpanel::valid_style(&set.bar_panel) {
+            let mut o = crate::widgetpanel::Opts::bar(set);
+            // полоса вплотную к краям экрана: без скругления и тени
+            o.radius = 0;
+            o.shadow = 0;
+            crate::widgetpanel::paint_opts(ui, st, &set.bar_panel, set.bar_alpha, o, R::new(0, 0, w, H));
+        } else if set.bar_alpha > 0.0 {
+            ui.cv.fill(R::new(0, 0, w, H), t.panel.alpha(set.bar_alpha));
+        } else {
+            ui.cv.fill(R::new(0, 0, w, H), t.glass_panel());
+        }
         // линия — со стороны стола: снизу у верхнего бара, сверху у нижнего
         ui.cv.fill(R::new(0, if low(set) { 0 } else { H - 1 }, w, 1), t.border);
         if shape(set) == "hug" {
             // «обнимающий»: уши в нижних углах, как будто полоса — часть рамки экрана; мышь принимают полоса и уши, остальное пропускается
-            ear(ui, 0, H, true, t.glass_panel(), t.border);
-            ear(ui, w - 1, H, false, t.glass_panel(), t.border);
+            let ear_fill = if set.bar_alpha > 0.0 { t.panel.alpha(set.bar_alpha) } else { t.glass_panel() };
+            ear(ui, 0, H, true, ear_fill, t.border);
+            ear(ui, w - 1, H, false, ear_fill, t.border);
             INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(0, 0, w, H + EAR)]));
         }
         w
@@ -809,6 +949,38 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
                 let label = if me.artist.is_empty() { me.title.clone() } else { format!("{} — {}", me.artist, me.title) };
                 ui.text_in(PX, R::new(x + 20, 0, w - 20, H - 1), &label, if hov { t.text_hi } else { t.text_dim });
                 ui.zone(r, Act::Popup("media"), Cur::Pointer);
+            }
+            w
+        }
+        "notchdyn" => {
+            // живая часть выемки: играет музыка — обложка, название и полоски; иначе обычные часы
+            let me = &st.media;
+            if !(me.playing() && !me.title.is_empty()) {
+                return module(ui, st, out, "clock", x, measure);
+            }
+            let label = if me.artist.is_empty() { me.title.clone() } else { format!("{} — {}", me.artist, me.title) };
+            let lw = ui.w(PX, &label).min(180);
+            let w = 26 + lw + 10 + 26;
+            if !measure {
+                let r = R::new(x - 2, 0, w + 4, H - 1);
+                let cr = R::new(x, cy - 10, 20, 20);
+                match st.art.get(&me.art).cloned().flatten() {
+                    Some(img) => {
+                        ui.cv.image_scaled(&img, cr, 1.0);
+                        ui.cv.outline(cr, t.border, 1);
+                    }
+                    None => {
+                        ui.cv.pxbox(cr, &BoxStyle::new(t.surface, t.border));
+                        ui.cv.icon_in("music", cr, 1, t.dim);
+                    }
+                }
+                ui.text_in(PX, R::new(x + 26, 0, lw, H - 1), &label, t.text);
+                for i in 0..5i32 {
+                    let v = st.viz.get(i as usize * 3).copied().unwrap_or(0.35).clamp(0.0, 1.0);
+                    let bh = (3.0 + v * 11.0) as i32;
+                    ui.cv.fill(R::new(x + 26 + lw + 10 + i * 5, cy + 7 - bh, 3, bh), t.red);
+                }
+                ui.zone(r, Act::NotchTab(1), Cur::Pointer);
             }
             w
         }
@@ -1776,7 +1948,8 @@ impl App {
         let s = &self.st.set;
         let (m, side, th) = geo(s, if vert(s) { oh } else { ow });
         // плашка рисуется в начале поверхности, тень (th - H) — после неё: справа и снизу
-        let sh = th - H;
+        // у hug и notch лишняя высота — не тень и не отнимает ширину
+        let sh = if shape(s) != "" { 0 } else { th - H };
         Some(match s.bar_pos.as_str() {
             "bottom" => R::new(side, oh - m - th, ow - 2 * side - sh, H),
             "left" => R::new(m, side, H, oh - 2 * side - sh),

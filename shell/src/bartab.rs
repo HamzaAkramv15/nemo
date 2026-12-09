@@ -30,6 +30,8 @@ pub struct BarEd {
     pub designs: bool,
     /// настройки бара до последнего применённого дизайна: кнопка «вернуть»
     pub prev: Option<serde_json::Map<String, serde_json::Value>>,
+    /// какой свой дизайн сейчас переименовывается (id): поле имени тогда не «сохранить как новый», а «переименовать»
+    pub rename: Option<String>,
 }
 
 pub struct BDrag {
@@ -225,8 +227,14 @@ fn tab_bar_designs(ui: &mut Ui, st: &State, b: R) {
         y += ui.wrap(PX, R::new(b.x, y, b.w, 40), "по умолчанию: бар Neri как задуман. «Свободно»: модули можно перетаскивать куда угодно прямо на баре", t.text_faint, 2) + 6;
     }
     y = title(ui, b.x, y, b.w, "дизайны");
-    ui.button(R::new(b.x, y, b.w, 28), "сохранить этот бар как новый дизайн", "plus", Tone::Plain, false, true, Act::SBarSave);
-    y += 34;
+    // имя дизайна: напиши и нажми Enter или кнопку; у своего дизайна «имя» кладёт его название сюда, и кнопка переименовывает
+    let renaming = st.bar_ed.rename.is_some();
+    let label = if renaming { "переименовать" } else { "сохранить этот бар как новый дизайн" };
+    // ширина кнопки — по надписи (немецкая и французская длиннее русской), но не больше двух третей строки
+    let btn_w = (ui.w(PX, &crate::i18n::tr(label)) + 44).clamp(150, b.w * 2 / 3);
+    ui.field(R::new(b.x, y, b.w - btn_w - 8, 28), &st.bar_name, "название дизайна", st.field_focus == Some("bar_name"), false, Act::SField("bar_name"));
+    ui.button(R::new(b.right() - btn_w, y, btn_w, 28), label, if renaming { "gear" } else { "plus" }, Tone::Plain, false, true, Act::SBarSave);
+    y += 36;
     if st.bar_ed.prev.is_some() {
         ui.button(R::new(b.x, y, b.w, 28), "вернуть прежний вид", "reboot", Tone::Plain, false, true, Act::SBarBack);
         y += 34;
@@ -248,6 +256,7 @@ fn tab_bar_designs(ui: &mut Ui, st: &State, b: R) {
         btn(ui, 70, "копия", "plus", Act::SBarDup(i), Tone::Plain);
         if !d.builtin {
             btn(ui, 90, "изменить", "gear", Act::SBarUpdate(i), Tone::Plain);
+            btn(ui, 70, "имя", "menu", Act::SBarRename(i), Tone::Plain);
             btn(ui, 24, "", "close", Act::SBarDel(i), Tone::Ghost);
         }
         let room = (bx - row.x - 12).max(40);
@@ -332,6 +341,12 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
     opt_btn(ui, R::new(b.x, y, half, 26), "форма бара", shape_name, Act::SCycle("bar_shape"));
     if s.bar_shape == "notch" {
         ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "по содержимому", "плашка по ширине модулей; выкл — шириной из «ширина, %»", s.bar_notch_fit, Act::SCycle("bar_notch_fit"));
+        y += 44;
+        // живая выемка: музыка, события и карточка с вкладками; открывается при наведении или по щелчку
+        ui.toggle(R::new(b.x, y - 7, half, 40), "динамический остров", "музыка, события и карточка с вкладками", s.bar_notch_dynamic, Act::SCycle("bar_notch_dynamic"));
+        let open_name = if s.bar_notch_open == "click" { "по щелчку" } else { "при наведении" };
+        opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "открывается", open_name, Act::SCycle("bar_notch_open"));
+        y += 0;
     } else if !s.bar_shape.is_empty() && s.bar_pos != "top" {
         ui.text_in(PX, R::new(b.x + half + 20, y, half, 20), "формы работают у бара сверху", ui.t.text_faint);
     }

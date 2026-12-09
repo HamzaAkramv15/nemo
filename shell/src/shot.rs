@@ -26,6 +26,13 @@ const TARGETS: &[&str] = &[
     "bar:hug",
     "bar:notch",
     "bar:notch-wide",
+    "bar:notch-music",
+    "bar:notch-event",
+    "bar:notch-open0",
+    "bar:notch-open1",
+    "bar:notch-open2",
+    "bar:notch-open3",
+    "bar:notch-open4",
     "bar:styled",
     "bar:compact",
     "bar:updates",
@@ -450,6 +457,30 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             (st.set.bar_font, st.set.bar_ink, st.set.bar_accent, st.set.bar_alpha) = ("Liberation Serif".into(), "#f3e9d2".into(), "#4dd0c8".into(), 0.6);
         }
         // формы бара: hug и notch (по содержимому) и notch шириной в долю экрана (остаётся место острову)
+        // выемка живая: notch-music (играет), notch-event (громкость на острове), notch-open0…4 (карточка, вкладка по номеру)
+        if arg.starts_with("notch-music") || arg.starts_with("notch-event") || arg.starts_with("notch-open") {
+            st.set.bar_float = false;
+            st.set.bar_split = false;
+            st.set.bar_shape = "notch".into();
+            st.set.bar_left = v(&["launcher", "workspaces"]);
+            st.set.bar_center = v(&["clock"]);
+            st.set.bar_right = v(&["net", "vol", "bat", "control"]);
+            if arg == "notch-music" || arg.starts_with("notch-open") {
+                st.media.title = "Midnight City".into();
+                st.media.artist = "M83".into();
+                st.media.status = "Playing".into();
+                st.viz = vec![0.3, 0.6, 0.4, 0.8, 0.5, 0.9, 0.35, 0.7, 0.45, 0.6, 0.3, 0.5, 0.8, 0.4, 0.6];
+            }
+            if arg == "notch-event" {
+                st.set.island = true;
+                st.osd = Some(("vol", std::time::Instant::now()));
+            }
+            if let Some(tab) = arg.strip_prefix("notch-open") {
+                crate::bar::set_notch_state(true, tab.parse().unwrap_or(0));
+            } else {
+                crate::bar::set_notch_state(false, 0);
+            }
+        }
         if matches!(arg, "hug" | "notch" | "notch-wide") {
             st.set.bar_float = false;
             st.set.bar_split = false;
@@ -767,7 +798,8 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.stab = "bar";
                 st.bar_ed.designs = true;
                 // свой дизайн для картинки: не читается с диска
-                crate::barlib::set_mock(Some(vec![crate::barlib::BarDesign { id: "mine".into(), name: "My bar".into(), settings: crate::barlib::snapshot(&st.set), ..Default::default() }]));
+                crate::barlib::set_mock(Some(vec![crate::barlib::BarDesign { id: "mine".into(), name: "Evening notch".into(), settings: crate::barlib::snapshot(&st.set), ..Default::default() }]));
+                st.bar_name.set("Desk bar");
             }
             if arg == "widgets-gallery" || arg == "widgets-gallery-end" {
                 st.stab = "widgets";

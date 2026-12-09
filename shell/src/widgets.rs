@@ -163,7 +163,7 @@ pub fn widget_menu(w: &Widget) -> Vec<MItem> {
 
 // ── погода и скрипт (#6) ────────────────────────────────────────────────────
 /// погода на столе: значок, температура, что за погода и где; средний и большой — ещё дни
-fn weather(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
+pub(crate) fn weather(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     let t = ui.t;
     let Some(wt) = crate::weather::ready(st) else {
         // на столе только нейтральная строка: инструкции для настройки на рабочем столе не место
@@ -550,7 +550,7 @@ fn sky_body(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
 
 /// состояние: тонкие шкалы из клеток — процессор, память, температура, диск; сколько строк — по размеру. Цвет шкалы
 /// зеленеет на «норме» и желтеет от 80%, но число всегда рядом, так что цвет не единственный признак
-fn vitals_body(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
+pub(crate) fn vitals_body(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     let t = ui.t;
     let sy = &st.sys;
     let rows: [(&str, f32, String); 4] = [

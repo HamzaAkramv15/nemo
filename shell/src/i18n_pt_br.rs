@@ -1753,4 +1753,12 @@ const PT_BR: &[(&str, &str)] = &[
     ("fit to content", "ajustar ao conteúdo"),
     ("plate as wide as the modules; off: the width from «width, %»", "placa da largura dos módulos; desligado: a largura de «largura, %»"),
     ("shapes work with a bar at the top", "as formas funcionam com a barra no topo"),
+    ("overview", "visão geral"),
+    ("design name", "nome do design"),
+    ("rename", "renomear"),
+    ("name", "nome"),
+    ("dynamic island", "ilha dinâmica"),
+    ("music, events and a card with tabs", "música, eventos e um cartão com abas"),
+    ("opens", "abre"),
+    ("on click", "ao clicar"),
 ];

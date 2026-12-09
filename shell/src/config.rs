@@ -353,6 +353,10 @@ pub struct Settings {
     pub bar_shape: String,
     /// выемка: по содержимому (вкл) или шириной bar_width_pc (тогда в плашке остаётся место для острова)
     pub bar_notch_fit: bool,
+    /// выемка живая (динамический остров): вместо часов музыка, событие или время; открывается карточкой с вкладками. Выкл — только плашка
+    pub bar_notch_dynamic: bool,
+    /// как открывается: «hover» — при наведении, «click» — по щелчку
+    pub bar_notch_open: String,
     pub bar_free: bool,
     pub bar_dx: std::collections::BTreeMap<String, i32>,
     pub bar_dy: std::collections::BTreeMap<String, i32>,
@@ -902,6 +906,8 @@ impl Default for Settings {
             date_style: "dm".into(),
             bar_shape: String::new(),
             bar_notch_fit: true,
+            bar_notch_dynamic: true,
+            bar_notch_open: "hover".into(),
             bar_free: false,
             bar_dx: Default::default(),
             bar_dy: Default::default(),
@@ -1206,6 +1212,9 @@ impl Settings {
         self.bar_radius = self.bar_radius.clamp(-1, 24);
         self.bar_border = self.bar_border.clamp(-1, 4);
         self.bar_split_gap = self.bar_split_gap.clamp(2, 32);
+        if !["hover", "click"].contains(&self.bar_notch_open.as_str()) {
+            self.bar_notch_open = "hover".into();
+        }
         if !["", "hug", "notch"].contains(&self.bar_shape.as_str()) {
             self.bar_shape.clear();
         }

@@ -1930,4 +1930,12 @@ const DE: &[(&str, &str)] = &[
     ("fit to content", "dem Inhalt anpassen"),
     ("plate as wide as the modules; off: the width from «width, %»", "Leiste so breit wie die Module; aus: Breite aus «Breite, %»"),
     ("shapes work with a bar at the top", "Formen funktionieren bei einer Leiste oben"),
+    ("overview", "Übersicht"),
+    ("design name", "Name des Designs"),
+    ("rename", "umbenennen"),
+    ("name", "Name"),
+    ("dynamic island", "dynamische Insel"),
+    ("music, events and a card with tabs", "Musik, Ereignisse und eine Karte mit Reitern"),
+    ("opens", "öffnet sich"),
+    ("on click", "per Klick"),
 ];

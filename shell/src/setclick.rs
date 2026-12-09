@@ -659,6 +659,15 @@ impl App {
                     self.sync_bar();
                     self.dirty(&SKind::Bar);
                 }
+                "bar_notch_dynamic" => {
+                    s.bar_notch_dynamic = !s.bar_notch_dynamic;
+                    self.settings_changed();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_notch_open" => {
+                    s.bar_notch_open = if s.bar_notch_open == "click" { "hover" } else { "click" }.into();
+                    self.settings_changed();
+                }
                 "bar_notch_fit" => {
                     s.bar_notch_fit = !s.bar_notch_fit;
                     self.settings_changed();
@@ -960,11 +969,38 @@ impl App {
                     self.dirty(&SKind::Bar);
                 }
             }
+            Act::NotchToggle => {
+                crate::bar::notch_toggle();
+                self.dirty(&SKind::Bar);
+            }
+            Act::NotchTab(i) => {
+                crate::bar::notch_tab(*i);
+                self.dirty(&SKind::Bar);
+            }
             Act::SBarSave => {
-                let name = crate::i18n::tr("мой бар").to_string();
-                match crate::barlib::save_new_in(&crate::barlib::dir(), &self.st.set, &name) {
-                    Ok(d) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &d.name),
-                    Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+                // имя — из поля; пусто — «мой бар». Идёт переименование своего дизайна — меняется только название, настройки не трогаются
+                let typed = self.st.bar_name.text.trim().to_string();
+                let name = if typed.is_empty() { crate::i18n::tr("мой бар").to_string() } else { typed };
+                if let Some(id) = self.st.bar_ed.rename.take() {
+                    if crate::barlib::rename_in(&crate::barlib::dir(), &id, &name) {
+                        self.toast_note(&crate::i18n::tr("дизайн сохранён"), &name);
+                    }
+                } else {
+                    match crate::barlib::save_new_in(&crate::barlib::dir(), &self.st.set, &name) {
+                        Ok(d) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &d.name),
+                        Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+                    }
+                }
+                self.st.bar_name.set("");
+                self.st.field_focus = None;
+                self.dirty(&SKind::Modal);
+            }
+            Act::SBarRename(i) => {
+                let n = crate::barlib::builtin().len();
+                if let Some(d) = i.checked_sub(n).and_then(|j| crate::barlib::mine().get(j).cloned()) {
+                    self.st.bar_name.set(&d.name);
+                    self.st.bar_ed.rename = Some(d.id);
+                    self.st.field_focus = Some("bar_name");
                 }
                 self.dirty(&SKind::Modal);
             }

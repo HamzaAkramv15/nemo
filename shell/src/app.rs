@@ -460,6 +460,8 @@ pub struct State {
     pub shot_field: Field,
     pub rec_field: Field,
     pub float_field: Field,
+    /// имя нового дизайна бара (и переименования своего)
+    pub bar_name: Field,
     /// поле «тихие программы» (настройки → уведомления)
     pub muted_field: Field,
     pub cast_field: Field,
@@ -733,6 +735,7 @@ impl State {
             shot_field: Field::default(),
             rec_field: Field::default(),
             float_field: Field::default(),
+            bar_name: Field::default(),
             muted_field: Field::default(),
             cast_field: Field::default(),
             cast_pick: None,
