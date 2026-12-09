@@ -1608,6 +1608,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("холодный", "cool"),
     ("цвет текста", "text colour"),
     ("чёрный", "black"),
+    ("цвет акцента", "accent colour"),
+    ("прозрачность плашки", "plate opacity"),
 ];
 
 #[cfg(test)]

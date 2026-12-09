@@ -1726,4 +1726,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("cool", "frio"),
     ("text colour", "cor do texto"),
     ("black", "preto"),
+    ("accent colour", "cor de destaque"),
+    ("plate opacity", "opacidade da placa"),
 ];

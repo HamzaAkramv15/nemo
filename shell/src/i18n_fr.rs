@@ -1901,6 +1901,8 @@ const FR: &[(&str, &str)] = &[
     ("warm", "chaud"),
     ("violet", "violet"),
     ("cool", "froid"),
-    ("text colour", "couleur du texte"),
+    ("text colour", "texte"),
     ("black", "noir"),
+    ("accent colour", "accent"),
+    ("plate opacity", "opacité de la plaque"),
 ];

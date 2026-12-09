@@ -93,6 +93,9 @@ pub(crate) fn chip(ui: &mut Ui, r: R, m: &str, lifted: bool) {
     }
 }
 
+/// цвета акцента бара по кругу: тема, затем те же шесть своих, что у виджетов
+pub(crate) const BAR_ACCENTS: [&str; 7] = ["", "#ef5350", "#ff9f43", "#4dd0c8", "#5aa9ff", "#a78bfa", "#ff7eb6"];
+
 pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let s = &st.set;
@@ -254,6 +257,18 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(b.x + half + 20, y, half, 40), "просвет между плашками", (s.bar_split_gap - 2) as f32 / 30.0, &format!("{} px", s.bar_split_gap), 30, Act::SSlider("bar_split_gap", 0.0, 1.0, 30));
     }
     y += 50;
+    // свои шрифт и цвета бара и прозрачность плашки
+    let font_name = crate::widgets::name_of(crate::widgetkind::FONT_VALUES, &s.bar_font);
+    let ink_name = crate::widgets::name_of(crate::widgetkind::INK_VALUES, &s.bar_ink);
+    let acc_name = if s.bar_accent.is_empty() { "как в теме" } else { crate::widgets::name_of(crate::widgets::COLORS, &s.bar_accent) };
+    opt_btn(ui, R::new(b.x, y, half, 26), "шрифт", font_name, Act::SCycle("bar_font"));
+    opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "цвет текста", ink_name, Act::SCycle("bar_ink"));
+    y += 34;
+    opt_btn(ui, R::new(b.x, y, half, 26), "цвет акцента", acc_name, Act::SCycle("bar_accent"));
+    let alpha = if s.bar_alpha == 0.0 { crate::i18n::tr("по стилю").to_string() } else { format!("{:.0}%", s.bar_alpha * 100.0) };
+    let frac = if s.bar_alpha == 0.0 { 0.0 } else { (s.bar_alpha - 0.2) / 0.8 };
+    ui.slider(R::new(b.x + half + 20, y - 7, half, 40), "прозрачность плашки", frac, &alpha, 20, Act::SSlider("bar_alpha", 0.0, 1.0, 20));
+    y += 44;
     // таблетки (BN1): только у раздельного бара сверху или снизу
     if crate::bar::split(s) {
         crate::schema::toggle(ui, st, R::new(b.x, y, half, 40), "bar_pills", None);

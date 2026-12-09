@@ -123,13 +123,37 @@ fn sep_room(st: &State) -> i32 {
 pub(crate) fn plate(ui: &mut Ui, st: &State, r: R) {
     let t = ui.t;
     if crate::widgetpanel::valid_style(&st.set.bar_panel) {
-        crate::widgetpanel::paint_opts(ui, st, &st.set.bar_panel, 0.0, crate::widgetpanel::Opts::bar(&st.set), r);
+        crate::widgetpanel::paint_opts(ui, st, &st.set.bar_panel, st.set.bar_alpha, crate::widgetpanel::Opts::bar(&st.set), r);
     } else {
         ui.cv.pxbox(r, &BoxStyle::new(t.glass_panel(), t.border).shadow(SHADE));
     }
 }
 
+/// свои цвета и шрифт бара (настройки → бар → плашка): действуют на всё, что бар рисует, и только на время рисования
 pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
+    let s = &st.set;
+    let saved = ui.t;
+    if let Some(v) = neri_px::theme::parse_hex(&s.bar_ink).filter(|_| !s.bar_ink.is_empty()) {
+        let ink = crate::gfx::C::hex(v);
+        ui.t.text = ink;
+        ui.t.text_hi = ink;
+        ui.t.text_dim = ink.lerp(saved.bg, 0.35);
+        ui.t.text_faint = ink.lerp(saved.bg, 0.55);
+    }
+    if let Some(v) = neri_px::theme::parse_hex(&s.bar_accent).filter(|_| !s.bar_accent.is_empty()) {
+        let a = crate::gfx::C::hex(v);
+        ui.t.red = a;
+        ui.t.ember = a;
+    }
+    if s.bar_font.is_empty() {
+        draw_bar(ui, st, out, w, h);
+    } else {
+        crate::widgets::with_family(ui, &s.bar_font, |ui| draw_bar(ui, st, out, w, h));
+    }
+    ui.t = saved;
+}
+
+fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
     if vert(&st.set) {
         return draw_v(ui, st, out, h);
     }

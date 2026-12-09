@@ -346,6 +346,11 @@ pub struct Settings {
     pub bar_pills: bool,
     /// стиль плашки плавающего и раздельного бара (widgetpanel::STYLES); пусто — классический вид темы
     pub bar_panel: String,
+    /// шрифт бара (семейство; пусто — как у шелла), цвет текста и акцента бара (#rrggbb; пусто — по теме), прозрачность плашки (0 — по стилю)
+    pub bar_font: String,
+    pub bar_ink: String,
+    pub bar_accent: String,
+    pub bar_alpha: f32,
     /// радиус скругления плашек бара, px (-1 — как задумано стилем или темой)
     pub bar_radius: i32,
     /// толщина рамки плашек бара, px (-1 — как задумано)
@@ -886,6 +891,10 @@ impl Default for Settings {
             clock_date: true,
             clock12: false,
             date_style: "dm".into(),
+            bar_font: String::new(),
+            bar_ink: String::new(),
+            bar_accent: String::new(),
+            bar_alpha: 0.0,
             personality: "quiet".into(),
             caffeine_auto: false,
             saver_calm: true,

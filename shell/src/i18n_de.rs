@@ -1903,4 +1903,6 @@ const DE: &[(&str, &str)] = &[
     ("cool", "kühl"),
     ("text colour", "Textfarbe"),
     ("black", "Schwarz"),
+    ("accent colour", "Akzentfarbe"),
+    ("plate opacity", "Deckkraft der Leiste"),
 ];

@@ -1903,4 +1903,6 @@ const PL: &[(&str, &str)] = &[
     ("cool", "chłodny"),
     ("text colour", "kolor tekstu"),
     ("black", "czarny"),
+    ("accent colour", "kolor akcentu"),
+    ("plate opacity", "przezroczystość płytki"),
 ];

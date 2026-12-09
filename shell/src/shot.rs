@@ -23,6 +23,7 @@ const TARGETS: &[&str] = &[
     "bar:float",
     "bar:split",
     "bar:pills",
+    "bar:styled",
     "bar:compact",
     "bar:updates",
     "bar:sys",
@@ -440,6 +441,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         st.set.bar_split = arg == "split" || arg == "pills";
         st.set.bar_pills = arg == "pills";
         st.set.bar_center_align = "center".into();
+        // свой вид бара: шрифт, цвет текста, акцент и прозрачность плашки (настройки → бар → плашка)
+        if arg == "styled" {
+            (st.set.bar_font, st.set.bar_ink, st.set.bar_accent, st.set.bar_alpha) = ("Liberation Serif".into(), "#f3e9d2".into(), "#4dd0c8".into(), 0.6);
+        }
         if arg == "pills" {
             // таблетки (BN1): у каждой группы своя плашка, как в раскладке bnsplits
             st.set.bar_width_pc = 100;

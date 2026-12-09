@@ -1903,4 +1903,6 @@ const UK: &[(&str, &str)] = &[
     ("cool", "холодний"),
     ("text colour", "колір тексту"),
     ("black", "чорний"),
+    ("accent colour", "колір акценту"),
+    ("plate opacity", "прозорість плашки"),
 ];

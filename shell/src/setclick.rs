@@ -633,6 +633,24 @@ impl App {
                 "personality" => {
                     s.personality = cycle(&[("quiet", ""), ("playful", ""), ("off", "")], &s.personality).into();
                 }
+                "bar_font" => {
+                    let all: Vec<&str> = crate::widgetkind::FONT_VALUES.iter().map(|v| v.0).collect();
+                    let i = all.iter().position(|x| *x == s.bar_font).unwrap_or(0);
+                    s.bar_font = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
+                "bar_ink" => {
+                    let all: Vec<&str> = crate::widgetkind::INK_VALUES.iter().map(|v| v.0).collect();
+                    let i = all.iter().position(|x| *x == s.bar_ink).unwrap_or(0);
+                    s.bar_ink = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
+                "bar_accent" => {
+                    let all: Vec<&str> = crate::bartab::BAR_ACCENTS.to_vec();
+                    let i = all.iter().position(|x| *x == s.bar_accent).unwrap_or(0);
+                    s.bar_accent = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
                 "date_style" => {
                     s.date_style = cycle(&[("dm", ""), ("md", ""), ("iso", ""), ("name", ""), ("jp", "")], &s.date_style).into();
                     self.settings_changed();

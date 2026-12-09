@@ -51,9 +51,9 @@ pub const COLOR: Opt = Opt::Choice { key: "color", label: "цвет", icon: "ima
 const PANEL_VALUES: Values = &[("", "как у всех"), ("glass", "стекло"), ("frost", "иней"), ("solid", "плотная"), ("pixel", "пиксельный"), ("outline", "контур"), ("glow", "свечение")];
 pub const PANEL: Opt = Opt::Choice { key: "panel", label: "стиль подложки", icon: "image", values: PANEL_VALUES };
 /// цвет текста, шрифт и (у часов) формат часов: свои у каждого виджета; пусто — как у темы и шелла
-const INK_VALUES: Values = &[("", "как в теме"), ("#ffffff", "белый"), ("#111111", "чёрный"), ("#f3e9d2", "тёплый"), ("#d6e4ff", "холодный")];
+pub(crate) const INK_VALUES: Values = &[("", "как в теме"), ("#ffffff", "белый"), ("#111111", "чёрный"), ("#f3e9d2", "тёплый"), ("#d6e4ff", "холодный")];
 pub const INK: Opt = Opt::Choice { key: "ink", label: "цвет текста", icon: "image", values: INK_VALUES };
-const FONT_VALUES: Values = &[("", "как у шелла"), ("sans", "sans"), ("Monocraft", "Monocraft"), ("DotGothic16", "DotGothic16"), ("JetBrains Mono", "JetBrains Mono"), ("Noto Serif", "Noto Serif")];
+pub(crate) const FONT_VALUES: Values = &[("", "как у шелла"), ("sans", "sans"), ("Monocraft", "Monocraft"), ("DotGothic16", "DotGothic16"), ("JetBrains Mono", "JetBrains Mono"), ("Noto Serif", "Noto Serif")];
 pub const FONT: Opt = Opt::Choice { key: "font", label: "шрифт", icon: "grid", values: FONT_VALUES };
 const HOURS_VALUES: Values = &[("", "как в системе"), ("24", "24 часа"), ("12", "12 часов")];
 const HOURS: Opt = Opt::Choice { key: "hours", label: "формат часов", icon: "clock", values: HOURS_VALUES };

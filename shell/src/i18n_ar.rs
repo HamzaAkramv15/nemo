@@ -847,6 +847,8 @@ const AR: &[(&str, &str)] = &[
     ("bar plate", "لوحة الشريط"),
     ("classic", "كلاسيكية"),
     ("design", "التصميم"),
+    ("accent colour", "لون التمييز"),
+    ("plate opacity", "شفافية اللوحة"),
     ("12 hours", "12 ساعة"),
     ("24 hours", "24 ساعة"),
     ("teal", "فيروزي"),
