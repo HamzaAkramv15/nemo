@@ -10,7 +10,7 @@ use crate::font::{self, PX};
 use crate::gfx::{C, R};
 use crate::ui::Ui;
 
-pub const DESIGNS: &[(&str, &str)] = &[("", "классический"), ("washi", "японский"), ("editorial", "газетный")];
+pub const DESIGNS: &[(&str, &str)] = &[("", "классический"), ("washi", "японский"), ("editorial", "газетный"), ("koku", "двойной час")];
 
 /// японская запись числа 1..=99: 九, 十二, 二十一, 三十一
 pub fn kanji_num(n: u32) -> String {
@@ -178,6 +178,68 @@ pub(crate) fn washi(ui: &mut Ui, w: &Widget, r: R, c: C) {
     }
 }
 
+/// 十二支 — двенадцать двойных часов (時辰, 刻): 子 с 23 до 1, 丑 с 1 до 3 … 亥 с 21 до 23
+pub fn branch(hour: u32) -> char {
+    ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][(((hour + 1) / 2) % 12) as usize]
+}
+
+/// дизайн «двойной час»: столбец знаков двойного часа (未時) прямо на обоях, под ним бумажная плитка «час над минутой», справа пунктир шкалы
+/// из двенадцати отметок с текущей и дата вертикально. Без подложки он выглядит как на образце; с подложкой — карточкой
+pub(crate) fn koku(ui: &mut Ui, w: &Widget, r: R, c: C) {
+    let t = ui.t;
+    let tm = local_now();
+    // размеры подобраны под высоту карточки (s 130, m 152, l 196): два знака + плитка помещаются без наезда
+    let (pad, cell, tile, face, nf) = match w.size.as_str() {
+        "s" => (if w.frame { 10 } else { 8 }, 32, 36, font::jp(32), font::px(16)),
+        "l" => (if w.frame { 14 } else { 8 }, 50, 56, font::jp(48), font::px(24)),
+        _ => (if w.frame { 14 } else { 8 }, 34, 42, font::jp(32), font::px(16)),
+    };
+    let jf = font::jp(16);
+    // два знака: двойной час и 時
+    let mut y = pad;
+    for ch in [branch(tm.hour), '時'] {
+        let g = ch.to_string();
+        let gw = ui.f.width(face, &g);
+        ui.text(face, pad + (tile - gw) / 2, y - 4, &g, t.text_hi);
+        y += cell;
+    }
+    // бумажная плитка: час над минутой, всегда по 24 часа, как двойные часы (14 / 11)
+    let tr = R::new(pad, y + 4, tile, tile);
+    ui.cv.fill(tr, t.text_hi.lerp(c, 0.2));
+    ui.cv.outline(tr, t.text_hi.alpha(0.6), 1);
+    let hh = format!("{:02}", tm.hour);
+    let mm = format!("{:02}", tm.min);
+    let nh = ui.f.line(nf);
+    let (hw, mw) = (ui.f.width(nf, &hh), ui.f.width(nf, &mm));
+    let gap = (tr.h - 2 * nh).max(0) / 3;
+    ui.text(nf, tr.x + (tr.w - hw) / 2, tr.y + gap, &hh, t.bg);
+    ui.text(nf, tr.x + (tr.w - mw) / 2, tr.y + gap * 2 + nh, &mm, t.bg);
+    // пунктир шкалы: двенадцать отметок, текущая двойной час — акцентом
+    let sx = pad + tile + 12;
+    let (top, bot) = (pad, r.h - pad);
+    let cur = ((tm.hour + 1) / 2) % 12;
+    for i in 0..12i32 {
+        let ty = top + (bot - top) * i / 11;
+        let on = i as u32 == cur;
+        ui.cv.fill(R::new(sx, ty, if on { 8 } else { 4 }, if on { 2 } else { 1 }), if on { c } else { t.text_dim.alpha(0.7) });
+    }
+    if w.seconds {
+        // бусина по шкале: раз в минуту — вниз до конца
+        let by = top + (bot - top) * tm.sec as i32 / 60;
+        ui.cv.fill(R::new(sx + 10, by - 1, 3, 3), t.text_hi);
+    }
+    if !w.date || r.w < sx + 70 {
+        return;
+    }
+    // дата справа налево, мелко и тускло: месяц и день, день недели
+    let lh = 18;
+    let right = r.w - pad - lh;
+    for (i, text) in [format!("{}月{}日", kanji_num(tm.mon), kanji_num(tm.day)), weekday(tm.wday)].iter().enumerate() {
+        let x = right - i as i32 * (lh + 6);
+        column(ui, jf, x, pad + 4, text, if i == 0 { t.text_dim } else { t.text_faint });
+    }
+}
+
 /// строка с разрядкой: между знаками gap px (для арабского нельзя — буквы соединяются, рисуется как есть)
 pub(crate) fn spaced(ui: &mut Ui, face: font::Face, x: i32, y: i32, s: &str, c: C, gap: i32) -> i32 {
     if s.chars().any(|ch| ('\u{0600}'..='\u{06FF}').contains(&ch)) {
@@ -247,6 +309,12 @@ pub(crate) fn editorial(ui: &mut Ui, w: &Widget, r: R, c: C) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_double_hours() {
+        // 子 23–1, 丑 1–3, 寅 3–5, 卯 5–7, 辰 7–9, 巳 9–11, 午 11–13, 未 13–15, 申 15–17, 酉 17–19, 戌 19–21, 亥 21–23
+        assert_eq!([23, 0, 1, 2, 3, 12, 13, 14, 15, 18, 21, 22].map(branch), ['子', '子', '丑', '丑', '寅', '午', '未', '未', '申', '酉', '亥', '亥']);
+    }
 
     #[test]
     fn japanese_numerals() {

@@ -64,7 +64,28 @@ pub fn color(t: &Theme, c: &str) -> C {
 }
 
 pub fn size_of(w: &Widget) -> (i32, i32) {
+    if w.cw > 0 && w.ch > 0 {
+        return (w.cw + 2 * MARGIN, w.ch + RISE + MARGIN);
+    }
     crate::widgetkind::canvas(&w.kind, &w.size)
+}
+
+/// класс размера (s / m / l) для содержимого у виджета со своим размером: ближайший по площади к наборным размерам вида
+pub fn size_class(w: &Widget) -> &'static str {
+    if w.cw <= 0 || w.ch <= 0 {
+        return match w.size.as_str() {
+            "s" => "s",
+            "l" => "l",
+            _ => "m",
+        };
+    }
+    let Some(k) = crate::widgetkind::get(&w.kind) else { return "m" };
+    let area = (w.cw * w.ch) as f32;
+    let best = k.sizes.iter().enumerate().min_by(|a, b| {
+        let d = |s: &(i32, i32)| ((s.0 * s.1) as f32 / area).ln().abs();
+        d(a.1).partial_cmp(&d(b.1)).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    ["s", "m", "l"][best.map_or(1, |(i, _)| i)]
 }
 
 pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
@@ -72,7 +93,12 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
         "source" => w.source = val.into(),
         "style" => w.style = val.into(),
         "anim" => w.anim = val.into(),
-        "size" => w.size = val.into(),
+        "size" => {
+            w.size = val.into();
+            // выбрали размер из набора — свой размер сбрасывается
+            w.cw = 0;
+            w.ch = 0;
+        }
         "color" => w.color = val.into(),
         "panel" => w.panel = val.into(),
         "design" => w.design = val.into(),
@@ -623,6 +649,7 @@ pub(crate) fn draw_clock(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     match w.design.as_str() {
         "washi" => return crate::clockdesign::washi(ui, w, r, c),
         "editorial" => return crate::clockdesign::editorial(ui, w, r, c),
+        "koku" => return crate::clockdesign::koku(ui, w, r, c),
         _ => {}
     }
     let tm = local_now();
@@ -783,7 +810,14 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
         ui.zone(r, Act::WDrag(id), Cur::Default);
     }
     if let Some(k) = crate::widgetkind::get(&w.kind) {
-        (k.draw)(ui, st, w, r, c);
+        if w.cw > 0 && w.ch > 0 {
+            // свой размер: содержимое берёт ближайший класс размера, а раскладывается по настоящему прямоугольнику
+            let mut w2 = w.clone();
+            w2.size = size_class(w).into();
+            (k.draw)(ui, st, &w2, r, c);
+        } else {
+            (k.draw)(ui, st, w, r, c);
+        }
     }
 
     // режим расстановки: рамка, весь виджет — ручка; ПКМ — настройки
@@ -795,6 +829,13 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
         ui.text_in(PX, R::new(tag.x + 6, tag.y, tag.w, tag.h), crate::widgetkind::name(&w.kind), t.on_accent);
         ui.zone(r, Act::WDrag(id), Cur::Grab);
         ui.button(R::new(r.right() - 28, r.y + 4, 24, 22), "", "gear", Tone::Primary, false, true, Act::WMenu(id));
+        // ручка размера: уголок справа снизу; тянешь — карточка становится любым прямоугольником (сетка 8 px, Shift — свободно)
+        let g = R::new(r.right() - 18, r.bottom() - 18, 18, 18);
+        ui.cv.fill(g, t.red);
+        for i in 0..3 {
+            ui.cv.fill(R::new(g.x + 5 + i * 4, g.bottom() - 4 - i * 4, 2, 2 + i * 4), t.on_accent);
+        }
+        ui.zone(g, Act::WResize(id), Cur::Grab);
     }
     ui.cv.ox -= MARGIN;
 }
@@ -1359,6 +1400,27 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_widget_with_its_own_size_has_that_surface_and_the_nearest_class() {
+        let mut w = Widget::new(1, "clock");
+        let preset = size_of(&w);
+        (w.cw, w.ch) = (300, 100);
+        assert_eq!(size_of(&w), (300 + 2 * MARGIN, 100 + RISE + MARGIN));
+        assert_ne!(size_of(&w), preset);
+        // маленький прямоугольник — класс s, большой — l; без своего размера — как выбрано
+        (w.cw, w.ch) = (150, 70);
+        assert_eq!(size_class(&w), "s");
+        (w.cw, w.ch) = (500, 300);
+        assert_eq!(size_class(&w), "l");
+        (w.cw, w.ch) = (0, 0);
+        w.size = "l".into();
+        assert_eq!(size_class(&w), "l");
+        // выбор размера из набора сбрасывает свой
+        (w.cw, w.ch) = (300, 100);
+        set_opt(&mut w, "size", "s");
+        assert_eq!((w.cw, w.ch, w.size.as_str()), (0, 0, "s"));
+    }
 
     #[test]
     fn iso_weeks_match_the_standard() {

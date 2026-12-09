@@ -45,6 +45,7 @@ mod note;
 mod yearbar;
 mod countdown;
 mod moon;
+mod mousetab;
 mod quotes;
 mod clock;
 mod clockdesign;

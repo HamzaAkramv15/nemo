@@ -9,6 +9,9 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Pointer settings (new page: settings → devices → pointer):** speed and acceleration of the mouse and of the touchpad, tap to click and phone-style scrolling. There were no input settings at all before (the mouse was fixed to a flat profile, the touchpad to the system defaults). Defaults stay exactly as they were; changes apply at once through `input.kdl`.
+- **Widgets of any size:** in edit mode every widget has a grip in its bottom-right corner; drag it to make the card any rectangle (8 px grid, hold Shift for free). The content picks the nearest size class for its type; choosing a size in the menu goes back to the preset.
+- **New clock design «double hour»:** the traditional 十二支 hour of the day as a vertical kanji (未時 at 14:00), a paper tile with the hour over the minute and a dotted scale of the twelve double-hours, straight on the wallpaper.
 - **Two more widgets: year and note.** *Year* shows how much of the year has passed (percent, day number, 52 weekly cells; the Japanese design shows the Reiwa year, the month in kanji and twelve month cells). *Note* shows the text of `~/.config/neri/note.txt` (edit it in any editor; the widget follows the file), as a card or as a sticky note with a folded corner.
 - **New widget: countdown.** Days left to your next dates (`~/.config/neri/countdown.txt`, one `YYYY-MM-DD label` per line); with none it counts down to the next New Year. Classic and Japanese designs (あと23日, 本日 on the day, 元日 for New Year's Day). It changes once a day and polls nothing.
 - **New widget: moon.** The phase of the moon from astronomy (nothing to fetch): a disc lit the right way round, the percent lit, an arrow for waxing or waning and the age in days; the Japanese design shows the traditional name of the phase written vertically (三日月, 上弦の月, 十三夜, 満月, 十六夜, 下弦の月, 有明月, 新月) and the moon age (月齢).

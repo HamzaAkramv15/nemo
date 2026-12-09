@@ -20,11 +20,12 @@ const BASE: &str = include_str!("../../config/niri/base.kdl");
 const START: &str = include_str!("../../config/niri/config.kdl");
 
 /// части в порядке включения: позже — главнее (у niri include позиционный)
-const PARTS: [&str; 6] = ["base.kdl", "colors.kdl", "cursor.kdl", "rules.kdl", "binds.kdl", "outputs.kdl"];
+// input.kdl после base.kdl: мышь и тачпад из настроек (скорость, ускорение, касание, прокрутка); пишется шеллом
+const PARTS: [&str; 7] = ["base.kdl", "input.kdl", "colors.kdl", "cursor.kdl", "rules.kdl", "binds.kdl", "outputs.kdl"];
 
 fn part_on(s: &Settings, part: &str) -> bool {
     match part {
-        "base.kdl" => s.niri_look,
+        "base.kdl" | "input.kdl" => s.niri_look,
         "colors.kdl" | "cursor.kdl" => s.niri_colors,
         "rules.kdl" => s.niri_rules,
         "binds.kdl" => s.niri_keys,
@@ -267,10 +268,28 @@ pub fn shell_start_line(set: &Settings) -> String {
 
 /// часть neri: base.kdl из своей копии и neri.kdl по настройкам. Пишется, только если другая:
 /// каждая запись — перечитывание конфига niri
+/// мышь и тачпад из настроек: по умолчанию ровно то, что раньше стояло в base.kdl (плоская мышь, касание, прокрутка как на телефоне)
+pub fn input_kdl(s: &Settings) -> String {
+    let speed = |v: f32| format!("{:.1}", v.clamp(-1.0, 1.0));
+    let profile = |adaptive: bool| if adaptive { "adaptive" } else { "flat" };
+    let mut t = String::from("// neri: written by neri-shell from settings → devices → mouse and touchpad, do not edit.\ninput {\n");
+    t.push_str(&format!("    mouse {{\n        accel-profile \"{}\"\n        accel-speed {}\n    }}\n", profile(s.mouse_accel), speed(s.mouse_speed)));
+    t.push_str(&format!("    touchpad {{\n        accel-profile \"{}\"\n        accel-speed {}\n", profile(s.touchpad_accel), speed(s.touchpad_speed)));
+    if s.touchpad_tap {
+        t.push_str("        tap\n");
+    }
+    if s.touchpad_natural {
+        t.push_str("        natural-scroll\n");
+    }
+    t.push_str("    }\n}\n");
+    t
+}
+
 pub fn write_neri(set: &Settings) {
     let d = niri_dir();
     let _ = std::fs::create_dir_all(&d);
     put(&d.join("base.kdl"), BASE);
+    put(&d.join("input.kdl"), &input_kdl(set));
     let mut t = String::from(
         "// neri: written by neri-shell at every start and when its settings change, do not edit.\n\
          // Your niri config.kdl includes this file; what you write there after the include wins.\n\
@@ -735,5 +754,27 @@ mod rename_tests {
         let t = renamed_text(&doubled).unwrap();
         assert_eq!(t.matches("neri/niri/neri.kdl").count(), 1, "{t}");
         assert_eq!(t.matches(BLOCK_HEAD.lines().next().unwrap()).count(), 1, "{t}");
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+
+    #[test]
+    fn the_default_input_part_is_what_base_kdl_used_to_say() {
+        let t = input_kdl(&Settings::default());
+        // раньше в base.kdl: мышь плоская, у тачпада касание и прокрутка как на телефоне; профиль и скорость тачпада — по умолчанию libinput (адаптивный, 0)
+        assert!(t.contains("mouse {\n        accel-profile \"flat\"\n        accel-speed 0.0"), "{t}");
+        assert!(t.contains("accel-profile \"adaptive\"") && t.contains("        tap\n") && t.contains("        natural-scroll\n"), "{t}");
+    }
+
+    #[test]
+    fn the_input_part_follows_the_settings_and_clamps_the_speed() {
+        let mut s = Settings::default();
+        (s.mouse_speed, s.mouse_accel, s.touchpad_speed, s.touchpad_tap, s.touchpad_natural) = (0.4, true, -5.0, false, false);
+        let t = input_kdl(&s);
+        assert!(t.contains("accel-profile \"adaptive\"\n        accel-speed 0.4"), "{t}");
+        assert!(t.contains("accel-speed -1.0") && !t.contains("tap") && !t.contains("natural-scroll"), "{t}");
     }
 }

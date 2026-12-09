@@ -74,6 +74,7 @@ const TARGETS: &[&str] = &[
     "settings:wall",
     "settings:system",
     "settings:bt",
+    "settings:mouse",
     "settings:phone",
     "settings:about",
     "launcher",
@@ -144,6 +145,10 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:clock-koku",
+    "widget:clock-koku-s",
+    "widget:clock-koku-l",
+    "widget:clock-koku-framed",
     "widget:year",
     "widget:year-s",
     "widget:year-l",
@@ -1148,8 +1153,12 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             // дизайны часов (clockdesign.rs): clock-washi, clock-washi-s, clock-editorial-l …
             if k == "clock" {
                 let (dv, zv) = var.split_once('-').unwrap_or((var, ""));
-                if matches!(dv, "washi" | "editorial") {
+                if matches!(dv, "washi" | "editorial" | "koku") {
                     w.design = dv.into();
+                    // у «двойного часа» подложки нет, как на образце; clock-koku-framed — с подложкой
+                    if dv == "koku" {
+                        w.frame = zv == "framed";
+                    }
                     w.size = if matches!(zv, "s" | "l") { zv.into() } else { "m".into() };
                     w.date = true;
                     w.seconds = true;

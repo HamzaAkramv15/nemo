@@ -64,6 +64,7 @@ pub const GROUPS: &[(&str, &[Tab])] = &[
             tab("screens", "экраны", "screen", "экраны монитор разрешение частота масштаб vrr hz герц поворот display monitor resolution refresh scale rotation telas tela monitor resolução frequência escala rotação", crate::displays::tab), // i18n-ok
             tab("comfort", "ночной свет", "moon", "комфорт кофе не засыпать бодрствование сон блокировка экран гаснет простой ночной свет тёплый не беспокоить рыбка характер comfort caffeine coffee keep awake sleep idle lock screen off night light warm do not disturb fish character personality conforto café não dormir inatividade luz noturna não perturbe", tab_comfort), // i18n-ok
             tab("power", "питание и сон", "power", "питание батарея кофе не засыпать бодрствование caffeine coffee keep awake café não dormir профиль производительность экономия предел заряда блокировка простой сон крышка подсветка клавиатуры экран гаснет power battery profile performance saver charge limit lock idle sleep lid keyboard backlight screen off energia bateria perfil", crate::settabs::tab_power), // i18n-ok
+            tab("mouse", "указатель", "gauge", "мышь тачпад трекпад указатель курсор скорость чувствительность ускорение касание прокрутка natural scroll mouse touchpad trackpad pointer cursor speed sensitivity acceleration tap click scrolling mouse touchpad ponteiro velocidade", crate::mousetab::tab), // i18n-ok
             tab("bt", "bluetooth", "bt", "bluetooth блютуз наушники колонки мышь клавиатура сопряжение подключить забыть заряд bluetooth headphones speaker mouse keyboard pair connect forget battery fones caixa de som mouse teclado parear conectar esquecer bateria", crate::bttab::tab), // i18n-ok
             tab("phone", "телефон", "bt", "телефон смартфон kdeconnect kde connect уведомления буфер файлы найти позвонить phone smartphone notifications clipboard files find ring celular telefone", crate::phone::tab), // i18n-ok
             Tab { own_scroll: true, ..tab("keys", "клавиши", "keys", "клавиши сочетания хоткеи раскладка keys shortcuts hotkeys layout keyboard teclas atalhos teclado layout disposição", crate::keys::tab) }, // i18n-ok
@@ -122,6 +123,7 @@ pub fn desc(id: &str) -> &'static str {
         "system" => "сеанс: вернуть программы при входе, части Neri в конфиге niri, быстрые действия",
         "startup" => "что запускается при входе: включить или выключить",
         "login" => "экран входа: вид, пользователи, numlock, менеджер входа",
+        "mouse" => "скорость и ускорение указателя, тачпад: касание и прокрутка",
         "bt" => "bluetooth: устройства, сопряжение, заряд",
         "agents" => "службы: окна паролей, трей, порталы, диски, погода",
         "updates" => "обновления Neri и системы, проверка подписей, откат",

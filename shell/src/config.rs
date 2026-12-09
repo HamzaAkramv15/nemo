@@ -61,6 +61,10 @@ pub const REVEALS: [&str; 7] = ["dither", "scan", "noise", "wipe", "blocks", "fa
 /// шаги длительности группы
 pub const ANIM_SPEEDS: [f32; 6] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
+fn is_zero(v: &i32) -> bool {
+    *v == 0
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Widget {
@@ -94,6 +98,11 @@ pub struct Widget {
     /// дизайн этого вида виджета (widgetkind::Kind::designs): своя вёрстка, а не только подложка; пусто — классический, как был
     #[serde(skip_serializing_if = "String::is_empty")]
     pub design: String,
+    /// свой размер карточки в px (тянется за уголок в режиме расстановки); 0 — размер из набора s / m / l
+    #[serde(skip_serializing_if = "is_zero")]
+    pub cw: i32,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub ch: i32,
     /// положение в долях монитора (0..1; -1 — ещё не посчитано): при смене разрешения или масштаба виджет остаётся на «том же месте» экрана
     pub fx: f32,
     pub fy: f32,
@@ -120,6 +129,8 @@ impl Default for Widget {
             layout: String::new(),
             panel: String::new(),
             design: String::new(),
+            cw: 0,
+            ch: 0,
             fx: -1.0,
             fy: -1.0,
         }
@@ -200,6 +211,14 @@ pub struct Settings {
     pub niri_rules: bool,
     pub niri_colors: bool,
     pub niri_screens: bool,
+    /// мышь: скорость указателя -1..1 (0 — как задано системой) и плавное ускорение (выкл — ровно, как рука; так было всегда)
+    pub mouse_speed: f32,
+    pub mouse_accel: bool,
+    /// тачпад: скорость, ускорение (вкл — как у libinput по умолчанию), касание вместо щелчка, прокрутка «как на телефоне»
+    pub touchpad_speed: f32,
+    pub touchpad_accel: bool,
+    pub touchpad_tap: bool,
+    pub touchpad_natural: bool,
     /// режим «стол»: все окна плавают, у каждого заголовок как в DE
     pub stacking: bool,
     pub titlebars: bool,
@@ -813,6 +832,12 @@ impl Default for Settings {
             niri_rules: true,
             niri_colors: true,
             niri_screens: true,
+            mouse_speed: 0.0,
+            mouse_accel: false,
+            touchpad_speed: 0.0,
+            touchpad_accel: true,
+            touchpad_tap: true,
+            touchpad_natural: true,
             stacking: false,
             titlebars: true,
             icon_theme: String::new(),

@@ -1566,6 +1566,21 @@ const PAIRS: &[(&str, &str)] = &[
     ("год", "year"),
     ("заметка", "note"),
     ("стикер", "sticky note"),
+    ("мышь и тачпад", "mouse and touchpad"),
+    ("мышь", "mouse"),
+    ("тачпад", "touchpad"),
+    ("скорость указателя", "pointer speed"),
+    ("ускорение указателя", "pointer acceleration"),
+    ("выключено: указатель движется ровно, как рука", "off: the pointer moves exactly as the hand does"),
+    ("быстрее рука — дальше путь", "faster hand, farther travel"),
+    ("касание — щелчок", "tap to click"),
+    ("коснуться вместо нажатия", "tap instead of pressing"),
+    ("прокрутка как на телефоне", "phone-style scrolling"),
+    ("пальцы вниз — страница вниз", "fingers down, page down"),
+    ("если указатель в каком-то окне кажется слишком быстрым или медленным, начни со скорости: это значение для всей системы, а не для одной программы", "if the pointer feels too fast or too slow in some window, start with the speed: it is one value for the whole system, not for one program"),
+    ("скорость и ускорение указателя, тачпад: касание и прокрутка", "pointer speed and acceleration, touchpad tap and scrolling"),
+    ("двойной час", "double hour"),
+    ("указатель", "pointer"),
 ];
 
 #[cfg(test)]

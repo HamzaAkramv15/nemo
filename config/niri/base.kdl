@@ -11,13 +11,7 @@ input {
         repeat-rate 45
         numlock
     }
-    mouse {
-        accel-profile "flat"
-    }
-    touchpad {
-        tap
-        natural-scroll
-    }
+    // mouse and touchpad (speed, acceleration, tap, scrolling): settings → devices → mouse and touchpad; the shell writes them into input.kdl
     // focus follows the mouse in tiling only: the shell writes it into binds.kdl, and leaves
     // it out in desk mode (there a click focuses and raises, as on any desktop)
     workspace-auto-back-and-forth

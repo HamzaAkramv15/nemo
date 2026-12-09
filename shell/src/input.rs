@@ -255,6 +255,33 @@ impl App {
                 }
                 return;
             }
+            Act::WResize(id) => {
+                if p.moved {
+                    let (pax, pay) = (p.ax, p.ay);
+                    let Some((out, sx, sy)) = self.surfs.get(&sid).map(|s| (s.output.clone(), s.applied.0, s.applied.1)) else { return };
+                    let (ow, oh) = self.output_size(&out);
+                    use crate::widgets::{MARGIN, RISE};
+                    // правый нижний угол карточки идёт за указателем (ручка шире на 6 px от самого угла)
+                    let (mut cw, mut ch) = (((pax + dx) - sx as f64 - MARGIN as f64 + 6.0).round() as i32, ((pay + dy) - sy as f64 - RISE as f64 + 6.0).round() as i32);
+                    if !self.mods.shift {
+                        (cw, ch) = ((cw + 4) / 8 * 8, (ch + 4) / 8 * 8);
+                    }
+                    let (minw, minh) = (120, 56);
+                    cw = cw.clamp(minw, (ow - sx - MARGIN).max(minw));
+                    ch = ch.clamp(minh, (oh - sy - RISE).max(minh));
+                    let mut changed = false;
+                    if let Some(w) = self.st.set.widget_mut(id) {
+                        if (w.cw, w.ch) != (cw, ch) {
+                            (w.cw, w.ch) = (cw, ch);
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        self.sync_widgets();
+                    }
+                }
+                return;
+            }
             Act::WDrag(id) => {
                 if p.moved {
                     let (nx, ny) = ((start.0 as f64 + dx).round() as i32, (start.1 as f64 + dy).round() as i32);
@@ -338,6 +365,11 @@ impl App {
         if let Act::SSlider(..) = p.act {
             // ползунок отпустили: теперь пересчитать обои (если это был их ползунок)
             self.sync_wall();
+        }
+        if let Act::WResize(_) = p.act {
+            // размер записывается, как отпустили; обои под виджетом другие
+            self.widget_contrast();
+            self.save_now();
         }
         if let Act::WDrag(_) = p.act {
             // виджет переставили: обои под ним другие; крест гаснет

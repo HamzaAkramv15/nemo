@@ -117,6 +117,10 @@ impl App {
             Act::SBool(k) => {
                 match *k {
                     "animations" => s.animations = !s.animations,
+                    "mouse_accel" => s.mouse_accel = !s.mouse_accel,
+                    "touchpad_accel" => s.touchpad_accel = !s.touchpad_accel,
+                    "touchpad_tap" => s.touchpad_tap = !s.touchpad_tap,
+                    "touchpad_natural" => s.touchpad_natural = !s.touchpad_natural,
                     "high_contrast" => s.high_contrast = !s.high_contrast,
                     "dnd_schedule" => s.dnd_schedule = !s.dnd_schedule,
                     "reduce_motion" => s.reduce_motion = !s.reduce_motion,
@@ -869,6 +873,10 @@ impl App {
                 let id = s.next_widget_id();
                 let mut w = Widget::new(id, k);
                 w.design = d.to_string();
+                // «двойной час» живёт прямо на обоях, как на образце
+                if *d == "koku" {
+                    w.frame = false;
+                }
                 s.widgets.push(w);
                 self.st.sel_widget = id;
                 self.st.widget_gallery = false;
