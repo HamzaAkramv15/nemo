@@ -78,7 +78,12 @@ note() { printf "    %s%s%s\n" "$F" "$*" "$R"; }
 warn() { printf "  %s!%s %s%s%s\n" "$WARN" "$R" "$T" "$*" "$R"; }
 nap() { ((ANIM)) && sleep "$1"; return 0; }
 
-cleanup() { printf '\e[?25h%s' "$R"; }
+# rename_finish (installer/rename.sh): the folder this installer runs from moves last, when it is done with it
+cleanup() {
+  printf '\e[?25h%s' "$R"
+  declare -F rename_finish >/dev/null && rename_finish
+  return 0
+}
 ui_traps() {
   trap cleanup EXIT
   trap 'cleanup; echo; exit 130' INT

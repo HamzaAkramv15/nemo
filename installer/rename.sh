@@ -31,7 +31,8 @@ rename_migrate() {
   if [[ -x $BIN/neri-shell ]]; then legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; else LEGACY_EXCLUDE=niri legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; fi
   legacy_merge "$RN_STATE/nemo" "$RN_STATE/neri"
   legacy_merge "$RN_CACHE/nemo" "$RN_CACHE/neri"
-  legacy_merge "$RN_DATA/nemo" "$RN_DATA/neri"
+  # src: the checkout this installer may be running from (the updater unpacks the release there) stays until it exits
+  LEGACY_EXCLUDE=src legacy_merge "$RN_DATA/nemo" "$RN_DATA/neri"
   legacy_merge "$RN_DATA/fonts/nemo" "$RN_DATA/fonts/neri"
   legacy_merge "$RN_DATA/nemo-clip" "$RN_DATA/neri-clip"
   for m in "$RN_DATA"/neri/modules/nemo-*; do
@@ -122,7 +123,7 @@ rename_cleanup() {
   for f in cfg state cache data; do
     case $f in cfg) f=$RN_CFG ;; state) f=$RN_STATE ;; cache) f=$RN_CACHE ;; data) f=$RN_DATA ;; esac
     [[ -d $f/nemo && -d $f/neri ]] || continue
-    legacy_merge "$f/nemo" "$f/neri"
+    LEGACY_EXCLUDE=src legacy_merge "$f/nemo" "$f/neri"
     rename_drop_stale "$f/nemo" "$f/neri"
   done
   rename_niri_include
@@ -164,6 +165,7 @@ rename_drop_stale() { # old new
   [[ -d $1 ]] || return 0
   for e in "$1"/* "$1"/.[!.]*; do
     [[ -e $e || -L $e ]] || continue
+    [[ ${e##*/} == src && $1 == */share/nemo ]] && continue
     if [[ -d $e && ! -L $e ]]; then rename_drop_stale "$e" "$2/${e##*/}"
     elif [[ -e $2/${e##*/} ]]; then rm -f "$e"; fi
   done
@@ -176,5 +178,23 @@ rename_paths() {
   for j in "$RN_CFG"/neri/*.json "$RN_STATE"/neri/*.json; do
     [[ -f $j ]] && grep -q '/nemo/' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/nemo/#\1/neri/#g' "$j"
   done
+  return 0
+}
+
+# at the end of the installer's run (its EXIT trap): the source checkout moves into the new data folder, the old data folder
+# goes, and the paths recorded for the updater (install.json) point to the new place. Until now the installer could still
+# read its own files. Found with the real updater in a VM: moving src at the start cut the running installer off from itself
+# (installer/ui.sh: No such file) and left a half-migrated machine
+rename_finish() {
+  rename_dirs
+  local old="$RN_DATA/nemo" new="$RN_DATA/neri"
+  [[ -d $old/src ]] || return 0
+  [[ -x $BIN/neri-shell ]] || return 0
+  mkdir -p "$new"
+  rm -rf "$new/src"
+  mv "$old/src" "$new/src" || return 0
+  rename_drop_stale "$old" "$new"
+  rmdir "$old" 2>/dev/null
+  rename_paths
   return 0
 }
