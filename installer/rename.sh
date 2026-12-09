@@ -24,12 +24,37 @@ rename_line() { # file old new
   return 0
 }
 
+# a folder's contents next to it under the new name, nothing overwritten, nothing removed from the old
+rename_copy() { # old new
+  [[ -d $1 ]] || return 0
+  mkdir -p "$2"
+  cp -an "$1"/. "$2"/ 2>/dev/null
+  return 0
+}
+
+# the final move once no old shell runs: what it wrote after the copy (newer files) wins, stale copies go, old folders go
+rename_settle() {
+  rename_dirs
+  local f
+  pgrep -x nemo-shell >/dev/null && return 0
+  for f in "$RN_CFG" "$RN_STATE" "$RN_CACHE" "$RN_DATA"; do
+    [[ -d $f/nemo ]] || continue
+    if [[ $f == "$RN_DATA" ]]; then LEGACY_EXCLUDE=src legacy_merge "$f/nemo" "$f/neri"; else legacy_merge "$f/nemo" "$f/neri"; fi
+    [[ $f == "$RN_CFG" ]] && rm -rf "$f/nemo/niri"
+    rename_drop_stale "$f/nemo" "$f/neri"
+  done
+  rename_paths
+  return 0
+}
+
 rename_migrate() {
   rename_present || return 0
   local m
-  # the niri part stays until the new shell is in place: config.kdl includes it by the old path until then
-  if [[ -x $BIN/neri-shell ]]; then legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; else LEGACY_EXCLUDE=niri legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"; fi
-  legacy_merge "$RN_STATE/nemo" "$RN_STATE/neri"
+  # settings and state are COPIED, not moved: the old shell still runs and watches its files; seeing them vanish it resets
+  # itself to the defaults and writes those back, which then won the merge as the «newer» file (found in a VM: a bar at the
+  # bottom came back at the top). The real move (newer wins) is rename_settle, once the old shell has stopped
+  rename_copy "$RN_CFG/nemo" "$RN_CFG/neri"
+  rename_copy "$RN_STATE/nemo" "$RN_STATE/neri"
   legacy_merge "$RN_CACHE/nemo" "$RN_CACHE/neri"
   # src: the checkout this installer may be running from (the updater unpacks the release there) stays until it exits
   LEGACY_EXCLUDE=src legacy_merge "$RN_DATA/nemo" "$RN_DATA/neri"
@@ -71,7 +96,7 @@ rename_stop() {
   pkill -x nemo-agents 2>/dev/null
   pkill -f "nemo-files --portal" 2>/dev/null
   sleep 0.3
-  rename_migrate
+  rename_settle
   return 0
 }
 
@@ -114,18 +139,8 @@ rename_cleanup() {
     rm -rf "$HOME/.local/lib/nemo-niri"
   fi
   rm -rf "$HOME/.local/lib/nemo"
-  if [[ -d $RN_CFG/nemo ]]; then
-    legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"
-    rm -rf "$RN_CFG/nemo/niri"
-  fi
-  # what the old shell wrote after the move (it ran on during the build) and is older than the copy already carried over:
-  # stale, it goes; anything with no counterpart stays (found in the VM: ~/.config/nemo/shell.json was left behind)
-  for f in cfg state cache data; do
-    case $f in cfg) f=$RN_CFG ;; state) f=$RN_STATE ;; cache) f=$RN_CACHE ;; data) f=$RN_DATA ;; esac
-    [[ -d $f/nemo && -d $f/neri ]] || continue
-    LEGACY_EXCLUDE=src legacy_merge "$f/nemo" "$f/neri"
-    rename_drop_stale "$f/nemo" "$f/neri"
-  done
+  # old folders: only once no old shell runs (rename_stop calls it again after stopping one)
+  rename_settle
   rename_niri_include
   # a settings file the old shell rewrote during the build came over with the old paths again
   rename_paths
@@ -176,7 +191,7 @@ rename_drop_stale() { # old new
 rename_paths() {
   local j
   for j in "$RN_CFG"/neri/*.json "$RN_STATE"/neri/*.json; do
-    [[ -f $j ]] && grep -q '/nemo/' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/nemo/#\1/neri/#g' "$j"
+    [[ -f $j ]] && grep -q 'nemo' "$j" && sed -i 's#\(\.config\|\.local/share\|\.local/state\|\.cache\)/nemo/#\1/neri/#g; s#github\.com/HamzaAkramv15/nemo\.git#github.com/HamzaAkramv15/neri.git#g' "$j"
   done
   return 0
 }
@@ -188,6 +203,7 @@ rename_paths() {
 rename_finish() {
   rename_dirs
   local old="$RN_DATA/nemo" new="$RN_DATA/neri"
+  rename_settle
   [[ -d $old/src ]] || return 0
   [[ -x $BIN/neri-shell ]] || return 0
   mkdir -p "$new"
