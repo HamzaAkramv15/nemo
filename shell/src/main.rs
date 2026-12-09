@@ -41,6 +41,7 @@ mod cli;
 mod clean;
 mod click;
 mod caldesign;
+mod countdown;
 mod moon;
 mod quotes;
 mod clock;

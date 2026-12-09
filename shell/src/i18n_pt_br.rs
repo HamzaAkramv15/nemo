@@ -1679,4 +1679,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("tide", "maré"),
     ("quote", "citação"),
     ("moon", "lua"),
+    ("countdown", "contagem regressiva"),
+    ("days", "dias"),
 ];

@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **New widget: countdown.** Days left to your next dates (`~/.config/neri/countdown.txt`, one `YYYY-MM-DD label` per line); with none it counts down to the next New Year. Classic and Japanese designs (あと23日, 本日 on the day, 元日 for New Year's Day). It changes once a day and polls nothing.
 - **New widget: moon.** The phase of the moon from astronomy (nothing to fetch): a disc lit the right way round, the percent lit, an arrow for waxing or waning and the age in days; the Japanese design shows the traditional name of the phase written vertically (三日月, 上弦の月, 十三夜, 満月, 十六夜, 下弦の月, 有明月, 新月) and the moon age (月齢).
 - **New widget: quote.** One quote a day (it changes at midnight and polls nothing), in three designs: classic, Japanese (real ことわざ proverbs written vertically, with their meaning) and newspaper. Add your own in `~/.config/neri/quotes.txt`, one per line as `text — author`; they replace the built-in ones while the file has any. It has the same size, colour, background and «save as a new design» choices as the other widgets.
 - **Music widget, nothing playing:** the icon and the message now sit in the middle of the card instead of one line at the top over an empty card.

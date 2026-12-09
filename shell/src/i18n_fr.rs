@@ -1856,4 +1856,6 @@ const FR: &[(&str, &str)] = &[
     ("tide", "marée"),
     ("quote", "citation"),
     ("moon", "lune"),
+    ("countdown", "compte à rebours"),
+    ("days", "jours"),
 ];

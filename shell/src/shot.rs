@@ -144,6 +144,15 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:countdown",
+    "widget:countdown-s",
+    "widget:countdown-l",
+    "widget:countdown-today",
+    "widget:countdown-empty",
+    "widget:countdown-washi",
+    "widget:countdown-washi-s",
+    "widget:countdown-washi-l",
+    "widget:countdown-washi-today",
     "widget:moon",
     "widget:moon-s",
     "widget:moon-l",
@@ -1135,6 +1144,31 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if k == "media" && var == "idle" {
                 st.media.title.clear();
                 st.media.artist.clear();
+            }
+            if k == "countdown" {
+                // сегодня 2026-12-09; события: Новый год (23 дня), 14 марта, 4 июля; -today — событие сегодня; -empty — без своих дат
+                let d = |y, m, dd| crate::widgets::days_from_civil(y, m, dd);
+                let today = d(2026, 12, 9);
+                let mut ev = vec![
+                    crate::countdown::Event { day: d(2027, 1, 1), label: "2027-01-01".into() },
+                    crate::countdown::Event { day: d(2027, 3, 14), label: "Pi day".into() },
+                    crate::countdown::Event { day: d(2027, 7, 4), label: "Trip".into() },
+                ];
+                if var.contains("today") {
+                    ev.insert(0, crate::countdown::Event { day: today, label: "Release".into() });
+                }
+                if var.contains("empty") {
+                    ev.clear();
+                }
+                crate::countdown::set_mock(Some((today, 2026, ev)));
+                if var.contains("washi") {
+                    w.design = "washi".into();
+                }
+                if var.ends_with("-s") {
+                    w.size = "s".into();
+                } else if var.ends_with("-l") {
+                    w.size = "l".into();
+                }
             }
             if k == "moon" {
                 // возраст задан: 9.2 — растущая, full — полная, wane — убывающая

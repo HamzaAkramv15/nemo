@@ -466,6 +466,18 @@ Applying one switches your other widgets off instead of deleting them and rememb
 `source`. `x`/`y` of -1 means the default place. Easier to arrange with the
 mouse: settings → widgets, edit mode.
 
+## Widget files
+
+Three things you can write yourself, next to `shell.json`. None of them is ever overwritten by neri.
+
+| File | What it is |
+|---|---|
+| `~/.config/neri/designs/*.json` | your saved widget designs: «save as a new design» in a widget's menu writes a new file (never over an existing one); the gallery lists them under «my designs» |
+| `~/.config/neri/quotes.txt` | your quotes for the quote widget, one per line as `text — author`; lines starting with `#` are ignored; while the file has any, they replace the built-in ones |
+| `~/.config/neri/countdown.txt` | dates for the countdown widget, one per line as `YYYY-MM-DD label`; past dates are skipped; with none, it counts down to the next New Year |
+
+The quote changes once a day (at midnight) and the countdown once a day: neither polls anything. The widget `design` field is written to `shell.json` only when it is not the classic one.
+
 ## files.json
 
 | Key | Default | Meaning |
