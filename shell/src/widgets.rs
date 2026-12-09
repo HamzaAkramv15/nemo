@@ -877,21 +877,24 @@ pub fn calendar(ui: &mut Ui, st: &State, r: R, month_shift: i32, c: C, nav: bool
     let wn = if st.set.week_numbers { 26 } else { 0 };
     let r = R::new(r.x + wn, r.y, r.w - wn, r.h);
     let cw = r.w / 7;
-    let ch = ((r.h - 50) / 6).max(16);
     // первый столбец — день недели `first_col` (0 = пн … 6 = вс), выходные красим по самому дню
     let first_col = week_start_col(&st.set.week_start);
     for i in 0..7 {
         let day = (first_col + i) % 7;
-        ui.text_center(PX, R::new(r.x + i * cw, r.y + 26, cw, 18), ["пн", "вт", "ср", "чт", "пт", "сб", "вс"][day as usize], if is_weekend(day, &st.set.weekend) { ar } else { t.text_faint });
+        ui.text_center(PX, R::new(r.x + i * cw, r.y + 26, cw, 18), ["пн", "вт", "ср", "чт", "пт", "сб", "вс"][day as usize], if is_weekend(day, &st.set.weekend) { ar } else { t.text_dim });
     }
     // первый день месяца
     let first = days_from_civil(y, m as u32 + 1, 1);
     let wd = ((first + 3).rem_euclid(7) as i32 - first_col).rem_euclid(7); // столбец первого числа
     let dim = days_in_month(y, m as u32 + 1);
     let gy = r.y + 48;
+    // виджет растягивает строки на фактическое число недель месяца (раньше всегда на шесть: внизу оставалась пустая полоса); окно с листанием
+    // месяцев держит шесть строк, чтобы высота не прыгала при смене месяца
+    let rows = if nav { 6 } else { ((wd + dim as i32 + 6) / 7).clamp(4, 6) };
+    let ch = ((r.h - 50) / rows).max(16);
     if wn > 0 {
         ui.text_center(PX, R::new(r.x - wn, r.y + 26, wn, 18), "№", t.text_faint);
-        for row in 0..6 {
+        for row in 0..rows {
             // неделя строки — по любому её дню: iso_week сама берёт четверг этой недели
             let d0 = first + (row * 7 - wd) as i64;
             if row * 7 - wd < dim as i32 {
