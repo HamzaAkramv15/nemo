@@ -9,9 +9,10 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **The update to Neri no longer cuts the installer off from itself:** the updater unpacks a release into the old data folder and runs the installer from there; the move to the new folder now happens when the installer exits, not at its start (found by updating a 3.3.1 machine through its own updater in a VM; 3.4.0 had this bug and was replaced by 3.4.1).
+
 ## 3.4.0
 
-- **The update to Neri no longer cuts the installer off from itself:** the updater unpacks a release into the old data folder and runs the installer from there; the move to the new folder now happens when the installer exits, not at its start (found by updating a 3.3.1 machine through its own updater in a VM; 3.4.0 had this bug and was replaced by 3.4.1).
 - **The jellyfish wears your colours and moves:** the mark takes the theme's accent (it changes with the palette), has a cute face, and — with animations on — bobs and sways its tentacles on the about page, the welcome page and the lock screen (eight frames a second, only while it is on screen).
 - **The wallpaper deck leaves with an animation:** closing it (Esc, ×, after setting) sinks the hand of cards, slides the header and the preview up, and the wallpaper and colours you were trying dissolve back to your own; «less motion» keeps the instant close.
 - **Nemo is now Neri, with a jellyfish.** The desktop, its commands (`neri`, `neri-shell`, …), folders (`~/.config/neri`, …) and repositories (github.com/HamzaAkramv15/neri, the old addresses redirect) carry the new name, and the pixel jellyfish replaces the fish on the welcome page, the lock screen, «about» and the wallpaper corner. Updating moves everything by itself: settings, widgets, keys, wallpapers and the patched niri come along; the old `nemo` command stays one release and says the new name.
