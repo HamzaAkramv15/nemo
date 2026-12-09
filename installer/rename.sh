@@ -113,8 +113,15 @@ rename_cleanup() {
   if [[ -d $RN_CFG/nemo ]]; then
     legacy_merge "$RN_CFG/nemo" "$RN_CFG/neri"
     rm -rf "$RN_CFG/nemo/niri"
-    rmdir "$RN_CFG/nemo" 2>/dev/null
   fi
+  # what the old shell wrote after the move (it ran on during the build) and is older than the copy already carried over:
+  # stale, it goes; anything with no counterpart stays (found in the VM: ~/.config/nemo/shell.json was left behind)
+  for f in cfg state cache data; do
+    case $f in cfg) f=$RN_CFG ;; state) f=$RN_STATE ;; cache) f=$RN_CACHE ;; data) f=$RN_DATA ;; esac
+    [[ -d $f/nemo && -d $f/neri ]] || continue
+    legacy_merge "$f/nemo" "$f/neri"
+    rename_drop_stale "$f/nemo" "$f/neri"
+  done
   rename_niri_include
   # the release signing key lived in the settings folder and moved with it: git's pointer to it follows (maintainers only)
   local sk
@@ -143,5 +150,18 @@ rename_niri_fork() {
   mv "$new.tmp" "$new" || return 0
   [[ -x $new/session ]] || return 0
   sed 's|/nemo-niri/session|/neri-niri/session|; s|^# nemo:|# neri:|; s|nemo-niri.sh off|neri-niri.sh off|; s|runs nemo-niri|runs neri-niri|' "$d/nemo-niri.conf" >"$d/neri-niri.conf.tmp" && mv "$d/neri-niri.conf.tmp" "$d/neri-niri.conf"
+  return 0
+}
+
+# files under OLD that also exist under NEW (and are not newer: legacy_merge moved those): removed; empty folders too
+rename_drop_stale() { # old new
+  local e
+  [[ -d $1 ]] || return 0
+  for e in "$1"/* "$1"/.[!.]*; do
+    [[ -e $e || -L $e ]] || continue
+    if [[ -d $e && ! -L $e ]]; then rename_drop_stale "$e" "$2/${e##*/}"
+    elif [[ -e $2/${e##*/} ]]; then rm -f "$e"; fi
+  done
+  rmdir "$1" 2>/dev/null
   return 0
 }
