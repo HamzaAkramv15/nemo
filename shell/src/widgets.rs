@@ -421,8 +421,16 @@ pub fn viz(ui: &mut Ui, r: R, bands: &[f32], style: &str, c: C, idle: bool) {
     }
 }
 
+thread_local! {
+    /// содержимое виджета рисуется в буфер для масштабирования: подложку рисует внешний вызов, в нужном размере и чётко
+    static NO_PANEL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// подложка виджета и отделка (widgetpanel.rs): стиль свой или общий, непрозрачность и вид — общие
 pub(crate) fn panel(ui: &mut Ui, st: &State, w: &Widget, r: R) {
+    if NO_PANEL.with(|n| n.get()) {
+        return;
+    }
     let style = crate::widgetpanel::style_of(w, st).to_string();
     if w.frame {
         crate::widgetpanel::paint(ui, st, &style, st.set.widget_alpha, r);
@@ -823,6 +831,64 @@ pub(crate) fn with_family<R>(ui: &mut Ui, family: &str, f: impl FnOnce(&mut Ui) 
     r
 }
 
+/// виды, которые сами заполняют карточку любого размера (графики, календарь, скрипт): их не масштабируют
+fn fills_card(kind: &str) -> bool {
+    matches!(kind, "graph" | "net" | "cal" | "script")
+}
+
+/// виджет со своим размером карточки: содержимое рисуется в буфер в размере ближайшего набора (тот, которому нужно наименьшее масштабирование),
+/// затем плавно масштабируется равномерно на карточку и ставится по центру; подложка — у самой карточки, чётко. Зоны нажатия переносятся
+/// вместе с картинкой. Так любое сочетание сторон даёт пропорциональный виджет, а не уголок содержимого в большой пустой карточке
+fn draw_scaled(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
+    let Some(k) = crate::widgetkind::get(&w.kind) else { return };
+    // набор по ширине карточки: самый большой, чья ширина не больше карточки (с допуском 8 %); все меньше — наименьший
+    let mut idx = 0;
+    for (i, (pw, _)) in k.sizes.iter().enumerate() {
+        if (*pw as f32) <= r.w as f32 * 1.08 {
+            idx = i;
+        }
+    }
+    let (pw, ph) = (k.sizes[idx].0, k.sizes[idx].1 + RISE);
+    panel(ui, st, w, r);
+    let mut tmp = vec![0u32; (pw * ph) as usize];
+    // буфер живёт до конца функции; холст на нём подменяет холст окна на время рисования и возвращается на место
+    let slice: &mut [u32] = unsafe { std::slice::from_raw_parts_mut(tmp.as_mut_ptr(), tmp.len()) };
+    let mut small = neri_px::gfx::Canvas::new(slice, pw, ph);
+    small.shade = ui.cv.shade;
+    small.text_shade = ui.cv.text_shade;
+    let saved = std::mem::replace(&mut ui.cv, small);
+    let z0 = ui.zones.len();
+    NO_PANEL.with(|n| n.set(true));
+    let mut w2 = w.clone();
+    w2.size = ["s", "m", "l"][idx].into();
+    (w2.cw, w2.ch) = (0, 0);
+    (k.draw)(ui, st, &w2, R::new(0, 0, pw, ph), c);
+    NO_PANEL.with(|n| n.set(false));
+    drop(std::mem::replace(&mut ui.cv, saved));
+    // где в буфере лежит само содержимое по высоте: у дизайнов под ним запас пустого места, который после растяжения оставил бы содержимое
+    // в верхней части карточки. По ширине берётся вся ширина набора — иначе по минутам плясало бы число цифр
+    let row_used = |y: i32| tmp[(y * pw) as usize..((y + 1) * pw) as usize].iter().any(|p| p >> 24 != 0);
+    let (top, bot) = ((0..ph).find(|y| row_used(*y)), (0..ph).rev().find(|y| row_used(*y)));
+    let (top, bh) = match (top, bot) {
+        (Some(a), Some(b)) => (a, (b - a + 1).max(1)),
+        _ => (0, ph),
+    };
+    // масштаб: по ширине набора и по высоте содержимого с полем 10; не мельче 0,5 и не крупнее 3
+    let vpad = 10;
+    let s = (r.w as f32 / pw as f32).min(r.h as f32 / (bh + 2 * vpad) as f32).clamp(0.5, 3.0);
+    let (dw, dh) = ((pw as f32 * s).round() as i32, (ph as f32 * s).round() as i32);
+    let ox = r.x + (r.w - dw) / 2;
+    let oy = r.y + ((r.h as f32 - bh as f32 * s) / 2.0).round() as i32 - (top as f32 * s).round() as i32;
+    // зоны: из координат буфера в координаты окна
+    let (bx, by) = (ui.cv.ox + ox, ui.cv.oy + oy);
+    for z in ui.zones[z0..].iter_mut() {
+        let (x0, y0) = (bx + (z.r.x as f32 * s).round() as i32, by + (z.r.y as f32 * s).round() as i32);
+        let (x1, y1) = (bx + (z.r.right() as f32 * s).round() as i32, by + (z.r.bottom() as f32 * s).round() as i32);
+        z.r = R::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1));
+    }
+    ui.cv.image_smooth(&tmp, pw, ph, R::new(ox, oy, dw, dh));
+}
+
 // шрифты семейства для виджета: собираются один раз и ходят туда-обратно (на время рисования виджет забирает их, потом возвращает)
 thread_local! {
     static WIDGET_FONTS: std::cell::RefCell<std::collections::HashMap<String, Box<neri_px::font::Fonts>>> = std::cell::RefCell::new(std::collections::HashMap::new());
@@ -870,8 +936,11 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
         old
     });
     if let Some(k) = crate::widgetkind::get(&w.kind) {
-        if w.cw > 0 && w.ch > 0 {
-            // свой размер: содержимое берёт ближайший класс размера, а раскладывается по настоящему прямоугольнику
+        if w.cw > 0 && w.ch > 0 && !fills_card(&w.kind) {
+            // свой размер: содержимое масштабируется на карточку целиком (draw_scaled)
+            draw_scaled(ui, st, w, r, c);
+        } else if w.cw > 0 && w.ch > 0 {
+            // графики, календарь, скрипт заполняют любой прямоугольник сами: ближайший класс размера, раскладка по настоящим сторонам
             let mut w2 = w.clone();
             w2.size = size_class(w).into();
             (k.draw)(ui, st, &w2, r, c);
@@ -894,7 +963,7 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
         ui.cv.fill(r, t.red.fade(0.08));
         ui.cv.outline(r, t.red, 2);
         // имя и размер карточки: «часы · 300 × 150»
-        let (vw, vh) = (sw - 2 * MARGIN, sh - RISE - MARGIN);
+        let (vw, vh) = (sw - 2 * MARGIN, sh - MARGIN);
         let label = format!("{} · {vw} × {vh}", crate::i18n::tr(crate::widgetkind::name(&w.kind)));
         let tw = ui.f.width(PX, &label) + 16;
         let tag = R::new(r.x + 16, r.y + 2, tw, 22);

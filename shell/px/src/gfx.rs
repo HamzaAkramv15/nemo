@@ -989,6 +989,45 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// готовый кусок буфера (премножённый ARGB, sw × sh) на r с плавным масштабированием (билинейно): так виджет, нарисованный в своём
+    /// размере, растягивается на карточку любого размера без ступенек и без вылезания содержимого за край
+    pub fn image_smooth(&mut self, src: &[u32], sw: i32, sh: i32, r: R) {
+        if self.mirror {
+            return self.unmirrored(r.x, r.w, |cv, px| cv.image_smooth(src, sw, sh, R::new(px, r.y, r.w, r.h)));
+        }
+        if sw <= 0 || sh <= 0 || r.empty() || src.len() < (sw as usize) * (sh as usize) {
+            return;
+        }
+        let k = self.opacity;
+        for j in 0..r.h {
+            let fy = ((j as f32 + 0.5) * sh as f32 / r.h as f32 - 0.5).clamp(0.0, (sh - 1) as f32);
+            let (y0, ty) = (fy.floor() as i32, fy.fract());
+            let y1 = (y0 + 1).min(sh - 1);
+            for i in 0..r.w {
+                let fx = ((i as f32 + 0.5) * sw as f32 / r.w as f32 - 0.5).clamp(0.0, (sw - 1) as f32);
+                let (x0, tx) = (fx.floor() as i32, fx.fract());
+                let x1 = (x0 + 1).min(sw - 1);
+                let p = |x: i32, y: i32| src[(y * sw + x) as usize];
+                let (p00, p10, p01, p11) = (p(x0, y0), p(x1, y0), p(x0, y1), p(x1, y1));
+                if (p00 | p10 | p01 | p11) >> 24 == 0 {
+                    continue;
+                }
+                let mix = |shift: u32| {
+                    let c = |q: u32| ((q >> shift) & 255) as f32;
+                    let top = c(p00) + (c(p10) - c(p00)) * tx;
+                    let bot = c(p01) + (c(p11) - c(p01)) * tx;
+                    ((top + (bot - top) * ty).round() as u32).min(255) << shift
+                };
+                let q = mix(24) | mix(16) | mix(8) | mix(0);
+                if q >> 24 == 0 {
+                    continue;
+                }
+                let q = if k >= 1.0 { q } else { scale_premul(q, k) };
+                self.put(r.x + i, r.y + j, q);
+            }
+        }
+    }
+
     /// картинка ближайшим соседом на r без смешивания и прозрачности (обои на весь экран):
     /// строка картинки пересчитывается один раз, её повтор — копия готовой строки, при равной
     /// ширине — копия строки целиком. На 1080p это ~1 мс против ~10 у image_scaled

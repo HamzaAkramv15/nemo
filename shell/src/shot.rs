@@ -146,6 +146,12 @@ const TARGETS: &[&str] = &[
     "widget:clock-reefbare",
     "widget:clock-washi",
     "widget:clock-custom",
+    "widget:clock-custom-360x90",
+    "widget:clock-custom-520x300",
+    "widget:vitals-custom-360x90",
+    "widget:sky-custom-150x64",
+    "widget:weather-custom-160x230",
+    "widget:media-custom-520x300",
     "widget:clock-serif",
     "widget:graph-custom",
     "widget:quote-custom",
@@ -1204,6 +1210,14 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if var == "custom" {
                 // свой размер карточки: широкий и низкий
                 (w.cw, w.ch) = (320, 96);
+            }
+            // custom-ШИРИНАxВЫСОТА: любой прямоугольник (проверка, как виджеты подстраиваются под ручки размера)
+            if let Some(dim) = var.strip_prefix("custom-") {
+                if let Some((a, b)) = dim.split_once('x') {
+                    if let (Ok(a), Ok(b)) = (a.parse::<i32>(), b.parse::<i32>()) {
+                        (w.cw, w.ch) = (a, b);
+                    }
+                }
             }
             if k == "countdown" {
                 // сегодня 2026-12-09; события: Новый год (23 дня), 14 марта, 4 июля; -today — событие сегодня; -empty — без своих дат
