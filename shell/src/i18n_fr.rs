@@ -1925,4 +1925,9 @@ const FR: &[(&str, &str)] = &[
     ("save bar design", "enregistrer le design de la barre"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "fais glisser les modules sur la barre et les widgets sur le bureau ; Maj pour libre"),
     ("drag modules on the bar; Shift for free", "fais glisser les modules sur la barre ; Maj pour libre"),
+    ("hugging", "enveloppante"),
+    ("notch", "encoche"),
+    ("fit to content", "adapter au contenu"),
+    ("plate as wide as the modules; off: the width from «width, %»", "plaque à la largeur des modules ; désactivé : la largeur de «largeur, %»"),
+    ("shapes work with a bar at the top", "les formes fonctionnent avec une barre en haut"),
 ];

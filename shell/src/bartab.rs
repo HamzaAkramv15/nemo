@@ -323,6 +323,19 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(b.x + half + 20, y, half, 40), "просвет между плашками", (s.bar_split_gap - 2) as f32 / 30.0, &format!("{} px", s.bar_split_gap), 30, Act::SSlider("bar_split_gap", 0.0, 1.0, 30));
     }
     y += 50;
+    // форма бара: обычная, «обнимающая» (уши в нижних углах) и «выемка» (плашка у середины края); формы — у бара сверху
+    let shape_name = match s.bar_shape.as_str() {
+        "hug" => "обнимающая",
+        "notch" => "выемка",
+        _ => "обычная",
+    };
+    opt_btn(ui, R::new(b.x, y, half, 26), "форма бара", shape_name, Act::SCycle("bar_shape"));
+    if s.bar_shape == "notch" {
+        ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "по содержимому", "плашка по ширине модулей; выкл — шириной из «ширина, %»", s.bar_notch_fit, Act::SCycle("bar_notch_fit"));
+    } else if !s.bar_shape.is_empty() && s.bar_pos != "top" {
+        ui.text_in(PX, R::new(b.x + half + 20, y, half, 20), "формы работают у бара сверху", ui.t.text_faint);
+    }
+    y += 44;
     // свои шрифт и цвета бара и прозрачность плашки
     let font_name = crate::widgets::name_of(crate::widgetkind::FONT_VALUES, &s.bar_font);
     let ink_name = crate::widgets::name_of(crate::widgetkind::INK_VALUES, &s.bar_ink);

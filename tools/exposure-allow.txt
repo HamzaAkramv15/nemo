@@ -84,3 +84,4 @@ wizpages.rs CELL allow internal layout of one screen (the pixel rhythm); moves w
 notif.rs UNDO_S allow how long a cleared notification can be brought back (seconds); a time limit, not a look
 widgetlib.rs SCHEMA allow version number of the design file format (a compatibility marker for migrations), not a look
 barlib.rs SCHEMA allow version number of the bar design file format (a compatibility marker for migrations), not a look
+bar.rs EAR allow height of the flared ears of the hug and notch shapes (the pixel rhythm of the shape); moves with the density token when CU4 lands

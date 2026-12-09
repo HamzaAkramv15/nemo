@@ -197,6 +197,10 @@ impl App {
                 std::mem::take(&mut ui.cv.blur)
             };
             s.zones = std::mem::take(&mut ui.zones);
+            // у бара с прозрачными местами (hug, notch) щелчки принимает только сама фигура
+            if matches!(s.kind, SKind::Bar) {
+                s.input = crate::bar::take_input();
+            }
             s.tips = Ui::take_tips();
             s.anim = ui.anim;
         }

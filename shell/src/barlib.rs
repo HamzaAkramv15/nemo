@@ -15,7 +15,7 @@ pub const SCHEMA: u32 = 1;
 pub const KEYS: &[&str] = &[
     "barLeft", "barCenter", "barRight", "barPos", "barFloat", "barSplit", "barPills", "barPanel", "barRadius", "barBorder", "barSplitGap", "barWidthPc",
     "barMargin", "barCenterAlign", "barSep", "barSepW", "barSepColor", "barGap", "barPadL", "barPadR", "barMid", "barTaskGap", "barFont", "barInk",
-    "barAccent", "barAlpha", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
+    "barAccent", "barAlpha", "barShape", "barNotchFit", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
 ];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -93,6 +93,8 @@ pub fn builtin() -> Vec<BarDesign> {
         mk("panel", "панель", &[("barFloat", json!(false)), ("barSplit", json!(false)), ("barPills", json!(false))]),
         mk("float", "плавающий", &[("barFloat", json!(true)), ("barSplit", json!(false)), ("barPills", json!(false))]),
         mk("split", "раздельный", &[("barFloat", json!(true)), ("barSplit", json!(true)), ("barPills", json!(false))]),
+        mk("hug", "обнимающая", &[("barPos", json!("top")), ("barShape", json!("hug")), ("barFloat", json!(false)), ("barSplit", json!(false))]),
+        mk("notch", "выемка", &[("barPos", json!("top")), ("barShape", json!("notch")), ("barNotchFit", json!(true)), ("barFloat", json!(false)), ("barSplit", json!(false))]),
         mk("pills", "таблетки", &[("barFloat", json!(true)), ("barSplit", json!(true)), ("barPills", json!(true))]),
         mk(
             "minimal",

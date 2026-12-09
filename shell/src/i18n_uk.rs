@@ -1925,4 +1925,9 @@ const UK: &[(&str, &str)] = &[
     ("save bar design", "зберегти дизайн панелі"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "тягни модулі по панелі та віджети по столу; Shift — вільно"),
     ("drag modules on the bar; Shift for free", "тягни модулі по панелі; Shift — вільно"),
+    ("hugging", "обіймаюча"),
+    ("notch", "виріз"),
+    ("fit to content", "за вмістом"),
+    ("plate as wide as the modules; off: the width from «width, %»", "плашка за шириною модулів; вимкнено — ширина з «ширина, %»"),
+    ("shapes work with a bar at the top", "форми працюють у панелі зверху"),
 ];

@@ -1925,4 +1925,9 @@ const DE: &[(&str, &str)] = &[
     ("save bar design", "Leistendesign speichern"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "ziehe Module auf der Leiste und Widgets auf dem Desktop; Umschalt für frei"),
     ("drag modules on the bar; Shift for free", "ziehe Module auf der Leiste; Umschalt für frei"),
+    ("hugging", "umarmend"),
+    ("notch", "Kerbe"),
+    ("fit to content", "dem Inhalt anpassen"),
+    ("plate as wide as the modules; off: the width from «width, %»", "Leiste so breit wie die Module; aus: Breite aus «Breite, %»"),
+    ("shapes work with a bar at the top", "Formen funktionieren bei einer Leiste oben"),
 ];

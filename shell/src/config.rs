@@ -348,6 +348,11 @@ pub struct Settings {
     pub bar_panel: String,
     /// шрифт бара (семейство; пусто — как у шелла), цвет текста и акцента бара (#rrggbb; пусто — по теме), прозрачность плашки (0 — по стилю)
     /// свободная расстановка: модули бара можно перетаскивать куда угодно; сдвиги (px) от обычного места по модулям. Выключена — бар как задумано
+    /// форма бара: пусто — обычная (полоса, плавающая, раздельная); «hug» — полоса с вогнутыми «ушами» в нижних углах; «notch» — плашка у середины
+    /// верхнего края с «ушами» по бокам. Только у бара сверху
+    pub bar_shape: String,
+    /// выемка: по содержимому (вкл) или шириной bar_width_pc (тогда в плашке остаётся место для острова)
+    pub bar_notch_fit: bool,
     pub bar_free: bool,
     pub bar_dx: std::collections::BTreeMap<String, i32>,
     pub bar_dy: std::collections::BTreeMap<String, i32>,
@@ -895,6 +900,8 @@ impl Default for Settings {
             clock_date: true,
             clock12: false,
             date_style: "dm".into(),
+            bar_shape: String::new(),
+            bar_notch_fit: true,
             bar_free: false,
             bar_dx: Default::default(),
             bar_dy: Default::default(),
@@ -1199,6 +1206,9 @@ impl Settings {
         self.bar_radius = self.bar_radius.clamp(-1, 24);
         self.bar_border = self.bar_border.clamp(-1, 4);
         self.bar_split_gap = self.bar_split_gap.clamp(2, 32);
+        if !["", "hug", "notch"].contains(&self.bar_shape.as_str()) {
+            self.bar_shape.clear();
+        }
         if !self.bar_panel.is_empty() && !crate::widgetpanel::valid_style(&self.bar_panel) {
             self.bar_panel.clear();
         }

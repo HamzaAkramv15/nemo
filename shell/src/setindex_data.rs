@@ -246,6 +246,8 @@ pub const INDEX: &[Entry] = &[
     Entry { tab: "bar", label: "цвет акцента", kw: "bar panel accent colour color highlight" },
     Entry { tab: "bar", label: "прозрачность плашки", kw: "bar panel plate opacity transparency alpha glass" },
     Entry { tab: "bar", label: "шрифт", kw: "bar panel font typeface family" },
+    Entry { tab: "bar", label: "форма бара", kw: "bar shape hug notch island panel curved ears" },
+    Entry { tab: "bar", label: "по содержимому", kw: "bar notch width fit content island" },
     Entry { tab: "bar", label: "режим бара", kw: "bar mode free hand default drag move modules positions" },
     Entry { tab: "bar", label: "расставить на баре", kw: "bar move modules drag free hand layout" },
     Entry { tab: "bar", label: "сбросить положения", kw: "bar reset module positions free hand" },

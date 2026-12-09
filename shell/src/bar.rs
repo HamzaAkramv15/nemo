@@ -22,6 +22,10 @@ pub const SHADE: i32 = 3;
 /// сужается чужими исключёнными зонами. Полоса во всю ширину — вплотную к краю, как раньше;
 /// плашка (плавает или уже экрана) — с тенью, поверхность выше на её размер
 pub fn geo(s: &Settings, ow: i32) -> (i32, i32, i32) {
+    // «hug» и «notch»: у самого края, на всю ширину поверхности; под полосой место для «ушей»
+    if shape(s) != "" {
+        return (0, 0, H + EAR);
+    }
     let m = if s.bar_float || s.bar_split { s.num("bar_margin") } else { 0 };
     let pc = s.num("bar_width_pc");
     if strip(s) {
@@ -93,12 +97,52 @@ pub const EDGES: &[(&str, &str)] = &[("top", "сверху"), ("bottom", "сни
 
 /// бар — полоса во всю ширину вплотную к краю (не плашка)
 pub fn strip(s: &Settings) -> bool {
-    !s.bar_float && !s.bar_split && s.num("bar_width_pc") >= 100
+    match shape(s) {
+        "hug" => true,
+        "notch" => false,
+        _ => !s.bar_float && !s.bar_split && s.num("bar_width_pc") >= 100,
+    }
+}
+
+/// высота «ушей» формы hug и notch (px)
+pub const EAR: i32 = 22;
+
+/// форма бара: «hug», «notch» или пусто (обычный); формы работают у бара сверху, у остальных краёв бар обычный
+pub fn shape(s: &Settings) -> &'static str {
+    if s.bar_pos != "top" {
+        return "";
+    }
+    match s.bar_shape.as_str() {
+        "hug" => "hug",
+        "notch" => "notch",
+        _ => "",
+    }
+}
+
+thread_local! {
+    /// куда бар принимает щелчки по итогам последней отрисовки (None — вся поверхность): у форм с прозрачными местами остальное пропускает мышь
+    static INPUT: std::cell::RefCell<Option<Vec<R>>> = const { std::cell::RefCell::new(None) };
+}
+
+pub fn take_input() -> Option<Vec<R>> {
+    INPUT.with(|i| i.borrow_mut().take())
+}
+
+/// «ухо»: вогнутый изгиб под горизонтальным краем у вертикальной стенки wall (left — стенка слева, ухо тянется вправо). Шагами в целые пиксели
+fn ear(ui: &mut Ui, wall: i32, y: i32, left: bool, fill: crate::gfx::C, edge: crate::gfx::C) {
+    for i in 0..EAR {
+        let d = (EAR - i) as f32 - 0.5;
+        let w = (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR);
+        let x = if left { wall } else { wall - w + 1 };
+        ui.cv.fill(R::new(x, y + i, w, 1), fill);
+        // кромка дуги — со стороны стола
+        ui.cv.fill(R::new(if left { wall + w - 1 } else { wall - w + 1 }, y + i, 1, 1), edge);
+    }
 }
 
 /// раздельный бар: три плашки; только у горизонтального бара (боковой остаётся столбцом)
 pub fn split(s: &Settings) -> bool {
-    s.bar_split && !vert(s)
+    s.bar_split && !vert(s) && shape(s) == ""
 }
 
 /// раздельный бар таблетками: плашка у каждой группы между разделителями
@@ -153,11 +197,65 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
     ui.t = saved;
 }
 
+/// «выемка»: плашка висит у середины верхнего края, по бокам вогнутые уши; все модули (левые, средние, правые) идут в ней подряд, ширина — по
+/// содержимому или bar_width_pc (тогда внутри остаётся место для острова). Остальная поверхность прозрачна и пропускает мышь
+fn draw_notch(ui: &mut Ui, st: &State, out: &str, w: i32) {
+    let t = ui.t;
+    let set = &st.set;
+    let mut all: Vec<String> = set.bar_left.clone();
+    if !all.is_empty() && !set.bar_center.is_empty() {
+        all.push("sep".into());
+    }
+    all.extend(set.bar_center.iter().cloned());
+    if !all.is_empty() && !set.bar_right.is_empty() {
+        all.push("sep".into());
+    }
+    all.extend(set.bar_right.iter().cloned());
+    let has_tasks = all.iter().any(|m| m == "tasks");
+    let pad = 14;
+    let room = (w - 2 * EAR - 2 * pad).max(120);
+    let tw = if has_tasks { tasks_width(st, out, room * 6 / 10) } else { 0 };
+    let cw = row(ui, st, out, &mut all.iter(), 0, 1, false, tw).min(room);
+    let want = if set.bar_notch_fit { cw + 2 * pad } else { (w * set.num("bar_width_pc") / 100).max(cw + 2 * pad) };
+    let pw = want.clamp(160, w - 2 * EAR);
+    let x0 = (w - pw) / 2;
+    // вся выемка — один силуэт: от края экрана плавно расширяется «ушами» к плашке и заканчивается закруглёнными нижними углами; одна заливка
+    // и одна рамка вдоль всего контура (раньше уши были отдельным слоем другого цвета и выглядели чужими)
+    let fill = if set.bar_alpha > 0.0 { t.panel.alpha(set.bar_alpha) } else { t.glass_panel() };
+    ui.cv.blur_rect(R::new(x0 - EAR, 0, pw + 2 * EAR, H), 0);
+    let br = 9;
+    for y in 0..H {
+        let d = (EAR - y) as f32 - 0.5;
+        let flare = if y < EAR { (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR) } else { 0 };
+        let rows_in = y - (H - br);
+        let inset = if rows_in >= 0 { (br as f32 - ((br * br) as f32 - ((rows_in as f32) + 0.5).powi(2)).max(0.0).sqrt()).round() as i32 } else { 0 };
+        let (l, r) = (x0 - flare + inset, x0 + pw + flare - 1 - inset);
+        ui.cv.fill(R::new(l, y, r - l + 1, 1), fill);
+        // кромка: боковая линия контура; внизу — сплошная
+        if y == H - 1 {
+            ui.cv.fill(R::new(l, y, r - l + 1, 1), t.border);
+        } else {
+            ui.cv.fill(R::new(l, y, 1, 1), t.border);
+            ui.cv.fill(R::new(r, y, 1, 1), t.border);
+        }
+    }
+    ui.zone(R::new(x0, 0, pw, H), Act::BarBg, Cur::Default);
+    // свободное место внутри плашки — острову (если ширину задали)
+    let (l, r) = (x0 + pad + cw, x0 + pw - pad);
+    crate::island::set_span(l.min(r), r);
+    row(ui, st, out, &mut all.iter(), x0 + pad, 1, true, tw);
+    INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(x0 - EAR, 0, pw + 2 * EAR, H)]));
+}
+
 fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
     if vert(&st.set) {
         return draw_v(ui, st, out, h);
     }
     let t = ui.t;
+    INPUT.with(|i| *i.borrow_mut() = None);
+    if shape(&st.set) == "notch" {
+        return draw_notch(ui, st, out, w);
+    }
     // идёт запись экрана, а модуля «privacy» в баре нет: красная точка всё равно нужна (она там же, где значки приватности)
     let eff;
     let set = if st.recording && ![&st.set.bar_left, &st.set.bar_center, &st.set.bar_right].iter().any(|l| l.iter().any(|m| m == "privacy")) {
@@ -182,6 +280,12 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         ui.cv.fill(R::new(0, 0, w, H), t.glass_panel());
         // линия — со стороны стола: снизу у верхнего бара, сверху у нижнего
         ui.cv.fill(R::new(0, if low(set) { 0 } else { H - 1 }, w, 1), t.border);
+        if shape(set) == "hug" {
+            // «обнимающий»: уши в нижних углах, как будто полоса — часть рамки экрана; мышь принимают полоса и уши, остальное пропускается
+            ear(ui, 0, H, true, t.glass_panel(), t.border);
+            ear(ui, w - 1, H, false, t.glass_panel(), t.border);
+            INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(0, 0, w, H + EAR)]));
+        }
         w
     } else {
         // плашка: рамка со всех сторон, фаска на углах, жёсткая тень (место под неё — справа и снизу)

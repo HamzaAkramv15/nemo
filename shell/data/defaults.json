@@ -116,6 +116,8 @@
   "barFree": false,
   "barDx": {},
   "barDy": {},
+  "barShape": "",
+  "barNotchFit": true,
   "barFont": "",
   "barInk": "",
   "barAccent": "",

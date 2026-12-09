@@ -1748,4 +1748,9 @@ const PT_BR: &[(&str, &str)] = &[
     ("save bar design", "salvar design da barra"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "arraste módulos na barra e widgets na área de trabalho; Shift para livre"),
     ("drag modules on the bar; Shift for free", "arraste módulos na barra; Shift para livre"),
+    ("hugging", "envolvente"),
+    ("notch", "entalhe"),
+    ("fit to content", "ajustar ao conteúdo"),
+    ("plate as wide as the modules; off: the width from «width, %»", "placa da largura dos módulos; desligado: a largura de «largura, %»"),
+    ("shapes work with a bar at the top", "as formas funcionam com a barra no topo"),
 ];

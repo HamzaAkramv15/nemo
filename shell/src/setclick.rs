@@ -651,6 +651,19 @@ impl App {
                 "personality" => {
                     s.personality = cycle(&[("quiet", ""), ("playful", ""), ("off", "")], &s.personality).into();
                 }
+                "bar_shape" => {
+                    let all = ["", "hug", "notch"];
+                    let i = all.iter().position(|x| *x == s.bar_shape).unwrap_or(0);
+                    s.bar_shape = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_notch_fit" => {
+                    s.bar_notch_fit = !s.bar_notch_fit;
+                    self.settings_changed();
+                    self.dirty(&SKind::Bar);
+                }
                 "bar_font" => {
                     let all: Vec<&str> = crate::widgetkind::FONT_VALUES.iter().map(|v| v.0).collect();
                     let i = all.iter().position(|x| *x == s.bar_font).unwrap_or(0);

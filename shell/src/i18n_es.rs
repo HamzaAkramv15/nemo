@@ -1925,4 +1925,9 @@ const ES: &[(&str, &str)] = &[
     ("save bar design", "guardar diseño de la barra"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "arrastra módulos en la barra y widgets en el escritorio; Mayús para libre"),
     ("drag modules on the bar; Shift for free", "arrastra módulos en la barra; Mayús para libre"),
+    ("hugging", "envolvente"),
+    ("notch", "muesca"),
+    ("fit to content", "ajustar al contenido"),
+    ("plate as wide as the modules; off: the width from «width, %»", "placa del ancho de los módulos; desactivado: el ancho de «ancho, %»"),
+    ("shapes work with a bar at the top", "las formas funcionan con la barra arriba"),
 ];

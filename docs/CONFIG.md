@@ -262,6 +262,8 @@ Settings → look → «pixel look» moves these keys, `iconPixel` and `cursor` 
 
 `barFree` (default `false`), `barDx`, `barDy` (pixels per module id): free hand mode of the bar: modules can be dragged anywhere on the bar and keep their offsets (settings → bar → designs); off, the bar is laid out as designed and the offsets are kept for later.
 
+`barShape` (empty, `hug` or `notch`; only for a bar at the top) and `barNotchFit` (default `true`): the shape of the bar. `hug` is a full-width strip whose lower corners curve into the screen corners; `notch` is a plate hanging from the middle of the top edge with flared sides, as wide as its modules or, with `barNotchFit` off, as wide as `barWidthPc` (the free space inside is where the dynamic island opens). Only the shape itself takes clicks.
+
 `barFont` (a font family; empty: the shell's font), `barInk` and `barAccent` (`#rrggbb`; empty: from the theme), `barAlpha` (plate opacity, `0` by the plate style, else `0.2` to `1`): the look of the bar (settings → bar → plate).
 
 `barV` (internal): the version of the bar layout, used once to migrate old separators; leave it alone.

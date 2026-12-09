@@ -1393,6 +1393,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("классическая", "classic"),
     ("классический", "classic"),
     ("панель", "panel"),
+    ("обычная", "normal"),
     ("изменить", "update"),
     ("плавающий", "floating"),
     ("минимальный", "minimal"),
@@ -1634,6 +1635,11 @@ const PAIRS: &[(&str, &str)] = &[
     ("сохранить дизайн бара", "save bar design"),
     ("тащи модули по бару и виджеты по столу; Shift — свободно", "drag modules on the bar and widgets on the desktop; Shift for free"),
     ("тащи модули по бару; Shift — свободно", "drag modules on the bar; Shift for free"),
+    ("обнимающая", "hugging"),
+    ("выемка", "notch"),
+    ("по содержимому", "fit to content"),
+    ("плашка по ширине модулей; выкл — шириной из «ширина, %»", "plate as wide as the modules; off: the width from «width, %»"),
+    ("формы работают у бара сверху", "shapes work with a bar at the top"),
 ];
 
 #[cfg(test)]

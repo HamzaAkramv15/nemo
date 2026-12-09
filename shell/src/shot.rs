@@ -23,6 +23,9 @@ const TARGETS: &[&str] = &[
     "bar:float",
     "bar:split",
     "bar:pills",
+    "bar:hug",
+    "bar:notch",
+    "bar:notch-wide",
     "bar:styled",
     "bar:compact",
     "bar:updates",
@@ -445,6 +448,19 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
         // свой вид бара: шрифт, цвет текста, акцент и прозрачность плашки (настройки → бар → плашка)
         if arg == "styled" {
             (st.set.bar_font, st.set.bar_ink, st.set.bar_accent, st.set.bar_alpha) = ("Liberation Serif".into(), "#f3e9d2".into(), "#4dd0c8".into(), 0.6);
+        }
+        // формы бара: hug и notch (по содержимому) и notch шириной в долю экрана (остаётся место острову)
+        if matches!(arg, "hug" | "notch" | "notch-wide") {
+            st.set.bar_float = false;
+            st.set.bar_split = false;
+            st.set.bar_shape = if arg == "hug" { "hug".into() } else { "notch".into() };
+            st.set.bar_notch_fit = arg == "notch";
+            if arg == "notch-wide" {
+                st.set.bar_width_pc = 60;
+            }
+            st.set.bar_left = v(&["launcher", "workspaces"]);
+            st.set.bar_center = v(&["clock"]);
+            st.set.bar_right = v(&["net", "vol", "bat", "control"]);
         }
         if arg == "pills" {
             // таблетки (BN1): у каждой группы своя плашка, как в раскладке bnsplits

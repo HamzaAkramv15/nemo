@@ -1925,4 +1925,9 @@ const PL: &[(&str, &str)] = &[
     ("save bar design", "zapisz projekt paska"),
     ("drag modules on the bar and widgets on the desktop; Shift for free", "przeciągaj moduły po pasku i widżety po pulpicie; Shift — swobodnie"),
     ("drag modules on the bar; Shift for free", "przeciągaj moduły po pasku; Shift — swobodnie"),
+    ("hugging", "obejmujący"),
+    ("notch", "wcięcie"),
+    ("fit to content", "dopasuj do zawartości"),
+    ("plate as wide as the modules; off: the width from «width, %»", "płytka szerokości modułów; wyłączone: szerokość z «szerokość, %»"),
+    ("shapes work with a bar at the top", "kształty działają przy pasku u góry"),
 ];
