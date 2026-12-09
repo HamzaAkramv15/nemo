@@ -155,6 +155,9 @@ const PT_BR: &[(&str, &str)] = &[
     ("Pass all keys to the window", "Enviar todas as teclas à janela"),
     ("Play / pause", "Reproduzir / pausar"),
     ("Power menu", "Menu de energia"),
+    ("Clear notifications", "Limpar notificações"),
+    ("Open notification", "Abrir notificação"),
+    ("Dismiss notification", "Dispensar notificação"),
     ("Display modes", "Modos de tela"),
     ("Undo desktop change", "Desfazer mudança da área de trabalho"),
     ("Power menu (second)", "Menu de energia (alternativo)"),
@@ -1655,4 +1658,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("1–4 or arrows · Enter · Esc", "1–4 ou setas · Enter · Esc"),
     ("no built-in screen", "sem tela embutida"),
     ("the shell is not running in this session", "o shell não está rodando nesta sessão"),
+    ("search notifications", "buscar notificações"),
 ];

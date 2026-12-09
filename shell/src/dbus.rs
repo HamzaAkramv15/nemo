@@ -63,6 +63,8 @@ pub struct Incoming {
     pub urgency: u8,
     pub image: Option<Img>,
     pub timeout: i32,
+    /// подсказка «value» (0–100): полоса хода на карточке; замена по тому же id двигает её на месте
+    pub progress: Option<u8>,
 }
 
 struct Notif {
@@ -144,6 +146,13 @@ impl Notif {
             Some(Value::U8(u)) => *u,
             _ => 1,
         };
+        let progress = match hints.get("value").map(|v| &**v) {
+            Some(Value::I32(v)) => Some((*v).clamp(0, 100) as u8),
+            Some(Value::U32(v)) => Some((*v).min(100) as u8),
+            Some(Value::U8(v)) => Some((*v).min(100)),
+            Some(Value::I64(v)) => Some((*v).clamp(0, 100) as u8),
+            _ => None,
+        };
         let mut image = None;
         for k in ["image-data", "image_data", "icon_data"] {
             if let Some(v) = hints.get(k) {
@@ -172,6 +181,7 @@ impl Notif {
             urgency,
             image,
             timeout: expire_timeout,
+            progress,
         }));
         id
     }

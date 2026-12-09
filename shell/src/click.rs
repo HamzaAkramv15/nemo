@@ -273,27 +273,15 @@ impl App {
                 self.st.set.dnd = !self.st.set.dnd;
                 self.settings_changed();
             }
-            Act::NotifClear => {
-                for id in self.st.notifs.history.iter().map(|n| n.id).collect::<Vec<_>>() {
-                    crate::dbus::notif_closed(id, 2);
-                }
-                self.st.notifs.history.clear();
-                self.st.notifs.popups.clear();
-                self.st.notifs.leaving.clear();
-                self.sync_notifs();
-                self.resize_popup();
-                if let Some(q) = self.quip_for(crate::personality::Event::NotifsCleared) {
-                    self.toast_note("Neri", &q);
-                }
-            }
+            Act::NotifClear => self.notif_clear_all(),
             Act::NotifGroup(k) => {
                 self.st.notif_open = if self.st.notif_open.as_deref() == Some(k.as_str()) { None } else { Some(k) };
                 self.dirty(&SKind::Popup);
             }
             Act::NotifGroupDel(k) => {
                 let ids: Vec<u32> = self.st.notifs.history.iter().filter(|n| crate::notif::group_key(&n.app) == k).map(|n| n.id).collect();
+                self.st.notifs.take_for_undo(|n| ids.contains(&n.id));
                 for id in ids {
-                    self.st.notifs.remove(id, true);
                     crate::dbus::notif_closed(id, 2);
                 }
                 if self.st.notif_open.as_deref() == Some(k.as_str()) {
@@ -303,7 +291,11 @@ impl App {
                 self.dirty(&SKind::Popup);
             }
             Act::NotifDel(id) => {
-                self.st.notifs.remove(id, kind == Some(SKind::Popup));
+                if kind == Some(SKind::Popup) {
+                    self.st.notifs.take_for_undo(|n| n.id == id);
+                } else {
+                    self.st.notifs.remove(id, false);
+                }
                 crate::dbus::notif_closed(id, 2);
                 self.sync_notifs();
             }

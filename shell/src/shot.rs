@@ -171,6 +171,7 @@ const TARGETS: &[&str] = &[
     "notif:island",
     "notif:island-mix",
     "notif:actions",
+    "notif:progress",
     "grid",
     "osd",
     "lock",
@@ -1080,6 +1081,18 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.notifs.history.push(n);
                 st.notifs.popups.push(1);
             }
+            // ход дела: «value» в подсказке — полоса и число на карточке
+            if arg == "progress" {
+                st.notifs.history.clear();
+                st.notifs.popups.clear();
+                let mut n = mock_note();
+                n.app = "Files".into();
+                n.summary = "Copying 128 files".into();
+                n.body = "to /run/media/usb".into();
+                n.progress = Some(64);
+                st.notifs.history.push(n);
+                st.notifs.popups.push(1);
+            }
             // остров: рядом короткая, длинная с кнопками и картинкой — как ведут себя разные размеры
             if arg == "island-mix" {
                 let mut short = mock_note();
@@ -1400,6 +1413,7 @@ fn mock_note() -> crate::notif::Note {
         life: 7.0,
         left: 7.0,
         count: 1,
+        progress: None,
     }
 }
 

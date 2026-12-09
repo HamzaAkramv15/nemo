@@ -373,6 +373,8 @@ pub struct State {
     pub net: net::NetState,
     pub bt: net::BtState,
     pub wifi_pass: Field,
+    /// поиск по истории уведомлений (календарь → справа)
+    pub notif_q: Field,
     pub wifi_target: String,
     /// о низком заряде уже сказали: 1 — на 10%, 2 — на 5%; сбрасывается на зарядке
     pub bat_warn: u8,
@@ -669,6 +671,7 @@ impl State {
             net: net::NetState::default(),
             bt: net::BtState::default(),
             wifi_pass: Field::default(),
+            notif_q: Field::default(),
             wifi_target: String::new(),
             bat_warn: 0,
             tray: vec![],

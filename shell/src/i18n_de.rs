@@ -1768,6 +1768,10 @@ const DE: &[(&str, &str)] = &[
     ("effects", "Effekte"),
     ("session: reopen apps at login, Neri's parts in the niri config, quick actions", "Sitzung: Apps beim Anmelden wieder öffnen, Nemos Teile in der niri-Konfiguration, Schnellaktionen"),
     ("pills", "Kapseln"),
+    ("back in the history: {}", "zurück im Verlauf: {}"),
+    ("Clear notifications", "Benachrichtigungen leeren"),
+    ("Open notification", "Benachrichtigung öffnen"),
+    ("Dismiss notification", "Benachrichtigung entfernen"),
     ("Undo desktop change", "Desktop-Änderung rückgängig"),
     ("back as it was: {}", "wieder wie vorher: {}"),
     ("Display modes", "Bildschirmmodi"),
@@ -1831,4 +1835,5 @@ const DE: &[(&str, &str)] = &[
     ("1–4 or arrows · Enter · Esc", "1–4 oder Pfeile · Enter · Esc"),
     ("no built-in screen", "kein eingebauter Bildschirm"),
     ("the shell is not running in this session", "die Shell läuft in dieser Sitzung nicht"),
+    ("search notifications", "Benachrichtigungen suchen"),
 ];

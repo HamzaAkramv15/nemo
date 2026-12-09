@@ -626,6 +626,7 @@ impl App {
                 urgency: 1,
                 image: None,
                 timeout: -1,
+                        progress: None,
             };
             self.on_notif(n);
         }

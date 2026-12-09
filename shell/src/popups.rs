@@ -215,6 +215,12 @@ fn cal(ui: &mut Ui, st: &State, b: R) {
     ui.button(R::new(cx, nr.y - 2, cw, 24), "очистить", "", Tone::Ghost, false, n > 0, Act::NotifClear);
     ui.cv.fill(R::new(nr.x, nr.y + 26, nr.w, 1), t.border);
     let mut y = nr.y + 34;
+    // поиск по истории: от четырёх записей (или пока в поле что-то есть)
+    let searching = n >= 4 || !st.notif_q.text.is_empty();
+    if searching {
+        ui.field(R::new(nr.x, y, nr.w, 26), &st.notif_q, "поиск по уведомлениям", st.field_focus == Some("notifq"), false, Act::SField("notifq"));
+        y += 34;
+    }
     if n == 0 {
         ui.text_center(PX, R::new(nr.x, y + 60, nr.w, 20), "тихо. ничего нового", t.text_faint);
         ui.cv.icon_in("bell", R::new(nr.x, y + 20, nr.w, 30), 3, t.border);
@@ -222,7 +228,17 @@ fn cal(ui: &mut Ui, st: &State, b: R) {
     }
     ui.cv.push_clip(R::new(nr.x, y, nr.w, nr.bottom() - y));
     // по программам: одна запись — карточка как есть; несколько — заголовок группы с числом и последним уведомлением, щелчок раскрывает
+    // найденное: группы без совпадений пропадают, в группе остаются только подходящие
+    let q = st.notif_q.text.trim().to_string();
+    let found: Vec<bool> = st.notifs.history.iter().map(|x| q.is_empty() || crate::notif::matches_query(x, &q)).collect();
+    if !q.is_empty() && !found.iter().any(|f| *f) {
+        ui.text_center(PX, R::new(nr.x, y + 30, nr.w, 20), "ничего не нашлось", t.text_faint);
+    }
     for (key, idx) in crate::notif::groups(&st.notifs.history) {
+        let idx: Vec<usize> = idx.into_iter().filter(|i| found[*i]).collect();
+        if idx.is_empty() {
+            continue;
+        }
         if y > nr.bottom() {
             break;
         }
@@ -716,6 +732,23 @@ impl App {
                 }
             }
             self.dirty(&SKind::Popup);
+            return;
+        }
+        if self.st.field_focus == Some("notifq") {
+            match e.keysym {
+                Keysym::Escape => {
+                    // сперва поиск: очистить и уйти из поля; потом уже закрывается всплывашка
+                    self.st.field_focus = None;
+                    self.st.notif_q.clear();
+                }
+                Keysym::Return | Keysym::KP_Enter => self.st.field_focus = None,
+                _ => {
+                    let mods = self.mods;
+                    App::edit_field(&mut self.st.notif_q, e, &mods);
+                }
+            }
+            self.dirty(&SKind::Popup);
+            self.resize_popup();
             return;
         }
         if e.keysym == Keysym::Escape {

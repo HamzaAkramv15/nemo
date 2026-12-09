@@ -130,6 +130,7 @@ impl App {
                         urgency: 1,
                         image: None,
                         timeout: -1,
+                        progress: None,
                     };
                     self.st.ups.state = Some(s);
                     self.st.ups.err = None;

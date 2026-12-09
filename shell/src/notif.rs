@@ -44,6 +44,8 @@ pub struct Note {
     pub left: f32,
     /// сколько раз пришло одно и то же (×N): повтор не плодит карточки
     pub count: u32,
+    /// ход дела, % (подсказка «value»): полоса на карточке
+    pub progress: Option<u8>,
 }
 
 #[derive(Default)]
@@ -56,9 +58,53 @@ pub struct Notifs {
     pub leaving: Vec<(u32, Instant)>,
     /// сколько длится уход, с; 0 — карточка пропадает сразу (prefs: настройки → анимации)
     pub leave_s: f32,
+    /// убранное рукой (очистить, ×): вернётся отменой (Super+Z) в течение UNDO_S
+    pub undo: Option<(Instant, Vec<Note>)>,
 }
 
+/// сколько секунд убранное можно вернуть
+pub const UNDO_S: u64 = 90;
+
 impl Notifs {
+    /// убрать из истории и запомнить для отмены; ничего не убрали — прежняя отмена остаётся
+    pub fn take_for_undo(&mut self, pick: impl Fn(&Note) -> bool) -> usize {
+        let (gone, keep): (Vec<Note>, Vec<Note>) = std::mem::take(&mut self.history).into_iter().partition(|n| pick(n));
+        self.history = keep;
+        let n = gone.len();
+        if n > 0 {
+            for g in &gone {
+                self.popups.retain(|x| *x != g.id);
+                self.leaving.retain(|x| x.0 != g.id);
+            }
+            // несколько × подряд — одна отмена; давнее убранное остаётся в прошлом
+            match &mut self.undo {
+                Some((at, v)) if at.elapsed().as_secs() < 3 => {
+                    v.extend(gone);
+                    *at = Instant::now();
+                }
+                _ => self.undo = Some((Instant::now(), gone)),
+            }
+        }
+        n
+    }
+
+    /// вернуть убранное последним (если не прошло UNDO_S): в историю, на прежние места по времени прихода; сколько вернулось
+    pub fn restore(&mut self, cap: usize) -> usize {
+        let Some((at, notes)) = self.undo.take() else { return 0 };
+        if at.elapsed().as_secs() > UNDO_S {
+            return 0;
+        }
+        let n = notes.len();
+        for note in notes {
+            if !self.history.iter().any(|x| x.id == note.id) {
+                self.history.push(note);
+            }
+        }
+        self.history.sort_by_key(|x| std::cmp::Reverse(x.born));
+        self.history.truncate(cap);
+        n
+    }
+
     /// принять уведомление: повтор схлопывается в одну карточку с ×N, замена по тому же id обновляет на месте,
     /// история обрезается, а карточка (если `show`) встаёт первой среди всплывающих
     pub fn add(&mut self, mut note: Note, cap: usize, show: bool, max_popups: usize) {
@@ -115,6 +161,12 @@ impl Notifs {
 }
 
 /// сколько уходит карточка, с (0 — сразу): закрытие группы «уведомления»
+/// запись подходит под запрос: каждое слово запроса есть в программе, заголовке или тексте (без регистра, ё=е, чужая раскладка)
+pub fn matches_query(n: &Note, q: &str) -> bool {
+    let hay = crate::searchfold::fold(&format!("{} {} {}", n.app, n.summary, n.body));
+    q.split_whitespace().all(|w| hay.contains(&crate::searchfold::fold(w)))
+}
+
 /// ключ группы в истории: программа без регистра; без имени — «система»
 pub fn group_key(app: &str) -> String {
     if app.trim().is_empty() {
@@ -186,6 +238,9 @@ fn card_h(ui_f: &mut font::Fonts, n: &Note) -> i32 {
         body += 3 + ui_f.wrap_height(PX, &n.body, tw, 4);
     }
     h += body.max(ih);
+    if n.progress.is_some() {
+        h += 16;
+    }
     let rows = pack_actions(&action_widths(ui_f, n), W - 24, ACT_GAP).len() as i32;
     if rows > 0 {
         h += 6 + rows * ACT_H + (rows - 1) * ACT_GAP;
@@ -334,6 +389,20 @@ pub fn draw_card(ui: &mut Ui, n: &Note, r: R, close: bool) {
         y += ui.wrap(PX, R::new(tx, y, tw, 80), &n.body, t.text_dim, 4);
     }
     y = y.max(r.y + 24 + ih);
+    // для чтеца с экрана: карточка — заголовок с текстом
+    ui.note(neri_px::a11y::Role::Heading, &n.summary, &n.body, r, false, false, true, 0.0);
+    if let Some(p) = n.progress {
+        // ход дела: полоса и число справа
+        y += 6;
+        let pct = format!("{p}%");
+        let lw = ui.w(PX, "100%") + 6;
+        let bar = R::new(r.x, y + 1, r.w - lw - 6, 8);
+        ui.cv.fill(bar, t.bg.alpha(0.7));
+        ui.cv.outline(bar, t.border, 1);
+        ui.cv.fill(R::new(bar.x + 1, bar.y + 1, (bar.w - 2) * p as i32 / 100, bar.h - 2), if n.critical { t.ember } else { t.red });
+        ui.text_right(PX, R::new(r.right() - lw, y - 4, lw, 18), &pct, t.text_dim);
+        y += 10;
+    }
     let acts: Vec<&(String, String)> = n.actions.iter().filter(|a| a.0 != "default").collect();
     if !acts.is_empty() {
         y += 6;
@@ -508,6 +577,7 @@ impl App {
             life,
             left: life,
             count: 1,
+            progress: n.progress,
         };
         let quiet = self.quiet();
         let muted = is_muted(&self.st.set.notif_muted, &note.app);
@@ -656,8 +726,40 @@ impl App {
         // свои номера по кругу 9 500 000…9 999 999: не совпадают друг с другом и с карточкой обновления (update.rs NOTE_ID)
         static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let id = 9_500_000 + NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 500_000;
-        let n = crate::dbus::Incoming { id, app: "neri".into(), icon: String::new(), summary: crate::i18n::tr(summary).into(), body: match quip { Some(q) => format!("{}\n{q}", crate::i18n::tr(body)), None => crate::i18n::tr(body).into() }, actions: vec![], urgency: 1, image: None, timeout: -1 };
+        let n = crate::dbus::Incoming { id, app: "neri".into(), icon: String::new(), summary: crate::i18n::tr(summary).into(), body: match quip { Some(q) => format!("{}\n{q}", crate::i18n::tr(body)), None => crate::i18n::tr(body).into() }, actions: vec![], urgency: 1, image: None, timeout: -1, progress: None };
         self.on_notif(n);
+    }
+
+    /// всё из истории и со стола; можно вернуть (Super+Z) ещё UNDO_S секунд
+    pub fn notif_clear_all(&mut self) {
+        for id in self.st.notifs.history.iter().map(|n| n.id).collect::<Vec<_>>() {
+            crate::dbus::notif_closed(id, 2);
+        }
+        self.st.notifs.take_for_undo(|_| true);
+        self.st.notifs.popups.clear();
+        self.st.notifs.leaving.clear();
+        self.sync_notifs();
+        self.resize_popup();
+        self.dirty(&SKind::Popup);
+        self.dirty(&SKind::Bar);
+        if let Some(q) = self.quip_for(crate::personality::Event::NotifsCleared) {
+            self.toast_note("Neri", &q);
+        }
+    }
+
+    /// клавиша: убрать самую свежую карточку на столе (в истории она остаётся)
+    pub fn notif_key_dismiss(&mut self) {
+        let Some(id) = self.st.notifs.popups.first().copied() else { return };
+        self.st.notifs.remove(id, false);
+        crate::dbus::notif_closed(id, 2);
+        self.sync_notifs();
+    }
+
+    /// клавиша: действие по умолчанию самой свежей карточки на столе (как щелчок по ней)
+    pub fn notif_key_open(&mut self) {
+        if let Some(id) = self.st.notifs.popups.first().copied() {
+            self.notif_click(id, true);
+        }
     }
 
     pub fn notif_click(&mut self, id: u32, default: bool) {
@@ -843,7 +945,7 @@ mod dup_tests {
     }
 
     fn note(id: u32, app: &str, summary: &str, body: &str) -> Note {
-        Note { id, app: app.into(), icon: String::new(), summary: summary.into(), body: body.into(), actions: vec![], critical: false, image: None, born: Instant::now(), time: "12:00".into(), life: 7.0, left: 7.0, count: 1 }
+        Note { id, app: app.into(), icon: String::new(), summary: summary.into(), body: body.into(), actions: vec![], critical: false, image: None, born: Instant::now(), time: "12:00".into(), life: 7.0, left: 7.0, count: 1, progress: None }
     }
 
     #[test]
@@ -893,7 +995,32 @@ mod group_tests {
     use super::*;
 
     fn note(id: u32, app: &str) -> Note {
-        Note { id, app: app.into(), icon: String::new(), summary: format!("s{id}"), body: String::new(), actions: vec![], critical: false, image: None, born: Instant::now(), time: String::new(), life: 5.0, left: 5.0, count: 1 }
+        Note { id, app: app.into(), icon: String::new(), summary: format!("s{id}"), body: String::new(), actions: vec![], critical: false, image: None, born: Instant::now(), time: String::new(), life: 5.0, left: 5.0, count: 1, progress: None }
+    }
+
+    #[test]
+    fn the_history_search_wants_every_word_in_any_part() {
+        let mut n = note(1, "Telegram");
+        n.summary = "Ann: are we on for tonight?".into();
+        n.body = "see you at eight".into();
+        assert!(matches_query(&n, "ann tonight"), "words from different places");
+        assert!(matches_query(&n, "TELEGRAM eight"), "case does not matter");
+        assert!(!matches_query(&n, "ann tomorrow"), "one missing word fails");
+        assert!(matches_query(&n, ""), "an empty query shows everything");
+    }
+
+    #[test]
+    fn what_was_cleared_comes_back_once_and_clears_together_if_quick() {
+        let mut ns = Notifs::default();
+        for i in 1..=4 {
+            ns.history.push(note(i, "app"));
+        }
+        assert_eq!(ns.take_for_undo(|n| n.id == 2), 1);
+        assert_eq!(ns.take_for_undo(|n| n.id == 3), 1, "a second × right after joins the first");
+        assert_eq!(ns.history.len(), 2);
+        assert_eq!(ns.restore(50), 2, "both come back with one undo");
+        assert_eq!(ns.history.len(), 4);
+        assert_eq!(ns.restore(50), 0, "nothing left to undo");
     }
 
     #[test]

@@ -247,6 +247,7 @@ impl App {
         if self.st.popup.take().is_some() {
             self.dirty(&SKind::Bar);
             self.st.field_focus = None;
+            self.st.notif_q.clear();
             self.close_kind(&SKind::Popup);
             if self.st.menu.is_none() {
                 self.close_kind(&SKind::Catcher);

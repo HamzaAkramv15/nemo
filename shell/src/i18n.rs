@@ -1520,4 +1520,5 @@ const PAIRS: &[(&str, &str)] = &[
     ("1–4 или стрелки · Enter · Esc", "1–4 or arrows · Enter · Esc"),
     ("нет встроенного экрана", "no built-in screen"),
     ("шелл не запущен в этом сеансе", "the shell is not running in this session"),
+    ("поиск по уведомлениям", "search notifications"),
 ];

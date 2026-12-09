@@ -1768,6 +1768,10 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Neri's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Neri в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("back in the history: {}", "повернулось в історію: {}"),
+    ("Clear notifications", "Очистити сповіщення"),
+    ("Open notification", "Відкрити сповіщення"),
+    ("Dismiss notification", "Прибрати сповіщення"),
     ("Undo desktop change", "Скасувати зміну стільниці"),
     ("back as it was: {}", "повернулося: {}"),
     ("Display modes", "Режими екранів"),
@@ -1831,4 +1835,5 @@ const UK: &[(&str, &str)] = &[
     ("1–4 or arrows · Enter · Esc", "1–4 або стрілки · Enter · Esc"),
     ("no built-in screen", "немає вбудованого екрана"),
     ("the shell is not running in this session", "шел не запущено в цьому сеансі"),
+    ("search notifications", "пошук у сповіщеннях"),
 ];

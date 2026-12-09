@@ -105,6 +105,17 @@ impl App {
 
     /// Super+Z (Y6): отменить последнее изменение стола — виджеты, док, обои, бар, настройки — и сказать, что вернулось
     pub fn desktop_undo(&mut self) {
+        // сначала убранное из уведомлений (если недавно): вернуть его
+        let cap = self.st.set.notif_history.clamp(10, 500) as usize;
+        let back = self.st.notifs.restore(cap);
+        if back > 0 {
+            self.sync_notifs();
+            self.dirty(&SKind::Popup);
+            self.dirty(&SKind::Bar);
+            let body = crate::tf!("вернулось в историю: {}", "back in the history: {}", "de volta ao histórico: {}", back);
+            self.toast_note("изменение отменено", &body);
+            return;
+        }
         match self.settings_undo() {
             Some(what) => {
                 let words: Vec<&str> = what.iter().map(|w| crate::i18n::tr(w)).collect();
