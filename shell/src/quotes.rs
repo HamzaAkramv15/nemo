@@ -128,9 +128,9 @@ fn lines_of(ui: &mut Ui, face: font::Face, text: &str, width: i32, max_lines: us
     if out.len() > max_lines.max(1) {
         out.truncate(max_lines.max(1));
         let last = out.last().cloned().unwrap_or_default();
-        let cut = ui.f.elide(face, &format!("{last}…"), width);
+        let cut = ui.f.elide(face, &format!("{}…", last.trim_end_matches(['.', ',', ';', ':', ' '])), width);
         // elide режет справа и ставит «…» сам; если строка влезла целиком вместе с «…» — оставляем как есть
-        *out.last_mut().unwrap() = if ui.f.width(face, &format!("{last}…")) <= width { format!("{last}…") } else { cut };
+        *out.last_mut().unwrap() = if ui.f.width(face, &format!("{}…", last.trim_end_matches(['.', ',', ';', ':', ' ']))) <= width { format!("{}…", last.trim_end_matches(['.', ',', ';', ':', ' '])) } else { cut };
     }
     out
 }

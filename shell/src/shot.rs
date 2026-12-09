@@ -144,6 +144,21 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:year",
+    "widget:year-s",
+    "widget:year-l",
+    "widget:year-washi",
+    "widget:year-washi-s",
+    "widget:year-washi-l",
+    "widget:note",
+    "widget:note-s",
+    "widget:note-l",
+    "widget:note-empty",
+    "widget:note-long",
+    "widget:note-sticky",
+    "widget:note-sticky-l",
+    "widget:note-sticky-long",
+    "widget:note-sticky-empty",
     "widget:countdown",
     "widget:countdown-s",
     "widget:countdown-l",
@@ -1144,6 +1159,29 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if k == "media" && var == "idle" {
                 st.media.title.clear();
                 st.media.artist.clear();
+            }
+            if k == "year" {
+                crate::yearbar::set_mock(Some((2026, 12, 9)));
+                if var.contains("washi") {
+                    w.design = "washi".into();
+                }
+                if var.ends_with("-s") {
+                    w.size = "s".into();
+                } else if var.ends_with("-l") {
+                    w.size = "l".into();
+                }
+            }
+            if k == "note" {
+                let text = if var.contains("empty") { "" } else if var.contains("long") { "Buy milk and bread\n\nCall the bank about the card before Friday, then send the signed forms to the office and ask about the room for the second week of January.\nBook the dentist\nWater the plants\nWrite the report summary and send it\nBack up the photos" } else { "Buy milk and bread\nCall the bank before Friday\nBook the dentist" };
+                crate::note::set_mock(Some(text.to_string()));
+                if var.contains("sticky") {
+                    w.design = "sticky".into();
+                }
+                if var.ends_with("-s") {
+                    w.size = "s".into();
+                } else if var.ends_with("-l") {
+                    w.size = "l".into();
+                }
             }
             if k == "countdown" {
                 // сегодня 2026-12-09; события: Новый год (23 дня), 14 марта, 4 июля; -today — событие сегодня; -empty — без своих дат

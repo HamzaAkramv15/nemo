@@ -1563,6 +1563,9 @@ const PAIRS: &[(&str, &str)] = &[
     ("луна", "moon"),
     ("обратный отсчёт", "countdown"),
     ("дн.", "days"),
+    ("год", "year"),
+    ("заметка", "note"),
+    ("стикер", "sticky note"),
 ];
 
 #[cfg(test)]

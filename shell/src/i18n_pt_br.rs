@@ -1681,4 +1681,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("moon", "lua"),
     ("countdown", "contagem regressiva"),
     ("days", "dias"),
+    ("year", "ano"),
+    ("note", "nota"),
+    ("sticky note", "nota adesiva"),
 ];

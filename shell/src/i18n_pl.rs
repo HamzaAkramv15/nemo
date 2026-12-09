@@ -1858,4 +1858,7 @@ const PL: &[(&str, &str)] = &[
     ("moon", "księżyc"),
     ("countdown", "odliczanie"),
     ("days", "dni"),
+    ("year", "rok"),
+    ("note", "notatka"),
+    ("sticky note", "karteczka"),
 ];

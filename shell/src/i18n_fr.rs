@@ -1858,4 +1858,7 @@ const FR: &[(&str, &str)] = &[
     ("moon", "lune"),
     ("countdown", "compte à rebours"),
     ("days", "jours"),
+    ("year", "année"),
+    ("note", "note"),
+    ("sticky note", "pense-bête"),
 ];
