@@ -40,6 +40,7 @@ mod calc;
 mod cli;
 mod clean;
 mod click;
+mod barlib;
 mod caldesign;
 mod note;
 mod yearbar;

@@ -107,6 +107,15 @@ pub enum Act {
     STheme(usize),
     SThemeDel(usize),
     SWidgetAdd(&'static str),
+    /// дизайны бара (barlib.rs): применить / сохранить текущий как новый / копия / изменить (записать текущий вид) / убрать / вернуть прежний
+    SBarDesign(usize),
+    SBarSave,
+    SBarDup(usize),
+    SBarUpdate(usize),
+    SBarDel(usize),
+    SBarBack,
+    /// модуль бара тянут мышью в режиме «свободно»
+    BarFree(&'static str),
     /// добавить виджет вида с выбранным дизайном (встроенный дизайн из галереи)
     SWidgetAddD(&'static str, &'static str),
     /// свой дизайн из библиотеки (widgetlib.rs): добавить на стол / убрать
@@ -260,7 +269,7 @@ impl Act {
     }
 
     pub fn is_drag(&self) -> bool {
-        matches!(self, Act::SSlider(..) | Act::VolSlider | Act::CtlVol | Act::CtlBright | Act::MicSlider | Act::AppVol(_) | Act::MediaSeek | Act::TDrag(_) | Act::TSize(_) | Act::MDrag | Act::WDrag(_) | Act::WResize(..) | Act::DispDrag(_) | Act::SModDrag(..) | Act::SModNew(_))
+        matches!(self, Act::SSlider(..) | Act::VolSlider | Act::CtlVol | Act::CtlBright | Act::MicSlider | Act::AppVol(_) | Act::MediaSeek | Act::TDrag(_) | Act::TSize(_) | Act::MDrag | Act::WDrag(_) | Act::BarFree(_) | Act::WResize(..) | Act::DispDrag(_) | Act::SModDrag(..) | Act::SModNew(_))
     }
 }
 

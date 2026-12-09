@@ -292,6 +292,8 @@ pub struct State {
     /// уровень подсветки клавиатуры до простоя (kbdlight.rs); None — не гасили
     pub kbd_saved: Option<u32>,
     pub editing: bool,
+    /// расстановка модулей бара («свободно»): своя, отдельная от расстановки виджетов — виджеты при ней не трогаются
+    pub bar_editing: bool,
     /// к какой линии креста (по x, по y) прилип виджет, который тащат: она горит на сетке
     pub snap_cross: (bool, bool),
     pub notifs: notif::Notifs,
@@ -497,7 +499,7 @@ pub struct Press {
     /// где стояла поверхность при нажатии: пока кнопка зажата, композитор (smithay
     /// ClickGrab) считает координаты курсора от этого места, даже если поверхность уехала
     pub origin: (i32, i32),
-    /// размер поверхности при нажатии (ручки размера виджета считают от него)
+    /// размер поверхности при нажатии (ручки размера виджета считают от него); у модуля бара в режиме «свободно» — его прежний сдвиг
     pub size0: (i32, i32),
 }
 
@@ -624,6 +626,7 @@ impl State {
             widget_gallery: false,
             kbd_saved: None,
             editing: false,
+            bar_editing: false,
             snap_cross: (false, false),
             notifs: notif::Notifs::default(),
             anim_demo: None,

@@ -873,20 +873,28 @@ fn draw_scaled(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
         (Some(a), Some(b)) => (a, (b - a + 1).max(1)),
         _ => (0, ph),
     };
-    // масштаб: по ширине набора и по высоте содержимого с полем 10; не мельче 0,5 и не крупнее 3
+    // масштаб: по ширине набора и по высоте содержимого с полем 10; не мельче 0,5 и не крупнее 3. От 2 — целым множителем «ближайшим соседом»
+    // (плавное увеличение размывало пиксельный текст), остаток карточки пуст; иначе — плавно
     let vpad = 10;
-    let s = (r.w as f32 / pw as f32).min(r.h as f32 / (bh + 2 * vpad) as f32).clamp(0.5, 3.0);
+    let fit = (r.w as f32 / pw as f32).min(r.h as f32 / (bh + 2 * vpad) as f32).clamp(0.5, 3.0);
+    let crisp = fit >= 2.0;
+    let s = if crisp { fit.floor() } else { fit };
     let (dw, dh) = ((pw as f32 * s).round() as i32, (ph as f32 * s).round() as i32);
     let ox = r.x + (r.w - dw) / 2;
     let oy = r.y + ((r.h as f32 - bh as f32 * s) / 2.0).round() as i32 - (top as f32 * s).round() as i32;
-    // зоны: из координат буфера в координаты окна
+    // зоны: из координат буфера в координаты окна, тем же масштабом
     let (bx, by) = (ui.cv.ox + ox, ui.cv.oy + oy);
     for z in ui.zones[z0..].iter_mut() {
         let (x0, y0) = (bx + (z.r.x as f32 * s).round() as i32, by + (z.r.y as f32 * s).round() as i32);
         let (x1, y1) = (bx + (z.r.right() as f32 * s).round() as i32, by + (z.r.bottom() as f32 * s).round() as i32);
         z.r = R::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1));
     }
-    ui.cv.image_smooth(&tmp, pw, ph, R::new(ox, oy, dw, dh));
+    if crisp {
+        let img = neri_px::gfx::Img { w: pw, h: ph, px: tmp };
+        ui.cv.image_scaled(&img, R::new(ox, oy, dw, dh), 1.0);
+    } else {
+        ui.cv.image_smooth(&tmp, pw, ph, R::new(ox, oy, dw, dh));
+    }
 }
 
 // шрифты семейства для виджета: собираются один раз и ходят туда-обратно (на время рисования виджет забирает их, потом возвращает)
@@ -1188,22 +1196,30 @@ pub fn days_in_month(y: i32, m: u32) -> u32 {
 }
 
 /// ширина панели расстановки
-pub const EDITBAR_W: i32 = 640;
+pub const EDITBAR_W: i32 = 780;
 
-pub fn draw_editbar(ui: &mut Ui, _st: &State, w: i32, _h: i32) {
+pub fn draw_editbar(ui: &mut Ui, st: &State, w: i32, _h: i32) {
     let t = ui.t;
     let r = R::new(0, 0, w - 4, 40);
     ui.cv.pxbox(r, &BoxStyle::new(t.glass_panel(), t.red).shadow(4));
     ui.zone(r, Act::Block, Cur::Default);
     ui.cv.icon("grid", 12, 13, 2, t.red);
     let mut x = r.right() - 6;
-    for (label, icon, act, tone) in [("готово", "check", Act::EditDone, Tone::Primary), ("виджеты", "gear", Act::SEdit, Tone::Plain)] {
+    // расстановка бара — «готово» и «сохранить дизайн бара»; расстановка виджетов — «готово» и «виджеты» (настройки)
+    let mut buttons: Vec<(&str, &str, Act, Tone)> = vec![("готово", "check", Act::EditDone, Tone::Primary)];
+    if st.bar_editing {
+        buttons.push(("сохранить дизайн бара", "plus", Act::SBarSave, Tone::Plain));
+    } else {
+        buttons.push(("виджеты", "gear", Act::SEdit, Tone::Plain));
+    }
+    for (label, icon, act, tone) in buttons {
         let bw = ui.w(PX, label) + 34;
         x -= bw;
         ui.button(R::new(x, 8, bw, 24), label, icon, tone, false, true, act);
         x -= 6;
     }
-    ui.text_in(PX, R::new(34, 0, x - 40, 40), "тащи: липнет к сетке и соседям, Shift — свободно", t.text);
+    let hint = if st.bar_editing { "тащи модули по бару; Shift — свободно" } else { "тащи: липнет к сетке и соседям, Shift — свободно" };
+    ui.text_in(PX, R::new(34, 0, x - 40, 40), hint, t.text);
 }
 
 /// шаг сетки расстановки, px; линии идут от креста посередине монитора (из neri-lite)
@@ -1511,6 +1527,22 @@ impl App {
         self.dirty(&SKind::Modal);
     }
 
+    /// расстановка модулей бара: только бар (рамки и ручки у модулей) и панель «готово / сохранить дизайн бара»; виджеты не показываются в
+    /// режиме расстановки и не двигаются
+    pub fn set_bar_editing(&mut self, on: bool) {
+        self.st.bar_editing = on;
+        if on {
+            let out = self.focus_out();
+            if self.find(&SKind::EditBar).is_empty() {
+                let top = self.bar_bottom(&out) + 12;
+                self.mk(SKind::EditBar, &out, Layer::Overlay, "neri-menu", Anchor::TOP, (EDITBAR_W, 52), (top, 0, 0, 0), -1, KeyboardInteractivity::Exclusive);
+            }
+        } else if !self.st.editing {
+            self.close_kind(&SKind::EditBar);
+        }
+        self.dirty(&SKind::Bar);
+    }
+
     pub fn set_editing(&mut self, on: bool) {
         self.st.editing = on;
         if on {
@@ -1527,7 +1559,9 @@ impl App {
                 self.mk(SKind::EditBar, &out, Layer::Overlay, "neri-menu", Anchor::TOP, (EDITBAR_W, 52), (top, 0, 0, 0), -1, KeyboardInteractivity::Exclusive);
             }
         } else {
-            self.close_kind(&SKind::EditBar);
+            if !self.st.bar_editing {
+                self.close_kind(&SKind::EditBar);
+            }
             self.close_kind(&SKind::EditGrid);
             self.st.snap_cross = (false, false);
         }

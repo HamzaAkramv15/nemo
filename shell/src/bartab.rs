@@ -26,6 +26,10 @@ pub struct BarEd {
     pub areas: std::cell::Cell<[R; 3]>,
     /// раздел вкладки: false — модули, true — вид (форма, отступы, разделители)
     pub look: bool,
+    /// раздел «дизайны»: готовые и свои виды бара, режим «по умолчанию» / «свободно»
+    pub designs: bool,
+    /// настройки бара до последнего применённого дизайна: кнопка «вернуть»
+    pub prev: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 pub struct BDrag {
@@ -102,14 +106,24 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     let ed = &st.bar_ed;
     let drag = ed.drag.as_ref();
     // два раздела: модули (перетаскивание) и вид (форма бара, отступы, разделители)
-    let bw = 86;
-    ui.button(R::new(b.right() - 2 * bw - 6, b.y - 3, bw, 22), "модули", "menu", Tone::Ghost, !ed.look, true, Act::SCycle("bar_page_mods"));
-    ui.button(R::new(b.right() - bw, b.y - 3, bw, 22), "вид", "eye", Tone::Ghost, ed.look, true, Act::SCycle("bar_page_look"));
+    // ширина кнопок по надписи (в немецком «Aussehen» не влезало в одинаковые 70 px); ряд — справа налево
+    let pages = [("модули", "menu", !ed.look && !ed.designs, "bar_page_mods"), ("вид", "eye", ed.look, "bar_page_look"), ("дизайны", "grid", ed.designs, "bar_page_designs")];
+    let widths: Vec<i32> = pages.iter().map(|p| ui.w(PX, &crate::i18n::tr(p.0)) + 36).collect();
+    let mut px = b.right();
+    for (i, p) in pages.iter().enumerate().rev() {
+        px -= widths[i];
+        ui.button(R::new(px, b.y - 3, widths[i], 22), p.0, p.1, Tone::Ghost, p.2, true, Act::SCycle(p.3));
+        px -= 6;
+    }
+    if ed.designs {
+        tab_bar_designs(ui, st, b);
+        return;
+    }
     if ed.look {
         tab_bar_look(ui, st, b);
         return;
     }
-    let mut y = title(ui, b.x, b.y, b.w - 2 * bw - 12, "модули бара — тащи мышкой, × убрать");
+    let mut y = title(ui, b.x, b.y + 24, b.w, "модули бара — тащи мышкой, × убрать");
     let sides = [&s.bar_left, &s.bar_center, &s.bar_right];
     let mut areas = [R::new(0, 0, 0, 0); 3];
     let mut hit = vec![];
@@ -192,11 +206,63 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
 }
 
 /// вкладка «бар» → вид: форма бара, отступы, разделители, вид часов и процессора
+/// раздел «дизайны»: режим бара («по умолчанию» — как задумано Neri; «свободно» — модули тянутся мышью куда угодно и запоминают место) и список
+/// дизайнов: встроенные только читаются, свои можно изменить, из любого можно сделать копию, прежний вид возвращается кнопкой
+fn tab_bar_designs(ui: &mut Ui, st: &State, b: R) {
+    let t = ui.t;
+    let s = &st.set;
+    let mut y = title(ui, b.x, b.y + 24, b.w, "режим бара");
+    let half = (b.w - 12) / 2;
+    ui.button(R::new(b.x, y, half, 30), "по умолчанию", "bar", if !s.bar_free { Tone::Primary } else { Tone::Plain }, !s.bar_free, true, Act::SCycle("bar_free_off"));
+    ui.button(R::new(b.x + half + 12, y, half, 30), "свободно", "drag", if s.bar_free { Tone::Primary } else { Tone::Plain }, s.bar_free, true, Act::SCycle("bar_free_on"));
+    y += 38;
+    if s.bar_free {
+        ui.button(R::new(b.x, y, half, 28), "расставить на баре", "drag", Tone::Primary, false, true, Act::SCycle("bar_free_edit"));
+        ui.button(R::new(b.x + half + 12, y, half, 28), "сбросить положения", "reboot", Tone::Plain, false, !s.bar_dx.is_empty() || !s.bar_dy.is_empty(), Act::SCycle("bar_free_reset"));
+        y += 36;
+        y += ui.wrap(PX, R::new(b.x, y, b.w, 40), "у каждого модуля рамка: тяни за неё, где хочешь; Shift — без привязки к сетке. «По умолчанию» вернёт обычное место, положения запомнятся", t.text_faint, 2) + 6;
+    } else {
+        y += ui.wrap(PX, R::new(b.x, y, b.w, 40), "по умолчанию: бар Neri как задуман. «Свободно»: модули можно перетаскивать куда угодно прямо на баре", t.text_faint, 2) + 6;
+    }
+    y = title(ui, b.x, y, b.w, "дизайны");
+    ui.button(R::new(b.x, y, b.w, 28), "сохранить этот бар как новый дизайн", "plus", Tone::Plain, false, true, Act::SBarSave);
+    y += 34;
+    if st.bar_ed.prev.is_some() {
+        ui.button(R::new(b.x, y, b.w, 28), "вернуть прежний вид", "reboot", Tone::Plain, false, true, Act::SBarBack);
+        y += 34;
+    }
+    let n_builtin = crate::barlib::builtin().len();
+    for (i, d) in crate::barlib::all().iter().enumerate() {
+        let row = R::new(b.x, y, b.w, 30);
+        ui.cv.fill(row, t.surface.alpha(0.5));
+        let tag = if d.builtin { crate::i18n::tr("встроенный") } else { crate::i18n::tr("свой") };
+        let name = if d.builtin { crate::i18n::tr(&d.name).to_string() } else { d.name.clone() };
+        // справа: применить, копия, у своих ещё изменить и убрать
+        let mut bx = row.right() - 4;
+        let mut btn = |ui: &mut Ui, w: i32, label: &str, icon: &str, act: Act, tone: Tone| {
+            bx -= w;
+            ui.button(R::new(bx, y + 3, w, 24), label, icon, tone, false, true, act);
+            bx -= 4;
+        };
+        btn(ui, 96, "применить", "check", Act::SBarDesign(i), Tone::Primary);
+        btn(ui, 70, "копия", "plus", Act::SBarDup(i), Tone::Plain);
+        if !d.builtin {
+            btn(ui, 90, "изменить", "gear", Act::SBarUpdate(i), Tone::Plain);
+            btn(ui, 24, "", "close", Act::SBarDel(i), Tone::Ghost);
+        }
+        let room = (bx - row.x - 12).max(40);
+        let label = ui.f.elide(PX, &format!("{name}  ·  {tag}"), room);
+        ui.text_in(PX, R::new(row.x + 8, y, room, 30), &label, if d.builtin { t.text } else { t.text_hi });
+        let _ = n_builtin;
+        y += 34;
+    }
+}
+
 fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let s = &st.set;
     // где и какой: слева схема экрана (край — щелчком прямо по ней), справа форма
-    let mut y = title(ui, b.x, b.y, b.w - 2 * 86 - 12, "где бар и какой");
+    let mut y = title(ui, b.x, b.y + 24, b.w, "где бар и какой");
     let cw = (b.w - 24) / 3;
     let col = |i: i32| b.x + i * (cw + 12);
     let mw = cw + 12 + cw / 2;

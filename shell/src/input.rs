@@ -124,7 +124,11 @@ impl App {
                 if let Some(z) = z {
                     // тащим от того места, где поверхность реально стоит
                     let start = (sx, sy);
-                    self.press = Some(Press { sid, act: z.act.clone(), button, x, y, zone: z.r, ax: x + sx as f64, ay: y + sy as f64, moved: false, start, origin: (sx, sy), size0: self.surfs.get(&sid).map(|s| (s.w, s.h)).unwrap_or((0, 0)) });
+                    self.press = Some(Press { sid, act: z.act.clone(), button, x, y, zone: z.r, ax: x + sx as f64, ay: y + sy as f64, moved: false, start, origin: (sx, sy), size0: match &z.act {
+                        // сдвиг модуля бара в момент нажатия: от него тянут
+                        Act::BarFree(id) => (self.st.set.bar_dx.get(*id).copied().unwrap_or(0), self.st.set.bar_dy.get(*id).copied().unwrap_or(0)),
+                        _ => self.surfs.get(&sid).map(|s| (s.w, s.h)).unwrap_or((0, 0)),
+                    } });
                     if z.act.is_drag() && button == 0x110 {
                         self.on_drag(x, y);
                     }
@@ -252,6 +256,22 @@ impl App {
             Act::DispDrag(i) => {
                 if p.moved {
                     self.disp_drag(i, dx, dy);
+                }
+                return;
+            }
+            Act::BarFree(id) => {
+                if p.moved {
+                    let base = p.size0;
+                    let snap = |v: i32| if self.mods.shift { v } else { (v + 1) / 2 * 2 };
+                    let (nx, ny) = (snap(base.0 + dx.round() as i32), snap(base.1 + dy.round() as i32));
+                    let (nx, ny) = (nx.clamp(-1900, 1900), ny.clamp(-14, 14));
+                    let s = &mut self.st.set;
+                    let changed = s.bar_dx.get(id).copied().unwrap_or(0) != nx || s.bar_dy.get(id).copied().unwrap_or(0) != ny;
+                    if nx == 0 { s.bar_dx.remove(id); } else { s.bar_dx.insert(id.to_string(), nx); }
+                    if ny == 0 { s.bar_dy.remove(id); } else { s.bar_dy.insert(id.to_string(), ny); }
+                    if changed {
+                        self.dirty(&SKind::Bar);
+                    }
                 }
                 return;
             }
@@ -391,6 +411,10 @@ impl App {
             // ползунок отпустили: теперь пересчитать обои (если это был их ползунок)
             self.sync_wall();
         }
+        if let Act::BarFree(_) = p.act {
+            // положение модуля пишется, как отпустили
+            self.save_now();
+        }
         if let Act::WResize(..) = p.act {
             // размер записывается, как отпустили; обои под виджетом другие
             self.widget_contrast();
@@ -451,6 +475,7 @@ impl App {
             Some(SKind::Widget(_)) => self.widget_key(e),
             Some(SKind::EditBar) => {
                 if matches!(e.keysym, Keysym::Escape | Keysym::Return) {
+                    self.set_bar_editing(false);
                     self.set_editing(false);
                 }
             }

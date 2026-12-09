@@ -376,7 +376,10 @@ impl App {
                     self.open_widget_menu(id);
                 }
             }
-            Act::EditDone => self.set_editing(false),
+            Act::EditDone => {
+                self.set_bar_editing(false);
+                self.set_editing(false);
+            }
             Act::EditStart => {
                 self.close_popup();
                 self.set_editing(!self.st.editing);

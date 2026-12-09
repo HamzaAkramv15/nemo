@@ -260,6 +260,8 @@ Settings → look → «pixel look» moves these keys, `iconPixel` and `cursor` 
 
 `niriLook`, `niriKeys`, `niriRules`, `niriColors`, `niriScreens` (default `true`): which parts of the niri configuration Neri writes into `neri.kdl` (niri look, keys, window rules, colours and cursor, outputs). A part you switch off is left out, so your own `config.kdl` decides it. `mouseSpeed`, `touchpadSpeed` (default `0`, from `-1` to `1`): pointer speed of the mouse and of the touchpad; `mouseAccel` (default `false`: the pointer moves exactly as the hand does) and `touchpadAccel` (default `true`): pointer acceleration; `touchpadTap` (default `true`): tap to click; `touchpadNatural` (default `true`): phone-style scrolling. They are written into `input.kdl` and apply at once (settings → devices → mouse and touchpad). A widget can also carry its own card size `cw` and `ch` in pixels (drag the corner in edit mode); without them it uses the preset size.
 
+`barFree` (default `false`), `barDx`, `barDy` (pixels per module id): free hand mode of the bar: modules can be dragged anywhere on the bar and keep their offsets (settings → bar → designs); off, the bar is laid out as designed and the offsets are kept for later.
+
 `barFont` (a font family; empty: the shell's font), `barInk` and `barAccent` (`#rrggbb`; empty: from the theme), `barAlpha` (plate opacity, `0` by the plate style, else `0.2` to `1`): the look of the bar (settings → bar → plate).
 
 `barV` (internal): the version of the bar layout, used once to migrate old separators; leave it alone.
@@ -480,6 +482,8 @@ Four things you can write yourself, next to `shell.json`. None of them is ever o
 | `~/.config/neri/quotes.txt` | your quotes for the quote widget, one per line as `text — author`; lines starting with `#` are ignored; while the file has any, they replace the built-in ones |
 | `~/.config/neri/note.txt` | the text of the note widget; edit it in any editor, the widget follows the file |
 | `~/.config/neri/countdown.txt` | dates for the countdown widget, one per line as `YYYY-MM-DD label`; past dates are skipped; with none, it counts down to the next New Year |
+
+Bar designs you save (settings → bar → designs → «save this bar as a new design») are files in `~/.config/neri/bar-designs/*.json`; the built-in designs are never written to, «copy» makes an editable copy of any of them, and «update» writes the bar as it is now into one of yours.
 
 Designs of other people can be installed as data: `neri design import FILE` or `neri design import https://…` (a JSON file naming a widget kind, one of its designs, size and colours; no code, scripts are refused, 64 KB at most). The author, licence and source stay in the file and show in `neri design list`; `neri design export ID` prints one to share.
 

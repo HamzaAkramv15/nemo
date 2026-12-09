@@ -860,8 +860,33 @@ def case_designs(e):
     e.check(len(w2) == 1 and w2[0].get("design") == "washi", "the widget on the desktop is the same one after saving")
 
 
+def case_barfree(e):
+    print("bar free hand: turn it on, press «move modules on the bar»: the settings window closes and the modules of the bar become draggable")
+    open_settings(e, "bar")
+    e.click("modal", 'SCycle("bar_page_designs")')
+    wait_zones(e, lambda t: 'bar_free_on' in t)
+    e.click("modal", 'SCycle("bar_free_on")')
+    e.settle(0.6)
+    e.check(e.cfg().get("barFree") is True, "free hand is saved as a setting")
+    e.click("modal", 'SCycle("bar_free_edit")')
+    e.settle(0.8)
+    e.check(not e.zones("modal").strip(), "the settings window closed (clicking the bar would have closed it anyway)")
+    z = e.zones("bar")
+    drag = [l for l in z.splitlines() if "BarFree(" in l]
+    e.check(len(drag) >= 2, f"the bar's modules have drag zones ({len(drag)})")
+    e.check(any('BarFree("clock")' in l for l in drag), "the clock is one of them")
+    # and back to the default mode: the zones go away, the offsets (none yet) stay
+    open_settings(e, "bar")
+    e.click("modal", 'SCycle("bar_page_designs")')
+    wait_zones(e, lambda t: 'bar_free_off' in t)
+    e.click("modal", 'SCycle("bar_free_off")')
+    e.settle(0.6)
+    e.check(e.cfg().get("barFree") in (False, None), "«default» is saved")
+    e.send("t:close", 0.3)
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize, "colorpick": case_colorpick, "designs": case_designs}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize, "colorpick": case_colorpick, "designs": case_designs, "barfree": case_barfree}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which

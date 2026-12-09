@@ -347,6 +347,10 @@ pub struct Settings {
     /// стиль плашки плавающего и раздельного бара (widgetpanel::STYLES); пусто — классический вид темы
     pub bar_panel: String,
     /// шрифт бара (семейство; пусто — как у шелла), цвет текста и акцента бара (#rrggbb; пусто — по теме), прозрачность плашки (0 — по стилю)
+    /// свободная расстановка: модули бара можно перетаскивать куда угодно; сдвиги (px) от обычного места по модулям. Выключена — бар как задумано
+    pub bar_free: bool,
+    pub bar_dx: std::collections::BTreeMap<String, i32>,
+    pub bar_dy: std::collections::BTreeMap<String, i32>,
     pub bar_font: String,
     pub bar_ink: String,
     pub bar_accent: String,
@@ -891,6 +895,9 @@ impl Default for Settings {
             clock_date: true,
             clock12: false,
             date_style: "dm".into(),
+            bar_free: false,
+            bar_dx: Default::default(),
+            bar_dy: Default::default(),
             bar_font: String::new(),
             bar_ink: String::new(),
             bar_accent: String::new(),

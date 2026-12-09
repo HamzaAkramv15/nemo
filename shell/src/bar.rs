@@ -305,11 +305,25 @@ fn row(ui: &mut Ui, st: &State, out: &str, list: &mut dyn Iterator<Item = &Strin
         }
         if draw {
             let mx = if dir > 0 { x } else { x - mw };
+            // «свободно»: модуль сдвинут на столько, сколько его утащили (и вверх-вниз в пределах бара); зоны едут вместе с ним
+            let (fdx, fdy) = if st.set.bar_free { (st.set.bar_dx.get(m.as_str()).copied().unwrap_or(0), st.set.bar_dy.get(m.as_str()).copied().unwrap_or(0)) } else { (0, 0) };
+            ui.cv.ox += fdx;
+            ui.cv.oy += fdy;
             if m == "tasks" {
                 tasks(ui, st, out, R::new(mx, 0, mw, H - 1));
             } else {
                 module(ui, st, out, m, mx, false);
             }
+            // режим расстановки: рамка и ручка поверх модуля — тянуть можно за любое место
+            if st.set.bar_free && st.bar_editing {
+                if let Some(id) = crate::barmods::MODULES.iter().find(|x| x.id == m.as_str()).map(|x| x.id) {
+                    let r = R::new(mx, 1, mw, H - 3);
+                    ui.cv.outline(r, ui.t.red, 1);
+                    ui.zone(r, Act::BarFree(id), Cur::Grab);
+                }
+            }
+            ui.cv.ox -= fdx;
+            ui.cv.oy -= fdy;
         }
         x += dir * mw;
         any = true;

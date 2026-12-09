@@ -75,6 +75,7 @@ const TARGETS: &[&str] = &[
     "settings:wall",
     "settings:system",
     "settings:bt",
+    "settings:bar-designs",
     "settings:mouse",
     "settings:phone",
     "settings:about",
@@ -745,6 +746,12 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
             if arg == "startup" {
                 crate::startup::mock();
+            }
+            if arg == "bar-designs" {
+                st.stab = "bar";
+                st.bar_ed.designs = true;
+                // свой дизайн для картинки: не читается с диска
+                crate::barlib::set_mock(Some(vec![crate::barlib::BarDesign { id: "mine".into(), name: "My bar".into(), settings: crate::barlib::snapshot(&st.set), ..Default::default() }]));
             }
             if arg == "widgets-gallery" || arg == "widgets-gallery-end" {
                 st.stab = "widgets";

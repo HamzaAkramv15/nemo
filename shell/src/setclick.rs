@@ -363,9 +363,27 @@ impl App {
                     App::open_dir(d.display().to_string());
                 }
                 "theme_save" => self.theme_do("save", 0),
-                "bar_page_mods" | "bar_page_look" => {
+                "bar_page_mods" | "bar_page_look" | "bar_page_designs" => {
                     self.st.bar_ed.look = *k == "bar_page_look";
+                    self.st.bar_ed.designs = *k == "bar_page_designs";
                     self.dirty(&SKind::Modal);
+                }
+                "bar_free_on" | "bar_free_off" => {
+                    s.bar_free = *k == "bar_free_on";
+                    self.settings_changed();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_free_edit" => {
+                    // расстановка — тот же режим, что у виджетов: окно настроек закрывается (оно закрылось бы и от щелчка по бару), у режима своя
+                    // панель с «готово» и «сохранить дизайн бара», Esc выходит
+                    self.close_all();
+                    self.set_bar_editing(true);
+                }
+                "bar_free_reset" => {
+                    s.bar_dx.clear();
+                    s.bar_dy.clear();
+                    self.settings_changed();
+                    self.dirty(&SKind::Bar);
                 }
                 "bar_center_align" => {
                     s.bar_center_align = if s.bar_center_align == "after-left" { "center" } else { "after-left" }.into();
@@ -910,6 +928,59 @@ impl App {
                     self.st.widget_gallery = false;
                     self.settings_changed();
                 }
+            }
+            Act::SBarDesign(i) => {
+                if let Some(d) = crate::barlib::all().get(*i) {
+                    // прежний вид запоминается: «вернуть»
+                    self.st.bar_ed.prev = Some(crate::barlib::snapshot(&self.st.set));
+                    crate::barlib::apply(&mut self.st.set, d);
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+            }
+            Act::SBarBack => {
+                if let Some(m) = self.st.bar_ed.prev.take() {
+                    crate::barlib::apply(&mut self.st.set, &crate::barlib::BarDesign { settings: m, ..Default::default() });
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+            }
+            Act::SBarSave => {
+                let name = crate::i18n::tr("мой бар").to_string();
+                match crate::barlib::save_new_in(&crate::barlib::dir(), &self.st.set, &name) {
+                    Ok(d) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &d.name),
+                    Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+                }
+                self.dirty(&SKind::Modal);
+            }
+            Act::SBarDup(i) => {
+                if let Some(d) = crate::barlib::all().get(*i) {
+                    let name = format!("{} — {}", crate::i18n::tr(&d.name), crate::i18n::tr("копия"));
+                    match crate::barlib::duplicate_in(&crate::barlib::dir(), d, &name) {
+                        Ok(n) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &n.name),
+                        Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+                    }
+                }
+                self.dirty(&SKind::Modal);
+            }
+            Act::SBarUpdate(i) => {
+                let n = crate::barlib::builtin().len();
+                if let Some(d) = i.checked_sub(n).and_then(|j| crate::barlib::mine().get(j).cloned()) {
+                    match crate::barlib::update_in(&crate::barlib::dir(), &d.id, &self.st.set) {
+                        Ok(()) => self.toast_note(&crate::i18n::tr("дизайн сохранён"), &d.name),
+                        Err(e) => self.toast_note(&crate::i18n::tr("не вышло сохранить дизайн"), &e),
+                    }
+                }
+                self.dirty(&SKind::Modal);
+            }
+            Act::SBarDel(i) => {
+                let n = crate::barlib::builtin().len();
+                if let Some(d) = i.checked_sub(n).and_then(|j| crate::barlib::mine().get(j).cloned()) {
+                    crate::barlib::delete_in(&crate::barlib::dir(), &d.id);
+                }
+                self.dirty(&SKind::Modal);
             }
             Act::SDesignDel(i) => {
                 if let Some(d) = crate::widgetlib::all().get(*i) {
