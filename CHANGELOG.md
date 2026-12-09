@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Japanese calendar design:** the calendar widget can be shown with the month as a large vertical kanji (十二月), the year by the Reiwa era on the large size, kanji weekday headers (日月火水木金土) and today as a stamp. Pick it with «design» in the widget's menu.
 - **Graph widgets:** two faint reference lines (the top of the scale and the halfway mark) now sit behind the bars, so the height of a bar means something.
 - **Calendar widget:** the grid now fills the card for the real number of weeks of the month (it always left room for six rows, so most months had an empty band at the bottom), and the weekday names are easier to read.
 - **Reef look rebuilt:** the default widget look was a plain frame with three small circles floating over the corner. It is now a surface with a gentle ripple along the top edge and water that deepens in four soft steps toward the bottom, following the rounded corners and sitting under the text. The unframed variant keeps its bubbles.

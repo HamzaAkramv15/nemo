@@ -80,7 +80,7 @@ pub const REGISTRY: &[Kind] = &[
     Kind { id: "graph", name: "график", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SOURCE, STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_graph },
     Kind { id: "net", name: "сеть", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_net },
     Kind { id: "media", name: "музыка", sizes: [(320, 96), (400, 120), (500, 154)], needs: &[Media], card: false, in_wizard: true, opts: &[EQUALIZER, LABEL], designs: NO_DESIGNS, draw: w::draw_media },
-    Kind { id: "cal", name: "календарь", sizes: [(236, 204), (280, 236), (350, 300)], needs: &[], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_cal },
+    Kind { id: "cal", name: "календарь", sizes: [(236, 204), (280, 236), (350, 300)], needs: &[], card: false, in_wizard: true, opts: &[], designs: crate::caldesign::DESIGNS, draw: w::draw_cal },
     Kind { id: "weather", name: "погода", sizes: [(230, 80), (300, 142), (390, 166)], needs: &[Weather], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_weather },
     Kind { id: "bt", name: "bluetooth", sizes: [(230, 60), (300, 104), (380, 148)], needs: &[], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_bt },
     Kind { id: "script", name: "скрипт", sizes: [(220, 48), (300, 94), (400, 144)], needs: &[], card: false, in_wizard: false, opts: &[Opt::Script], designs: NO_DESIGNS, draw: w::draw_script },
@@ -249,7 +249,7 @@ mod tests {
         assert_eq!(keys("media"), (vec!["style", "size", "color", "panel"], vec!["frame", "label"]));
         assert_eq!(keys("clock"), (vec!["design", "size", "color", "panel"], vec!["frame", "seconds", "date"]));
         assert_eq!(keys("script"), (vec!["script", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("cal"), (vec!["size", "color", "panel"], vec!["frame"]));
+        assert_eq!(keys("cal"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
     }
 
     #[test]

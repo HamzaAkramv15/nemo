@@ -40,6 +40,7 @@ mod calc;
 mod cli;
 mod clean;
 mod click;
+mod caldesign;
 mod clock;
 mod clockdesign;
 mod cmd;

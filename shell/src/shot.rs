@@ -143,6 +143,9 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:cal-washi",
+    "widget:cal-washi-s",
+    "widget:cal-washi-l",
     "widget:clock-washi-s",
     "widget:clock-washi-l",
     "widget:clock-editorial",
@@ -1082,6 +1085,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     w.date = true;
                     w.seconds = true;
                 }
+            }
+            if k == "cal" && var.starts_with("washi") {
+                w.design = "washi".into();
+                w.size = match var { "washi-s" => "s", "washi-l" => "l", _ => "m" }.into();
             }
             if k == "script" {
                 w.source = if var == "none" { String::new() } else { "btc".into() };

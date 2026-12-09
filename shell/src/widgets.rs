@@ -723,6 +723,9 @@ pub(crate) fn draw_media(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
 
 pub(crate) fn draw_cal(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     panel(ui, st, w, r);
+    if w.design == "washi" {
+        return crate::caldesign::washi(ui, st, w, r, c);
+    }
     let pad = if w.frame { 12 } else { 2 };
     calendar(ui, st, R::new(pad, pad, r.w - 2 * pad, r.h - 2 * pad), 0, c, false);
 }
