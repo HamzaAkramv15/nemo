@@ -817,7 +817,7 @@ dependencies = [
 
 [[package]]
 name = "neri-agents"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "async-channel",
  "blocking",
@@ -836,7 +836,7 @@ dependencies = [
 
 [[package]]
 name = "neri-dev"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "ab_glyph",
  "image",
@@ -846,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "neri-game"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "libc",
  "neri-gpu",
@@ -857,7 +857,7 @@ dependencies = [
 
 [[package]]
 name = "neri-gpu"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "neri-px",
  "serde_json",
@@ -882,7 +882,7 @@ dependencies = [
 
 [[package]]
 name = "neri-shell"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "blocking",
  "calloop",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "neri-updates"
-version = "3.3.1"
+version = "3.4.0"
 dependencies = [
  "serde",
  "serde_json",

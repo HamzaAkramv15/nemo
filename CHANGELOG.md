@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+## 3.4.0
+
 - **The jellyfish wears your colours and moves:** the mark takes the theme's accent (it changes with the palette), has a cute face, and — with animations on — bobs and sways its tentacles on the about page, the welcome page and the lock screen (eight frames a second, only while it is on screen).
 - **The wallpaper deck leaves with an animation:** closing it (Esc, ×, after setting) sinks the hand of cards, slides the header and the preview up, and the wallpaper and colours you were trying dissolve back to your own; «less motion» keeps the instant close.
 - **Nemo is now Neri, with a jellyfish.** The desktop, its commands (`neri`, `neri-shell`, …), folders (`~/.config/neri`, …) and repositories (github.com/HamzaAkramv15/neri, the old addresses redirect) carry the new name, and the pixel jellyfish replaces the fish on the welcome page, the lock screen, «about» and the wallpaper corner. Updating moves everything by itself: settings, widgets, keys, wallpapers and the patched niri come along; the old `nemo` command stays one release and says the new name.
@@ -46,6 +48,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 - **Text fields behave the same everywhere (KB):** every field in the shell (launcher, settings search, reply, cheat sheet, Wi-Fi password, lock) now knows Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y), Ctrl+U, Ctrl+Left/Right and Ctrl+Backspace/Delete by words, also in Russian and Arabic layouts. Password fields copy nothing and keep no undo history. The behaviour lives in neri-px, so the apps get it with the next neri-px tag.
 - **Pills bar:** a new switch for the split bar (settings → bar, «pills»): every group between separators becomes its own capsule, like workspaces · stats · clock · weather · toggles · battery; the separators turn into gaps. An idea from bnsplits' dotfiles, drawn in Neri's own style.
 - **Settings sorted by what they hold:** groups are appearance, desktop, devices, apps, accessibility and system («every day» and «diagnostics» are gone). Caffeine moved to «power & sleep» beside lock and screen-off, night light has its own page beside screens, the Neri fish moved to notifications, «view» is called «effects», language & time sit in system. Page keys are unchanged, so links, search and the launcher still open the same pages.
+
 ## 3.3.1
 
 - **Launcher finds more:** letters with marks match plain ones (café, Cyrillic yo, Arabic vowel marks and alef forms), a search typed in the wrong keyboard layout still finds the app (Russian or Arabic letters for a Latin name, and back), and one typo is forgiven from four letters on; exact matches still come first. **Alt+Enter** shows the actions of the selected row: an app's own actions, or «open folder» and «copy path» for a file; Esc goes back.

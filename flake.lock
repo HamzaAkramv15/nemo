@@ -3,16 +3,16 @@
     "neri-files": {
       "flake": false,
       "locked": {
-        "lastModified": 1796727429,
-        "narHash": "sha256-5IxKEF7OGrTOQY9Ph2V7N/Q6Ox0AyH+8z7xvrBNJgTg=",
+        "lastModified": 1796792895,
+        "narHash": "sha256-O+xqZ2Pdqecn6JG53BgDI95BRxubWruvHpsFELRFarI=",
         "owner": "HamzaAkramv15",
         "repo": "neri-files",
-        "rev": "44785d90fc6544da91057c4341a18eba37de63ad",
+        "rev": "ca12595955277dee87dbe13ce1062b8f851cf7ea",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.1",
+        "ref": "v3.4.0",
         "repo": "neri-files",
         "type": "github"
       }
@@ -20,16 +20,16 @@
     "neri-greet": {
       "flake": false,
       "locked": {
-        "lastModified": 1796727431,
-        "narHash": "sha256-3EJykCUwI+a/Flfqn+K5lUzHOd3ygOyTqlHJxNhfbuA=",
+        "lastModified": 1796792898,
+        "narHash": "sha256-TrX+eOG6M03O1pAjjwkWqZXHJsNF//wKDVOYFj2Naz4=",
         "owner": "HamzaAkramv15",
         "repo": "neri-greet",
-        "rev": "65847f2acce8f19fce7a64cc6c439f218d6d737c",
+        "rev": "1bcba0284bc8581f93be2510f1a8fe0254082f26",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.1",
+        "ref": "v3.4.0",
         "repo": "neri-greet",
         "type": "github"
       }
@@ -37,16 +37,16 @@
     "neri-play": {
       "flake": false,
       "locked": {
-        "lastModified": 1796727429,
-        "narHash": "sha256-Y/A+oFbcP4NaSb0pr3qfuntdNW1NCj/f/Jv3ltjTnno=",
+        "lastModified": 1796792897,
+        "narHash": "sha256-UeZLW6tUO2IE8KdYyLRhDbMuMTEqrEz9+DlGh8pqFHo=",
         "owner": "HamzaAkramv15",
         "repo": "neri-play",
-        "rev": "d94bce0ef9cff52daa85b7fcd558b0eec24fa7cf",
+        "rev": "fd3d1f72b7974924c1c66671450daeb641b91feb",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.1",
+        "ref": "v3.4.0",
         "repo": "neri-play",
         "type": "github"
       }
@@ -54,16 +54,16 @@
     "neri-shot": {
       "flake": false,
       "locked": {
-        "lastModified": 1796727429,
-        "narHash": "sha256-Y2/GezUf7jQN5bTKaFOF1u4dMhUwygcjax2HtMNySLI=",
+        "lastModified": 1796792898,
+        "narHash": "sha256-Y19S3ydDbDgIfYRhisiO7ROq4DsfkoZuXC6Y7pnOtNk=",
         "owner": "HamzaAkramv15",
         "repo": "neri-shot",
-        "rev": "add88bec1a3f08ae3564b9966dc22c46a8f1122d",
+        "rev": "f7df73135b01db88e86456b60e6bc8716495afb6",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.1",
+        "ref": "v3.4.0",
         "repo": "neri-shot",
         "type": "github"
       }
@@ -71,16 +71,16 @@
     "neri-view": {
       "flake": false,
       "locked": {
-        "lastModified": 1796727429,
-        "narHash": "sha256-MXfhxO57vHFC835FKqOhrdQ7Cl88XukOrav5hHsSJS4=",
+        "lastModified": 1796792896,
+        "narHash": "sha256-0ffNFklC/rW5ZZPn6XSl62TM/mWm34BNqpRmVlNm5FM=",
         "owner": "HamzaAkramv15",
         "repo": "neri-view",
-        "rev": "550862c87ea608b0592fc3c3d3545b6cf45a8abc",
+        "rev": "d3c6691a536020e6f481c8d167f2dc399c18b013",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.3.1",
+        "ref": "v3.4.0",
         "repo": "neri-view",
         "type": "github"
       }
