@@ -112,6 +112,10 @@ rename_cleanup() {
     printf '%s\n' '#!/bin/sh' 'echo "Nemo is called Neri now: use «neri $*»" >&2' 'exec neri "$@"' >"$BIN/nemo"
     chmod 755 "$BIN/nemo"
   fi
+  for g in nemo-safe-update.timer nemo-safe-update.service nemo-session-watch.service nemo-monitor-collector.service nemo-shell.service; do
+    systemctl --user disable --now "$g" 2>/dev/null
+  done
+  rm -f "$RN_CFG/systemd/user/nemo-monitor-collector.service" "$RN_CFG/systemd/user/default.target.wants/nemo-monitor-collector.service"
   rm -f "$RN_DATA"/applications/nemo-{files,view,play,shot,monitor,game}.desktop "$RN_DATA"/icons/hicolor/scalable/apps/nemo-{files,view,play,shot}.svg \
     "$RN_DATA/xdg-desktop-portal/portals/nemo-agents.portal" "$RN_DATA/xdg-desktop-portal/portals/nemo.portal" \
     "$RN_DATA/dbus-1/services/org.freedesktop.impl.portal.desktop.nemoagents.service" "$RN_DATA/dbus-1/services/org.freedesktop.impl.portal.desktop.nemo.service" \
@@ -202,6 +206,7 @@ rename_paths() {
 # (installer/ui.sh: No such file) and left a half-migrated machine
 rename_finish() {
   rename_dirs
+  rename_login
   local old="$RN_DATA/nemo" new="$RN_DATA/neri"
   rename_settle
   [[ -d $old/src ]] || return 0
@@ -212,5 +217,23 @@ rename_finish() {
   rename_drop_stale "$old" "$new"
   rmdir "$old" 2>/dev/null
   rename_paths
+  return 0
+}
+
+# the login screen (greetd) is root's: its config points at /usr/local/lib/nemo/greet-session. Switched only when the new
+# pieces are already installed (neri-greet and neri/greet-session) and sudo works without asking; the old pieces then go.
+# Without that nothing is touched: the old login screen keeps working (it needs nothing from the user's folders to log in)
+rename_login() {
+  local cfg=/etc/greetd/config.toml su=""
+  [[ -f $cfg ]] && grep -q 'nemo/greet-session' "$cfg" || return 0
+  [[ -x /usr/local/lib/neri/greet-session && -x /usr/local/bin/neri-greet ]] || return 0
+  if ((EUID != 0)); then
+    command -v sudo >/dev/null && sudo -n true 2>/dev/null || return 0
+    su="sudo -n"
+  fi
+  $su sed -i 's#/usr/local/lib/nemo/greet-session#/usr/local/lib/neri/greet-session#; s#^\# nemo:#\# neri:#' "$cfg" || return 0
+  [[ -f $cfg.nemo-orig && ! -e $cfg.neri-orig ]] && $su mv -f "$cfg.nemo-orig" "$cfg.neri-orig"
+  [[ -d /var/lib/nemo-greet && ! -e /var/lib/neri-greet ]] && $su mv /var/lib/nemo-greet /var/lib/neri-greet
+  $su rm -rf -- /usr/local/bin/nemo-greet /usr/local/lib/nemo /usr/local/share/nemo-greet /var/lib/nemo-greet /usr/share/icons/nemo-cursor /usr/share/sddm/themes/nemo /etc/sddm.conf.d/zz-nemo.conf /etc/sddm.conf.d/10-nemo.conf
   return 0
 }

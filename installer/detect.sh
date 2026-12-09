@@ -100,7 +100,7 @@ detect_login() {
   # our own login screen counts as nothing to replace
   GREET_OURS=0
   case $OTHER_DM in
-    greetd) grep -qs 'neri/greet-session' /etc/greetd/config.toml && { OTHER_DM="" GREET_OURS=1; } ;;
+    greetd) grep -qs '\(neri\|nemo\)/greet-session' /etc/greetd/config.toml && { OTHER_DM="" GREET_OURS=1; } ;;
     sddm) [[ -d /usr/share/sddm/themes/neri ]] && { OTHER_DM="" GREET_OURS=1; } ;;
   esac
   LOGIN_ON=1
