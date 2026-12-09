@@ -3,16 +3,16 @@
     "neri-files": {
       "flake": false,
       "locked": {
-        "lastModified": 1796792895,
-        "narHash": "sha256-O+xqZ2Pdqecn6JG53BgDI95BRxubWruvHpsFELRFarI=",
+        "lastModified": 1796812178,
+        "narHash": "sha256-41RaqZVrBm3KemzhXaN4KXoiz/+JdlGXUFxJy01d8RE=",
         "owner": "HamzaAkramv15",
         "repo": "neri-files",
-        "rev": "ca12595955277dee87dbe13ce1062b8f851cf7ea",
+        "rev": "492a304aec660384902986cb30a0f173061c66a1",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.4.0",
+        "ref": "v3.4.3",
         "repo": "neri-files",
         "type": "github"
       }
@@ -20,16 +20,16 @@
     "neri-greet": {
       "flake": false,
       "locked": {
-        "lastModified": 1796796654,
-        "narHash": "sha256-uBczONIFOG9poyI7dIbVuReMN3iOV6kQbXbs38I7NOs=",
+        "lastModified": 1796812178,
+        "narHash": "sha256-vFoct9OVc+ptwOLGIYadwmzZ6vn7n63TwuBs4ADMuBk=",
         "owner": "HamzaAkramv15",
         "repo": "neri-greet",
-        "rev": "662479ab65f3c095feffe7170701e2fcf4b190f8",
+        "rev": "15e64358bb48e8502169d2fee120608919ed400b",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.4.2",
+        "ref": "v3.4.3",
         "repo": "neri-greet",
         "type": "github"
       }
@@ -54,16 +54,16 @@
     "neri-shot": {
       "flake": false,
       "locked": {
-        "lastModified": 1796792898,
-        "narHash": "sha256-Y19S3ydDbDgIfYRhisiO7ROq4DsfkoZuXC6Y7pnOtNk=",
+        "lastModified": 1796812178,
+        "narHash": "sha256-1lJqpWzPYqdLgYnl0WJMq9+Lc9uRyvXb9i+X1PTJ9N4=",
         "owner": "HamzaAkramv15",
         "repo": "neri-shot",
-        "rev": "f7df73135b01db88e86456b60e6bc8716495afb6",
+        "rev": "10e164a938d291458fe4bf3b5faca30843152840",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.4.0",
+        "ref": "v3.4.3",
         "repo": "neri-shot",
         "type": "github"
       }

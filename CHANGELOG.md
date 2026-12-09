@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+## 3.4.3
+
 - **A smaller program, same languages:** the translation tables are now stored deflated and only the language in use is unpacked (English and Russian need just one table); the shell binary shrank by 1.2 MB (15.5 → 14.3 MB), which restores the headroom of the size budget. Nothing is translated differently: a test compares every pair of every language with its source.
 - **Clipboard history skips passwords:** text copied by a password manager (it marks it `x-kde-passwordManagerHint`) never goes into the history (from the next login, when niri starts the watcher).
 - **System snapshots, offered by the installer:** on a btrfs root `./install.sh --snapshots` (also asked once at the end of an interactive install, never with `--yes`) sets up snapper — no timeline, few and small, the user may snapshot — and on Fedora a hook that snapshots before and after every dnf transaction; the Updates page's «something broke?» note says what a snapshot can and cannot do. **Session wrapper:** the login screen starts the desktop through `neri-session`, which ignores Ctrl+C from the login terminal and stops niri on hang-up. **Files and the login screen** edit text with the same shared field as the rest of Neri.

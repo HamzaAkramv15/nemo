@@ -1,6 +1,6 @@
 [package]
 name = "neri-updates"
-version = "3.4.2"
+version = "3.4.3"
 edition = "2021"
 description = "One model of every update (the desktop, apps, the system, firmware) and its PackageKit, Flatpak and fwupd readers (plan UPD)"
 license = "MIT"

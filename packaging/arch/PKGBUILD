@@ -2,7 +2,7 @@
 # Updates and modules are the package manager's: stage.sh --managed leaves the mark the shell looks for.
 pkgbase=neri-bin
 pkgname=(neri-shell-bin neri-files-bin neri-view-bin neri-play-bin neri-shot-bin neri-greet-bin)
-pkgver=3.4.2
+pkgver=3.4.3
 pkgrel=1
 pkgdesc='Lightweight pixel-art Wayland desktop for the niri compositor'
 arch=(x86_64)
@@ -10,7 +10,7 @@ url='https://github.com/HamzaAkramv15/neri'
 license=(MIT)
 options=(!strip !debug)
 source=("https://github.com/HamzaAkramv15/neri/releases/download/v$pkgver/neri-$pkgver-x86_64-linux.tar.gz")
-sha256sums=('8e8e35e7c6cbe6a2fdaabf22122a4dda31a20207a23fdffe6d07c960571f8960') # tools/release.sh writes it
+sha256sums=('48c98481364cf6665b75a08de35eaf467d9c7fdaf982552c884b1f69924da0b6') # tools/release.sh writes it
 
 _put() { cd "neri-$pkgver-x86_64-linux" && ./stage.sh --prefix /usr --destdir "$pkgdir" --managed --only "$1"; }
 

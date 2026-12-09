@@ -1,6 +1,6 @@
 [package]
 name = "neri-agents"
-version = "3.4.2"
+version = "3.4.3"
 edition = "2021"
 description = "The neri desktop's services: polkit password window, screen-share picker and portal, drive and phone automount"
 license = "MIT"

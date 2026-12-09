@@ -6,7 +6,7 @@
     # the modules live in their own repositories; the versions are those of modules.lock (the shell's
     # services, neri-agents, and the drawing library neri-px are part of this repository)
     neri-files = {
-      url = "github:HamzaAkramv15/neri-files/v3.4.0";
+      url = "github:HamzaAkramv15/neri-files/v3.4.3";
       flake = false;
     };
     neri-view = {
@@ -18,11 +18,11 @@
       flake = false;
     };
     neri-shot = {
-      url = "github:HamzaAkramv15/neri-shot/v3.4.0";
+      url = "github:HamzaAkramv15/neri-shot/v3.4.3";
       flake = false;
     };
     neri-greet = {
-      url = "github:HamzaAkramv15/neri-greet/v3.4.2";
+      url = "github:HamzaAkramv15/neri-greet/v3.4.3";
       flake = false;
     };
   };
