@@ -662,9 +662,15 @@ impl App {
     pub fn apply_mode(&mut self, outs: &[Out], m: DMode) -> bool {
         let Some(v) = with_mode(outs, m) else { return false };
         mirror_stop();
-        self.st.disp.revert = None;
+        // a «keep?» countdown is still running: the state to go back to stays the ORIGINAL one (not the one just tried)
+        let orig = self.st.disp.revert.take().map(|(prev, _)| prev);
         self.st.disp.outs = v;
         self.disp_apply();
+        if let Some(prev) = orig {
+            if let Some((p, _)) = self.st.disp.revert.as_mut() {
+                *p = prev;
+            }
+        }
         if m == DMode::Duplicate {
             // встроенный (источник) показывается во весь экран на каждом внешнем
             if let Some(src) = outs.iter().find(|o| internal(&o.name)).map(|o| o.name.clone()) {
