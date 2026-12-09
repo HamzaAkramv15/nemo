@@ -1854,4 +1854,5 @@ const DE: &[(&str, &str)] = &[
     ("my version", "meine Version"),
     ("no designs of your own yet: in a widget's menu — «save as a new design»", "noch keine eigenen Designs: im Menü eines Widgets — «Als neues Design speichern»"),
     ("tide", "Flut"),
+    ("quote", "Zitat"),
 ];

@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **New widget: quote.** One quote a day (it changes at midnight and polls nothing), in three designs: classic, Japanese (real ことわざ proverbs written vertically, with their meaning) and newspaper. Add your own in `~/.config/neri/quotes.txt`, one per line as `text — author`; they replace the built-in ones while the file has any. It has the same size, colour, background and «save as a new design» choices as the other widgets.
 - **Music widget, nothing playing:** the icon and the message now sit in the middle of the card instead of one line at the top over an empty card.
 - **Your own widget designs:** every widget's menu has «save as a new design», which stores its settings (kind, design, size, colour, background, switches) as a new file in `~/.config/neri/designs/` — never over an existing one, never touching the built-in designs. The widget gallery now shows every kind in every design and a «my designs» section with your saved ones (click to add to the desktop, ✕ to remove).
 - **Japanese calendar design:** the calendar widget can be shown with the month as a large vertical kanji (十二月), the year by the Reiwa era on the large size, kanji weekday headers (日月火水木金土) and today as a stamp. Pick it with «design» in the widget's menu.

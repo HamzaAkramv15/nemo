@@ -179,7 +179,7 @@ pub(crate) fn washi(ui: &mut Ui, w: &Widget, r: R, c: C) {
 }
 
 /// строка с разрядкой: между знаками gap px (для арабского нельзя — буквы соединяются, рисуется как есть)
-fn spaced(ui: &mut Ui, face: font::Face, x: i32, y: i32, s: &str, c: C, gap: i32) -> i32 {
+pub(crate) fn spaced(ui: &mut Ui, face: font::Face, x: i32, y: i32, s: &str, c: C, gap: i32) -> i32 {
     if s.chars().any(|ch| ('\u{0600}'..='\u{06FF}').contains(&ch)) {
         return ui.text(face, x, y, s, c);
     }

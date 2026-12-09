@@ -88,6 +88,7 @@ pub const REGISTRY: &[Kind] = &[
     Kind { id: "vitals", name: "состояние", sizes: [(284, 108), (324, 152), (380, 196)], needs: &[Seconds], card: true, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_vitals },
     Kind { id: "battery", name: "батарея", sizes: [(232, 106), (252, 134), (290, 176)], needs: &[Seconds], card: true, in_wizard: false, opts: &[], designs: NO_DESIGNS, draw: w::draw_battery },
     Kind { id: "quick", name: "быстрые", sizes: [(216, 80), (216, 136), (264, 160)], needs: &[], card: true, in_wizard: false, opts: &[], designs: NO_DESIGNS, draw: w::draw_quick },
+    Kind { id: "quote", name: "цитата", sizes: [(252, 112), (300, 150), (380, 190)], needs: &[], card: false, in_wizard: false, opts: &[], designs: crate::quotes::DESIGNS, draw: crate::quotes::draw },
     Kind { id: "week", name: "неделя", sizes: [(340, 108), (424, 120), (540, 144)], needs: &[], card: true, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_week },
 ];
 
@@ -250,6 +251,7 @@ mod tests {
         assert_eq!(keys("clock"), (vec!["design", "size", "color", "panel"], vec!["frame", "seconds", "date"]));
         assert_eq!(keys("script"), (vec!["script", "size", "color", "panel"], vec!["frame"]));
         assert_eq!(keys("cal"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
+        assert_eq!(keys("quote"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
     }
 
     #[test]

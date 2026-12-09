@@ -383,7 +383,7 @@ pub fn viz(ui: &mut Ui, r: R, bands: &[f32], style: &str, c: C, idle: bool) {
 }
 
 /// подложка виджета и отделка (widgetpanel.rs): стиль свой или общий, непрозрачность и вид — общие
-fn panel(ui: &mut Ui, st: &State, w: &Widget, r: R) {
+pub(crate) fn panel(ui: &mut Ui, st: &State, w: &Widget, r: R) {
     let style = crate::widgetpanel::style_of(w, st).to_string();
     if w.frame {
         crate::widgetpanel::paint(ui, st, &style, st.set.widget_alpha, r);

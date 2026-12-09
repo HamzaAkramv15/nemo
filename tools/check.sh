@@ -84,7 +84,13 @@ step "lint and budget"
 tools/lint.sh && ok "clippy ratchet and cargo-deny" || bad "lint (tools/lint.sh)"
 tools/exposure.sh && ok "exposure ratchet (colours written into the code)" || bad "exposure (tools/exposure.sh)"
 tools/detail-audit.sh && ok "detail audit ratchet (bare empty states, hand-made matching)" || bad "detail audit (tools/detail-audit.sh)"
-tools/budget.sh 8 && ok "size and idle budget" || bad "budget (tools/budget.sh)"
+# the idle measurement is taken in a nested session right after builds and pictures; on a busy machine a single reading can be off
+# (seen 2026-12-09: 20 MB and 100 % cpu once, then three clean runs of the same build). One retry after a pause; a real regression fails both.
+if tools/budget.sh 8; then ok "size and idle budget"; else
+  echo "budget: measuring once more after a pause (a busy machine can distort one reading)"
+  sleep 45
+  tools/budget.sh 8 && ok "size and idle budget (second reading)" || bad "budget (tools/budget.sh)"
+fi
 
 step "unit tests"
 "$ROOT/tools/test.sh" >"$TMP/test.log" 2>&1 && ok "cargo test" || { tail -20 "$TMP/test.log"; bad "cargo test"; }

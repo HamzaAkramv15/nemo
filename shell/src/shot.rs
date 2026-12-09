@@ -144,6 +144,24 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:quote",
+    "widget:quote-long",
+    "widget:quote-long-s",
+    "widget:quote-long-l",
+    "widget:quote-long-washi",
+    "widget:quote-long-washi-s",
+    "widget:quote-long-washi-l",
+    "widget:quote-long-editorial",
+    "widget:quote-long-editorial-s",
+    "widget:quote-long-editorial-l",
+    "widget:quote-s",
+    "widget:quote-l",
+    "widget:quote-washi",
+    "widget:quote-washi-s",
+    "widget:quote-washi-l",
+    "widget:quote-editorial",
+    "widget:quote-editorial-s",
+    "widget:quote-editorial-l",
     "widget:media-idle",
     "widget:cal-washi",
     "widget:cal-washi-s",
@@ -1108,6 +1126,21 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if k == "media" && var == "idle" {
                 st.media.title.clear();
                 st.media.artist.clear();
+            }
+            if k == "quote" {
+                // день фиксирован: 0 — самая короткая цитата, 9 — самая длинная (-long)
+                crate::quotes::set_mock_day(Some(if var.contains("long") { 9 } else { 0 }));
+                let var = var.replace("long-", "").replace("-long", "").replace("long", "");
+                let var = var.as_str();
+                let (dv, zv) = var.split_once('-').unwrap_or((var, ""));
+                if matches!(dv, "washi" | "editorial") {
+                    w.design = dv.into();
+                }
+                if matches!(zv, "s" | "l") {
+                    w.size = zv.into();
+                } else if matches!(dv, "s" | "l") {
+                    w.size = dv.into();
+                }
             }
             if k == "cal" && var.starts_with("washi") {
                 w.design = "washi".into();
