@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Reef look rebuilt:** the default widget look was a plain frame with three small circles floating over the corner. It is now a surface with a gentle ripple along the top edge and water that deepens in four soft steps toward the bottom, following the rounded corners and sitting under the text. The unframed variant keeps its bubbles.
 - **Widget designs (first step):** a widget now has a *design*, not just a background style. The clock comes in three: classic (as before), **Japanese** (a brush ensō ring with the time inside, the date written vertically right to left in kanji with the weekday, the traditional micro-season and a red 時 stamp; the era year on the large size) and **newspaper** (a masthead with the week number and day of the year, a big time and hairline rules). The choice is the first item in the widget's menu and settings; existing widgets and configs are unchanged, and layouts carry the design.
 - **Updates page:** while Neri installs a new version, the progress bar, the step and the log are now on the main page (they were only inside «advanced»); if the signature of a release does not pass, the page says so and offers «install anyway» instead of silently skipping Neri.
 ## 3.4.3

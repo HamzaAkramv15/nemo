@@ -458,12 +458,31 @@ pub fn decorate(ui: &mut Ui, st: &State, look: &str, style: &str, r: R, framed: 
             // метка в левом верхнем углу, на кромке
             ui.cv.fill(R::new(r.x + inset, r.y, 28, 3), ac);
         }
-        "reef" => {
-            if framed && r.w > 2 * inset + 8 {
-                // верхняя кромка, подсвеченная акцентом: одна сплошная линия на самой рамке (раньше была рваная в два уровня и читалась как сбой)
-                ui.cv.fill(R::new(r.x + inset, r.y, r.w - 2 * inset, 1), ac.alpha(0.6));
+        "reef" if framed && r.w > 2 * inset + 24 && r.h > 56 => {
+            // рифовый вид, переделан: поверхность воды — у верхней кромки (там нет содержимого, линия ничего не пересекает), под ней вода
+            // становится глубже четырьмя ступенями полупрозрачного акцента; ступени идут по скруглённым углам карточки. Текст лежит на
+            // слабой подкраске (читается). Всё статично: рябь — ступени в 1 px, ничего не анимируется
+            let bottom = r.bottom() - 2;
+            let rad = radius.max(2);
+            for k in 0..4 {
+                let top = r.y + r.h * (22 + 20 * k) / 100;
+                for y in top..bottom {
+                    // вход в скруглённый угол внизу: сколько отступить от бокового края
+                    let into = (y - (bottom - rad)).max(0);
+                    let dx = if into > 0 { rad - (((rad * rad - into * into).max(0)) as f32).sqrt().round() as i32 } else { 0 };
+                    ui.cv.fill(R::new(r.x + 2 + dx, y, (r.w - 4 - 2 * dx).max(0), 1), ac.alpha(0.035));
+                }
             }
-            // пузырьки всплывают над правым верхним углом, в запасе над карточкой
+            let mut x = r.x + inset;
+            let x1 = r.right() - inset;
+            while x < x1 {
+                let dy = ((x - r.x) as f32 * 0.13).sin().round() as i32;
+                ui.cv.fill(R::new(x, r.y + 5 + dy, (x1 - x).min(3), 1), ac.alpha(0.5));
+                x += 3;
+            }
+        }
+        "reef" => {
+            // без подложки: пузырьки всплывают над правым верхним углом, в запасе над карточкой
             let ring = |ui: &mut Ui, x: i32, y: i32, n: i32, c: C| {
                 ui.cv.fill(R::new(x + 1, y, n - 2, 1), c);
                 ui.cv.fill(R::new(x + 1, y + n - 1, n - 2, 1), c);
