@@ -1938,4 +1938,11 @@ const FR: &[(&str, &str)] = &[
     ("music, events and a card with tabs", "musique, événements et une carte à onglets"),
     ("opens", "s'ouvre"),
     ("on click", "au clic"),
+    ("notch in the bar", "encoche dans la barre"),
+    ("an island with its own modules instead of the centre group", "un îlot avec ses propres modules à la place du groupe central"),
+    ("live part of the notch", "partie vivante de l'encoche"),
+    ("hugging with notch", "enveloppante avec encoche"),
+    ("pills with notch", "pilules avec encoche"),
+    ("floating with notch", "flottante avec encoche"),
+    ("own modules in the centre", "modules propres au centre"),
 ];

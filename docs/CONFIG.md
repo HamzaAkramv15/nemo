@@ -264,6 +264,8 @@ Settings → look → «pixel look» moves these keys, `iconPixel` and `cursor` 
 
 `barShape` (empty, `hug` or `notch`; only for a bar at the top) and `barNotchFit` (default `true`): the shape of the bar. `hug` is a full-width strip whose lower corners curve into the screen corners; `notch` is a plate hanging from the middle of the top edge with flared sides, as wide as its modules or, with `barNotchFit` off, as wide as `barWidthPc` (the free space inside is where the dynamic island opens). Only the shape itself takes clicks.
 
+`barNotch` (default `false`): puts the notch inside any top bar (full-width, floating, split, pills, hug) in place of the centre group, and `barNotchMods`: the notch's own module list (default `["notchdyn"]`), edited as a fourth row on settings → bar → modules. The notch opens and closes with a short animation: the plate grows, the card fades in, tabs slide.
+
 `barNotchDynamic` (default `true`) and `barNotchOpen` (`hover` or `click`): the dynamic notch. Closed, the clock slot shows what is going on (music with cover, title and bars; a notification, volume or brightness as the island pill); open, on hover or on click, a card below the plate has tabs: overview, music, calendar, system, notifications. Off, the notch is just the plate.
 
 `barFont` (a font family; empty: the shell's font), `barInk` and `barAccent` (`#rrggbb`; empty: from the theme), `barAlpha` (plate opacity, `0` by the plate style, else `0.2` to `1`): the look of the bar (settings → bar → plate).

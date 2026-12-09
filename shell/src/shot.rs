@@ -33,6 +33,15 @@ const TARGETS: &[&str] = &[
     "bar:notch-open2",
     "bar:notch-open3",
     "bar:notch-open4",
+    "bar:notch-frame20",
+    "bar:notch-frame50",
+    "bar:emb-hug",
+    "bar:emb-hug-music",
+    "bar:emb-hug-open1",
+    "bar:emb-pills",
+    "bar:emb-pills-open0",
+    "bar:emb-float",
+    "bar:emb-panel-open2",
     "bar:styled",
     "bar:compact",
     "bar:updates",
@@ -457,26 +466,46 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             (st.set.bar_font, st.set.bar_ink, st.set.bar_accent, st.set.bar_alpha) = ("Liberation Serif".into(), "#f3e9d2".into(), "#4dd0c8".into(), 0.6);
         }
         // формы бара: hug и notch (по содержимому) и notch шириной в долю экрана (остаётся место острову)
-        // выемка живая: notch-music (играет), notch-event (громкость на острове), notch-open0…4 (карточка, вкладка по номеру)
-        if arg.starts_with("notch-music") || arg.starts_with("notch-event") || arg.starts_with("notch-open") {
-            st.set.bar_float = false;
+        // выемка: самостоятельная (notch, notch-music, notch-event, notch-openN, notch-frameNN) и внутри бара другой формы (emb-<форма>[-musicб-openN])
+        let notch_mods = v(&["launcher", "workspaces", "sep", "notchdyn", "sep", "net", "vol", "bat", "control"]);
+        if arg.starts_with("notch-music") || arg.starts_with("notch-event") || arg.starts_with("notch-open") || arg.starts_with("notch-frame") || arg.starts_with("emb-") {
             st.set.bar_split = false;
-            st.set.bar_shape = "notch".into();
             st.set.bar_left = v(&["launcher", "workspaces"]);
             st.set.bar_center = v(&["clock"]);
             st.set.bar_right = v(&["net", "vol", "bat", "control"]);
-            if arg == "notch-music" || arg.starts_with("notch-open") {
+            if let Some(rest) = arg.strip_prefix("emb-") {
+                // emb-hug, emb-pills, emb-float, emb-panel, дальше по желанию -music / -openN / -event
+                let shape = rest.split('-').next().unwrap_or("");
+                st.set.bar_notch = true;
+                st.set.bar_notch_mods = v(&["notchdyn"]);
+                st.set.bar_float = matches!(shape, "pills" | "float");
+                st.set.bar_split = shape == "pills";
+                st.set.bar_pills = shape == "pills";
+                st.set.bar_shape = if shape == "hug" { "hug".into() } else { String::new() };
+            } else {
+                st.set.bar_float = false;
+                st.set.bar_shape = "notch".into();
+                st.set.bar_notch_mods = notch_mods.clone();
+            }
+            if arg.contains("music") || arg.contains("open") || arg.contains("frame") {
                 st.media.title = "Midnight City".into();
                 st.media.artist = "M83".into();
                 st.media.status = "Playing".into();
                 st.viz = vec![0.3, 0.6, 0.4, 0.8, 0.5, 0.9, 0.35, 0.7, 0.45, 0.6, 0.3, 0.5, 0.8, 0.4, 0.6];
             }
-            if arg == "notch-event" {
+            if arg.contains("event") {
                 st.set.island = true;
                 st.osd = Some(("vol", std::time::Instant::now()));
             }
-            if let Some(tab) = arg.strip_prefix("notch-open") {
-                crate::bar::set_notch_state(true, tab.parse().unwrap_or(0));
+            crate::bar::set_notch_frame(None);
+            if let Some(i) = arg.find("open") {
+                let tab: usize = arg[i + 4..].chars().take(1).collect::<String>().parse().unwrap_or(0);
+                crate::bar::set_notch_state(true, tab);
+            } else if let Some(i) = arg.find("frame") {
+                // кадр анимации: notch-frame25 — на четверти раскрытия
+                let pct: f32 = arg[i + 5..].parse().unwrap_or(50.0);
+                crate::bar::set_notch_state(true, 1);
+                crate::bar::set_notch_frame(Some(pct / 100.0));
             } else {
                 crate::bar::set_notch_state(false, 0);
             }
@@ -489,6 +518,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "notch-wide" {
                 st.set.bar_width_pc = 60;
             }
+            st.set.bar_notch_mods = notch_mods.clone();
             st.set.bar_left = v(&["launcher", "workspaces"]);
             st.set.bar_center = v(&["clock"]);
             st.set.bar_right = v(&["net", "vol", "bat", "control"]);

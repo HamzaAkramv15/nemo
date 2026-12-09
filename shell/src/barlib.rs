@@ -15,7 +15,7 @@ pub const SCHEMA: u32 = 1;
 pub const KEYS: &[&str] = &[
     "barLeft", "barCenter", "barRight", "barPos", "barFloat", "barSplit", "barPills", "barPanel", "barRadius", "barBorder", "barSplitGap", "barWidthPc",
     "barMargin", "barCenterAlign", "barSep", "barSepW", "barSepColor", "barGap", "barPadL", "barPadR", "barMid", "barTaskGap", "barFont", "barInk",
-    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
+    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "barNotch", "barNotchMods", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
 ];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -94,7 +94,22 @@ pub fn builtin() -> Vec<BarDesign> {
         mk("float", "плавающий", &[("barFloat", json!(true)), ("barSplit", json!(false)), ("barPills", json!(false))]),
         mk("split", "раздельный", &[("barFloat", json!(true)), ("barSplit", json!(true)), ("barPills", json!(false))]),
         mk("hug", "обнимающая", &[("barPos", json!("top")), ("barShape", json!("hug")), ("barFloat", json!(false)), ("barSplit", json!(false))]),
-        mk("notch", "выемка", &[("barPos", json!("top")), ("barShape", json!("notch")), ("barNotchFit", json!(true)), ("barFloat", json!(false)), ("barSplit", json!(false))]),
+        mk(
+            "notch",
+            "выемка",
+            &[
+                ("barPos", json!("top")),
+                ("barShape", json!("notch")),
+                ("barNotchFit", json!(true)),
+                ("barFloat", json!(false)),
+                ("barSplit", json!(false)),
+                ("barNotchMods", strs(&["launcher", "workspaces", "sep", "notchdyn", "sep", "net", "vol", "bat", "control"])),
+            ],
+        ),
+        // выемка внутри бара любой формы: слева и справа обычные модули, по центру остров со своими
+        mk("hug-notch", "обнимающая с выемкой", &[("barPos", json!("top")), ("barShape", json!("hug")), ("barNotch", json!(true)), ("barLeft", strs(&["launcher", "workspaces", "mode", "tasks"])), ("barRight", strs(&["net", "vol", "bat", "control"])), ("barNotchMods", strs(&["notchdyn"]))]),
+        mk("pills-notch", "таблетки с выемкой", &[("barPos", json!("top")), ("barFloat", json!(true)), ("barSplit", json!(true)), ("barPills", json!(true)), ("barNotch", json!(true)), ("barLeft", strs(&["launcher", "workspaces", "tasks"])), ("barRight", strs(&["net", "vol", "bat", "control"])), ("barNotchMods", strs(&["notchdyn"]))]),
+        mk("float-notch", "плавающий с выемкой", &[("barPos", json!("top")), ("barFloat", json!(true)), ("barSplit", json!(false)), ("barNotch", json!(true)), ("barLeft", strs(&["launcher", "workspaces", "tasks"])), ("barRight", strs(&["net", "vol", "bat", "control"])), ("barNotchMods", strs(&["notchdyn"]))]),
         mk("pills", "таблетки", &[("barFloat", json!(true)), ("barSplit", json!(true)), ("barPills", json!(true))]),
         mk(
             "minimal",

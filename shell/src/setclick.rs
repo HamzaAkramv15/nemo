@@ -655,6 +655,10 @@ impl App {
                     let all = ["", "hug", "notch"];
                     let i = all.iter().position(|x| *x == s.bar_shape).unwrap_or(0);
                     s.bar_shape = all[(i + 1) % all.len()].to_string();
+                    // у самостоятельной выемки свои модули: пока там только живая часть — предлагаем привычный набор
+                    if s.bar_shape == "notch" && s.bar_notch_mods == ["notchdyn".to_string()] {
+                        s.bar_notch_mods = ["launcher", "workspaces", "sep", "notchdyn", "sep", "net", "vol", "bat", "control"].iter().map(|x| x.to_string()).collect();
+                    }
                     self.settings_changed();
                     self.sync_bar();
                     self.dirty(&SKind::Bar);
@@ -667,6 +671,12 @@ impl App {
                 "bar_notch_open" => {
                     s.bar_notch_open = if s.bar_notch_open == "click" { "hover" } else { "click" }.into();
                     self.settings_changed();
+                }
+                "bar_notch" => {
+                    s.bar_notch = !s.bar_notch;
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
                 }
                 "bar_notch_fit" => {
                     s.bar_notch_fit = !s.bar_notch_fit;

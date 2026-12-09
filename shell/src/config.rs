@@ -355,6 +355,11 @@ pub struct Settings {
     pub bar_notch_fit: bool,
     /// выемка живая (динамический остров): вместо часов музыка, событие или время; открывается карточкой с вкладками. Выкл — только плашка
     pub bar_notch_dynamic: bool,
+    /// выемка внутри бара: у середины любого верхнего бара (полоса, плавающий, раздельный, таблетки, hug) вместо группы «по центру» — остров со своими
+    /// модулями, раскрывающийся карточкой
+    pub bar_notch: bool,
+    /// свои модули выемки (четвёртая строка в редакторе бара): живая часть «notchdyn», индикаторы и всё, что захочешь
+    pub bar_notch_mods: Vec<String>,
     /// как открывается: «hover» — при наведении, «click» — по щелчку
     pub bar_notch_open: String,
     pub bar_free: bool,
@@ -907,6 +912,8 @@ impl Default for Settings {
             bar_shape: String::new(),
             bar_notch_fit: true,
             bar_notch_dynamic: true,
+            bar_notch: false,
+            bar_notch_mods: v(&["notchdyn"]),
             bar_notch_open: "hover".into(),
             bar_free: false,
             bar_dx: Default::default(),
@@ -1165,7 +1172,7 @@ impl Settings {
         self.binds.retain(|_, k| k.is_empty() || crate::keys::key_ok(k));
         self.custom_binds.retain(|c| c.key.is_empty() || crate::keys::key_ok(&c.key));
         // модули-скрипты: только имя файла в ~/.config/neri/scripts; «rec» (повтор) убран
-        for l in [&mut self.bar_left, &mut self.bar_center, &mut self.bar_right] {
+        for l in [&mut self.bar_left, &mut self.bar_center, &mut self.bar_right, &mut self.bar_notch_mods] {
             l.retain(|m| m != "rec" && m.strip_prefix("x:").is_none_or(crate::plugins::name_ok));
         }
         if self.bar_center_align != "after-left" {
@@ -1417,11 +1424,12 @@ impl Settings {
         (self.on_bar("media") && self.media_viz != "off") || crate::widgetkind::any_needs(&self.widgets, crate::widgetkind::Need::Media)
     }
 
-    /// модули стороны бара: 0 — слева, 1 — по центру, 2 — справа
+    /// модули стороны бара: 0 — слева, 1 — по центру, 2 — справа, 3 — выемки
     pub fn side_mut(&mut self, i: usize) -> &mut Vec<String> {
         match i {
             0 => &mut self.bar_left,
             1 => &mut self.bar_center,
+            3 => &mut self.bar_notch_mods,
             _ => &mut self.bar_right,
         }
     }

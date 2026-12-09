@@ -1938,4 +1938,11 @@ const UK: &[(&str, &str)] = &[
     ("music, events and a card with tabs", "музика, події та картка з вкладками"),
     ("opens", "відкривається"),
     ("on click", "за клацанням"),
+    ("notch in the bar", "виріз у барі"),
+    ("an island with its own modules instead of the centre group", "острів зі своїми модулями замість центральної групи"),
+    ("live part of the notch", "жива частина вирізу"),
+    ("hugging with notch", "обіймаюча з вирізом"),
+    ("pills with notch", "таблетки з вирізом"),
+    ("floating with notch", "плаваючий з вирізом"),
+    ("own modules in the centre", "власні модулі в центрі"),
 ];

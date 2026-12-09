@@ -1938,4 +1938,11 @@ const ES: &[(&str, &str)] = &[
     ("music, events and a card with tabs", "música, eventos y una tarjeta con pestañas"),
     ("opens", "se abre"),
     ("on click", "al hacer clic"),
+    ("notch in the bar", "muesca en la barra"),
+    ("an island with its own modules instead of the centre group", "una isla con módulos propios en lugar del grupo central"),
+    ("live part of the notch", "parte viva de la muesca"),
+    ("hugging with notch", "abrazando con muesca"),
+    ("pills with notch", "píldoras con muesca"),
+    ("floating with notch", "flotante con muesca"),
+    ("own modules in the centre", "módulos propios al centro"),
 ];

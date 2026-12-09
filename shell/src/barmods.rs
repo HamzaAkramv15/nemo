@@ -39,6 +39,7 @@ pub const MODULES: &[Module] = &[
     Module { id: "control", name: "панель управления", group: 6 },
     Module { id: "settings", name: "настройки", group: 6 },
     Module { id: "power", name: "питание", group: 6 },
+    Module { id: "notchdyn", name: "живая часть выемки", group: 6 },
     Module { id: "sep", name: "разделитель", group: 7 },
 ];
 

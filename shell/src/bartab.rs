@@ -9,6 +9,9 @@ use crate::ui::{Act, Cur, Tone, Ui};
 
 /// имя группы модулей: у бокового бара левая — сверху, правая — снизу
 pub(crate) fn side_name(i: usize, vert: bool) -> &'static str {
+    if i == 3 {
+        return "выемка";
+    }
     if vert {
         ["сверху", "по центру", "снизу"][i]
     } else {
@@ -23,7 +26,7 @@ pub struct BarEd {
     /// места фишек без перетаскиваемой: (сторона, индекс, прямоугольник) — для попадания
     pub rects: std::cell::RefCell<Vec<(usize, usize, R)>>,
     /// ряды сторон (куда можно бросить)
-    pub areas: std::cell::Cell<[R; 3]>,
+    pub areas: std::cell::Cell<[R; 4]>,
     /// раздел вкладки: false — модули, true — вид (форма, отступы, разделители)
     pub look: bool,
     /// раздел «дизайны»: готовые и свои виды бара, режим «по умолчанию» / «свободно»
@@ -126,10 +129,15 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
         return;
     }
     let mut y = title(ui, b.x, b.y + 24, b.w, "модули бара — тащи мышкой, × убрать");
-    let sides = [&s.bar_left, &s.bar_center, &s.bar_right];
-    let mut areas = [R::new(0, 0, 0, 0); 3];
+    // четвёртая строка — свои модули выемки; показывается, когда выемка нужна (внутри бара или как форма бара)
+    let notch_on = s.bar_notch || s.bar_shape == "notch";
+    let sides = [&s.bar_left, &s.bar_center, &s.bar_right, &s.bar_notch_mods];
+    let mut areas = [R::new(-9999, -9999, 0, 0); 4];
     let mut hit = vec![];
     for (si, list) in sides.iter().enumerate() {
+        if si == 3 && !notch_on {
+            continue;
+        }
         ui.text_in(PX, R::new(b.x, y + 4, 76, 20), side_name(si, crate::bar::vert(&st.set)), t.red);
         // без перетаскиваемой фишки
         let items: Vec<(usize, &String)> = list.iter().enumerate().filter(|(i, _)| drag.and_then(|d| d.from) != Some((si, *i))).collect();
@@ -186,7 +194,7 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     y += 4;
     ui.text_in(PX, R::new(b.x, y, b.w, 20), "добавить — тащи в бар или кликни:", t.text_dim);
     y += 22;
-    let all: Vec<&String> = s.bar_left.iter().chain(&s.bar_center).chain(&s.bar_right).collect();
+    let all: Vec<&String> = s.bar_left.iter().chain(&s.bar_center).chain(&s.bar_right).chain(&s.bar_notch_mods).collect();
     // и модули-скрипты из ~/.config/neri/scripts
     let plugs = crate::plugins::available();
     let mut free: Vec<&str> = crate::barmods::ids().collect();
@@ -332,6 +340,9 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(b.x + half + 20, y, half, 40), "просвет между плашками", (s.bar_split_gap - 2) as f32 / 30.0, &format!("{} px", s.bar_split_gap), 30, Act::SSlider("bar_split_gap", 0.0, 1.0, 30));
     }
     y += 50;
+    // выемка внутри бара: у середины верхнего бара любой формы вместо группы «по центру» — остров со своими модулями
+    ui.toggle(R::new(b.x, y - 7, half, 40), "выемка в баре", "свои модули по центру", s.bar_notch, Act::SCycle("bar_notch"));
+    y += 44;
     // форма бара: обычная, «обнимающая» (уши в нижних углах) и «выемка» (плашка у середины края); формы — у бара сверху
     let shape_name = match s.bar_shape.as_str() {
         "hug" => "обнимающая",
@@ -467,7 +478,7 @@ impl App {
         if self.st.bar_ed.drag.is_none() {
             let (from, name) = match a {
                 Act::SModDrag(si, i) => {
-                    let l = [&self.st.set.bar_left, &self.st.set.bar_center, &self.st.set.bar_right][*si];
+                    let l = [&self.st.set.bar_left, &self.st.set.bar_center, &self.st.set.bar_right, &self.st.set.bar_notch_mods][*si];
                     let Some(m) = l.get(*i) else { return };
                     (Some((*si, *i)), m.clone())
                 }

@@ -1761,4 +1761,11 @@ const PT_BR: &[(&str, &str)] = &[
     ("music, events and a card with tabs", "música, eventos e um cartão com abas"),
     ("opens", "abre"),
     ("on click", "ao clicar"),
+    ("notch in the bar", "entalhe na barra"),
+    ("an island with its own modules instead of the centre group", "uma ilha com módulos próprios no lugar do grupo central"),
+    ("live part of the notch", "parte viva do entalhe"),
+    ("hugging with notch", "abraçando com entalhe"),
+    ("pills with notch", "pílulas com entalhe"),
+    ("floating with notch", "flutuante com entalhe"),
+    ("own modules in the centre", "módulos próprios no centro"),
 ];

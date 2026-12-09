@@ -1648,6 +1648,13 @@ const PAIRS: &[(&str, &str)] = &[
     ("музыка, события и карточка с вкладками", "music, events and a card with tabs"),
     ("открывается", "opens"),
     ("по щелчку", "on click"),
+    ("выемка в баре", "notch in the bar"),
+    ("остров со своими модулями вместо группы по центру", "an island with its own modules instead of the centre group"),
+    ("живая часть выемки", "live part of the notch"),
+    ("обнимающая с выемкой", "hugging with notch"),
+    ("таблетки с выемкой", "pills with notch"),
+    ("плавающий с выемкой", "floating with notch"),
+    ("свои модули по центру", "own modules in the centre"),
 ];
 
 #[cfg(test)]

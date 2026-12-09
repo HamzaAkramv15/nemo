@@ -118,6 +118,8 @@
   "barDy": {},
   "barShape": "",
   "barNotchFit": true,
+  "barNotch": false,
+  "barNotchMods": ["notchdyn"],
   "barNotchDynamic": true,
   "barNotchOpen": "hover",
   "barFont": "",

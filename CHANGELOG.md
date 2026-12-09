@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Notch everywhere, with animation and its own modules:** the notch can now sit inside any top bar (full-width, floating, split, pills, hugging) instead of the centre group («notch in the bar»), or stay a shape of its own. It has its own module list (a fourth row in the bar's module editor), and three new built-in designs combine it with hug, pills and floating. Opening is animated (the plate grows, the card fades in, tabs slide); modules on a hugging bar no longer run into the curved corners.
 - **A real dynamic notch:** the notch is no longer just a shape. Closed, the clock slot shows what is happening: music (cover, title, equaliser bars), or the island pill for a notification, volume or brightness, or the time. On hover (or on click: settings → bar → look) a card opens below it with tabs: overview, music, calendar, system, notifications, built from Neri's own cards; it closes when the mouse leaves, and only the shape takes clicks. Credits for the designs that inspired it are in `docs/INSPIRATION.md`.
 - **Name your bar designs:** the designs page has a name field (Enter or the button saves the current bar under that name) and a «name» button on your own designs to rename them.
 - **The default bar obeys the plate settings:** the full-width bar ignored the plate style, opacity and border; now it follows them like the floating and split bars.
