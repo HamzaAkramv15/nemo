@@ -4,7 +4,7 @@
 %global __brp_strip %{nil}
 
 Name:           neri
-Version:        3.4.0
+Version:        3.4.1
 Release:        1%{?dist}
 Summary:        Lightweight pixel-art Wayland desktop for the niri compositor
 License:        MIT
