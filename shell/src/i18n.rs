@@ -1667,6 +1667,12 @@ const PAIRS: &[(&str, &str)] = &[
     ("мягкая тень под открытой карточкой", "a soft shadow under the open card"),
     ("свисает ниже бара", "hangs below the bar"),
     ("скругление выемки", "notch corner radius"),
+    ("в выемке", "in the notch"),
+    ("только часы", "clock only"),
+    ("только музыка", "music only"),
+    ("музыка или часы", "music or clock"),
+    ("дата в выемке", "date in the notch"),
+    ("рядом со временем, пока выемка закрыта", "next to the time while the notch is closed"),
 ];
 
 #[cfg(test)]

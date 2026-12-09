@@ -1780,4 +1780,10 @@ const PT_BR: &[(&str, &str)] = &[
     ("a soft shadow under the open card", "uma sombra suave sob o cartão aberto"),
     ("hangs below the bar", "pende abaixo da barra"),
     ("notch corner radius", "raio dos cantos do entalhe"),
+    ("in the notch", "no entalhe"),
+    ("clock only", "só o relógio"),
+    ("music only", "só a música"),
+    ("music or clock", "música ou relógio"),
+    ("date in the notch", "data no entalhe"),
+    ("next to the time while the notch is closed", "ao lado da hora com o entalhe fechado"),
 ];

@@ -120,6 +120,8 @@
   "barNotchFit": true,
   "barNotch": false,
   "barNotchMods": ["notchdyn"],
+  "barNotchShow": "auto",
+  "barNotchDate": false,
   "barNotchAlpha": 0.0,
   "barNotchBlur": true,
   "barNotchBorder": true,

@@ -374,6 +374,14 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
             "slow" => "медленно",
             _ => "обычная",
         };
+        let live = match s.bar_notch_show.as_str() {
+            "clock" => "только часы",
+            "music" => "только музыка",
+            _ => "музыка или часы",
+        };
+        opt_btn(ui, R::new(b.x, y, half, 26), "в выемке", live, Act::SCycle("bar_notch_show"));
+        ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "дата в выемке", "рядом со временем, пока выемка закрыта", s.bar_notch_date, Act::SCycle("bar_notch_date"));
+        y += 44;
         opt_btn(ui, R::new(b.x, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
         opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "анимация", speed, Act::SCycle("bar_notch_speed"));
         y += 34;

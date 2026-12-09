@@ -254,6 +254,8 @@ pub const INDEX: &[Entry] = &[
     Entry { tab: "bar", label: "скругление выемки", kw: "bar notch radius corners" },
     Entry { tab: "bar", label: "свисает ниже бара", kw: "bar notch drop hang below" },
     Entry { tab: "bar", label: "анимация", kw: "bar notch animation speed fast slow off" },
+    Entry { tab: "bar", label: "в выемке", kw: "bar notch shows clock music only auto" },
+    Entry { tab: "bar", label: "дата в выемке", kw: "bar notch date clock" },
     Entry { tab: "bar", label: "выемка в баре", kw: "bar notch inside hug pills floating island own modules" },
     Entry { tab: "bar", label: "динамический остров", kw: "bar notch dynamic island music events tabs card" },
     Entry { tab: "bar", label: "открывается", kw: "bar notch opens hover click expand" },

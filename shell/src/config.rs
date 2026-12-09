@@ -374,6 +374,10 @@ pub struct Settings {
     pub bar_notch_drop: i32,
     /// свои модули выемки (четвёртая строка в редакторе бара): живая часть «notchdyn», индикаторы и всё, что захочешь
     pub bar_notch_mods: Vec<String>,
+    /// что показывает живая часть: "auto" — музыку, пока играет, иначе часы; "clock" — только часы; "music" — только музыку
+    pub bar_notch_show: String,
+    /// дата рядом со временем у закрытой выемки
+    pub bar_notch_date: bool,
     /// как открывается: «hover» — при наведении, «click» — по щелчку
     pub bar_notch_open: String,
     pub bar_free: bool,
@@ -938,6 +942,8 @@ impl Default for Settings {
             bar_notch_radius: 9,
             bar_notch_drop: 6,
             bar_notch_mods: v(&["notchdyn"]),
+            bar_notch_show: "auto".into(),
+            bar_notch_date: false,
             bar_notch_open: "hover".into(),
             bar_free: false,
             bar_dx: Default::default(),
@@ -1198,6 +1204,9 @@ impl Settings {
         // модули-скрипты: только имя файла в ~/.config/neri/scripts; «rec» (повтор) убран
         for l in [&mut self.bar_left, &mut self.bar_center, &mut self.bar_right, &mut self.bar_notch_mods] {
             l.retain(|m| m != "rec" && m.strip_prefix("x:").is_none_or(crate::plugins::name_ok));
+        }
+        if !matches!(self.bar_notch_show.as_str(), "auto" | "clock" | "music") {
+            self.bar_notch_show = "auto".into();
         }
         if !matches!(self.bar_notch_color.as_str(), "" | "dark" | "accent") {
             self.bar_notch_color.clear();

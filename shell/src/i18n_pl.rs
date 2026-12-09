@@ -1957,4 +1957,10 @@ const PL: &[(&str, &str)] = &[
     ("a soft shadow under the open card", "miękki cień pod otwartą kartą"),
     ("hangs below the bar", "wystaje poniżej paska"),
     ("notch corner radius", "promień rogów wycięcia"),
+    ("in the notch", "w wycięciu"),
+    ("clock only", "tylko zegar"),
+    ("music only", "tylko muzyka"),
+    ("music or clock", "muzyka lub zegar"),
+    ("date in the notch", "data w wycięciu"),
+    ("next to the time while the notch is closed", "obok godziny, gdy wycięcie jest zamknięte"),
 ];

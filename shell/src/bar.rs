@@ -1140,36 +1140,32 @@ fn module(ui: &mut Ui, st: &State, out: &str, m: &str, x: i32, measure: bool) ->
         }
         "notch" => notch_core(ui, st, out, BAR_W.with(|b| b.get()), Some(x), measure),
         "notchdyn" => {
-            // живая часть выемки: играет музыка — обложка, название и полоски; иначе обычные часы
+            // живая часть выемки выглядит как обычные модули бара: музыка — модуль «media», иначе часы (дата — по настройке и только у закрытой)
             let me = &st.media;
-            if !(me.playing() && !me.title.is_empty()) {
-                return module(ui, st, out, "clock", x, measure);
+            let playing = me.playing() && !me.title.is_empty();
+            let show = st.set.bar_notch_show.as_str();
+            if playing && show != "clock" {
+                return module(ui, st, out, "media", x, measure);
             }
-            let label = if me.artist.is_empty() { me.title.clone() } else { format!("{} — {}", me.artist, me.title) };
-            let lw = ui.w(PX, &label).min(180);
-            let w = 26 + lw + 10 + 26;
+            if show == "music" {
+                return 0;
+            }
+            let tm = local_now();
+            let time = crate::clock::clock_text(&tm, st.set.clock_seconds);
+            let date = bar_date(&tm, &st.set.date_style, crate::i18n::tr(RU_DAY[tm.wday as usize]));
+            let tw = ui.w(PX, &time);
+            let dw = if st.set.bar_notch_date { ui.w(PX, &date) + 6 } else { 0 };
             if !measure {
-                let r = R::new(x - 2, 0, w + 4, H - 1);
-                let cr = R::new(x, cy - 10, 20, 20);
-                match st.art.get(&me.art).cloned().flatten() {
-                    Some(img) => {
-                        ui.cv.image_scaled(&img, cr, 1.0);
-                        ui.cv.outline(cr, t.border, 1);
-                    }
-                    None => {
-                        ui.cv.pxbox(cr, &BoxStyle::new(t.surface, t.border));
-                        ui.cv.icon_in("music", cr, 1, t.dim);
-                    }
+                let r = R::new(x - 4, 0, tw + dw + 8, H - 1);
+                let hov = ui.hover(r);
+                ui.text_in(PX, R::new(x, 0, tw, H - 1), &time, if hov { t.text_hi } else { t.text });
+                // открытая карточка сама показывает дату: в верхней строке она не повторяется и ничего не перекрывает
+                if dw > 0 && !NOTCH_OPEN.with(|o| o.get()) {
+                    ui.text_in(PX, R::new(x + tw + 6, 0, dw, H - 1), &date, t.text_dim);
                 }
-                ui.text_in(PX, R::new(x + 26, 0, lw, H - 1), &label, t.text);
-                for i in 0..5i32 {
-                    let v = st.viz.get(i as usize * 3).copied().unwrap_or(0.35).clamp(0.0, 1.0);
-                    let bh = (3.0 + v * 11.0) as i32;
-                    ui.cv.fill(R::new(x + 26 + lw + 10 + i * 5, cy + 7 - bh, 3, bh), t.red);
-                }
-                ui.zone(r, Act::NotchTab(1), Cur::Pointer);
+                ui.zone(r, Act::Popup("cal"), Cur::Pointer);
             }
-            w
+            tw + dw
         }
         "clock" => {
             let tm = local_now();
@@ -1946,7 +1942,7 @@ fn bar_date(tm: &neri_px::time::Tm, style: &str, wday: &str) -> String {
             let mon: String = if mon.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) { mon.chars().take(3).collect() } else { mon.to_string() };
             format!("{wday} {} {mon}", tm.day)
         }
-        "jp" => format!("{}月{}日({})", tm.mon, tm.day, crate::clockdesign::weekday(tm.wday).chars().next().unwrap_or(' ')),
+        "jp" => format!("{}月 {}日 ({})", tm.mon, tm.day, crate::clockdesign::weekday(tm.wday).chars().next().unwrap_or(' ')),
         _ => crate::clock::date_short(tm, style, wday),
     }
 }

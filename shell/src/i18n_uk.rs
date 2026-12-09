@@ -1957,4 +1957,10 @@ const UK: &[(&str, &str)] = &[
     ("a soft shadow under the open card", "м'яка тінь під відкритою карткою"),
     ("hangs below the bar", "звисає нижче бара"),
     ("notch corner radius", "заокруглення вирізу"),
+    ("in the notch", "у вирізі"),
+    ("clock only", "лише годинник"),
+    ("music only", "лише музика"),
+    ("music or clock", "музика або годинник"),
+    ("date in the notch", "дата у вирізі"),
+    ("next to the time while the notch is closed", "поруч із часом, поки виріз закритий"),
 ];

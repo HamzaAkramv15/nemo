@@ -1957,4 +1957,10 @@ const ES: &[(&str, &str)] = &[
     ("a soft shadow under the open card", "una sombra suave bajo la tarjeta abierta"),
     ("hangs below the bar", "cuelga bajo la barra"),
     ("notch corner radius", "radio de esquinas de la muesca"),
+    ("in the notch", "en la muesca"),
+    ("clock only", "solo el reloj"),
+    ("music only", "solo la música"),
+    ("music or clock", "música o reloj"),
+    ("date in the notch", "fecha en la muesca"),
+    ("next to the time while the notch is closed", "junto a la hora mientras la muesca está cerrada"),
 ];
