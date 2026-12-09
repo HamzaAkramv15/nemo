@@ -20,16 +20,16 @@
     "neri-greet": {
       "flake": false,
       "locked": {
-        "lastModified": 1796792898,
-        "narHash": "sha256-TrX+eOG6M03O1pAjjwkWqZXHJsNF//wKDVOYFj2Naz4=",
+        "lastModified": 1796796654,
+        "narHash": "sha256-uBczONIFOG9poyI7dIbVuReMN3iOV6kQbXbs38I7NOs=",
         "owner": "HamzaAkramv15",
         "repo": "neri-greet",
-        "rev": "1bcba0284bc8581f93be2510f1a8fe0254082f26",
+        "rev": "662479ab65f3c095feffe7170701e2fcf4b190f8",
         "type": "github"
       },
       "original": {
         "owner": "HamzaAkramv15",
-        "ref": "v3.4.0",
+        "ref": "v3.4.2",
         "repo": "neri-greet",
         "type": "github"
       }

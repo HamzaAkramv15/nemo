@@ -22,7 +22,7 @@
       flake = false;
     };
     neri-greet = {
-      url = "github:HamzaAkramv15/neri-greet/v3.4.0";
+      url = "github:HamzaAkramv15/neri-greet/v3.4.2";
       flake = false;
     };
   };

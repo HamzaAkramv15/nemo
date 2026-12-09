@@ -9,6 +9,8 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+## 3.4.2
+
 - **Updating a login screen set up by Nemo:** the greetd config, the greeter and its saved original settings move to Neri's names, the old system files go (with the administrator password available; otherwise nothing is touched and the old login screen keeps working); an uninstall restores your real original login setup, not Nemo's.
 
 ## 3.4.1
