@@ -9,6 +9,9 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Packages for Fedora and Arch:** every release now also ships `.rpm` and Arch `.pkg.tar.zst` packages next to the `.deb`s, all in the signed checksum list (tried: installed and verified on Fedora 45 and in an Arch container).
+- **A new version that does not start goes back by itself:** if an update installs but the shell does not answer, the previous version is restored and you are told; going back across the Nemo → Neri rename is refused with instructions (the settings folders moved), instead of leaving a broken desktop.
+
 ## 3.4.2
 
 - **Updating a login screen set up by Nemo:** the greetd config, the greeter and its saved original settings move to Neri's names, the old system files go (with the administrator password available; otherwise nothing is touched and the old login screen keeps working); an uninstall restores your real original login setup, not Nemo's.

@@ -3,6 +3,8 @@
 # glibc, one archive with everything the installer and the packages need, SHA256SUMS over it.
 #   tools/dist.sh                  x86_64 archive into dist/ (the sysroot below when this system is newer)
 #   tools/dist.sh --deb            also one .deb per program
+#   tools/dist.sh --rpm            also one .rpm per program (rpmbuild)
+#   tools/dist.sh --arch           also one .pkg.tar.zst per program (Arch; built by hand, no makepkg)
 #   tools/dist.sh --loose          also each module as one file: `neri-files install` from the binary alone
 #   tools/dist.sh --sign KEY       also SHA256SUMS.sig, checked by the installer against keys/allowed_signers
 #   tools/dist.sh --no-sysroot     link against this system's glibc (a container with an old one: CI)
@@ -18,16 +20,18 @@ MODS="${NERI_MODULES_DIR:-$ROOT/../neri-modules}"
 # the newest glibc the binaries may ask for. Linked against Debian 12 they ask for 2.34 at most: Ubuntu 22.04,
 # Debian 12, Fedora 35, openSUSE Leap 16 and everything newer. installer/prebuilt.sh checks the same number
 GLIBC_MAX=2.34
-OUT="$ROOT/dist" KEY="" DEB=0 LOOSE=0 SYSROOT=1 STRICT=0
+OUT="$ROOT/dist" KEY="" DEB=0 RPM=0 ARCHPKG=0 LOOSE=0 SYSROOT=1 STRICT=0
 while (($#)); do
   case $1 in
     --deb) DEB=1 ;;
+    --rpm) RPM=1 ;;
+    --arch) ARCHPKG=1 ;;
     --loose) LOOSE=1 ;;
     --sign) KEY="${2:?--sign KEY}"; shift ;;
     --no-sysroot) SYSROOT=0 ;;
     --strict) STRICT=1 ;;
     --out) OUT="${2:?--out DIR}"; shift ;;
-    *) echo "usage: tools/dist.sh [--deb] [--loose] [--sign KEY] [--strict] [--no-sysroot] [--out DIR]" >&2; exit 2 ;;
+    *) echo "usage: tools/dist.sh [--deb] [--rpm] [--arch] [--loose] [--sign KEY] [--strict] [--no-sysroot] [--out DIR]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -211,12 +215,68 @@ if ((DEB)); then
   make_deb neri-greet "$base, greetd"
 fi
 
+# ── .rpm: rpmbuild over the staged files (one package per program; the checksums file is signed, as for the rest) ──
+make_rpm() { # package, requires, recommends
+  local pkg=$1 req=$2 rec=${3:-} dir top
+  dir="$(mktemp -d)" top="$(mktemp -d)"
+  chmod 755 "$dir"
+  "$T/stage.sh" --prefix /usr --destdir "$dir" --managed --only "$pkg" >/dev/null
+  mkdir -p "$top"/{SPECS,BUILD,RPMS,SRPMS}
+  {
+    printf 'Name: %s\nVersion: %s\nRelease: 1\nSummary: %s, part of the neri desktop for niri\nLicense: MIT\nURL: https://github.com/HamzaAkramv15/neri\n' "$pkg" "$VER" "$pkg"
+    printf 'BuildArch: x86_64\nAutoReqProv: no\n%%global debug_package %%{nil}\n%%global __brp_strip %%{nil}\n%%global _build_id_links none\n'
+    [[ -n $req ]] && printf 'Requires: %s\n' "$req"
+    [[ -n $rec ]] && printf 'Recommends: %s\n' "$rec"
+    printf '%%description\n%s, part of the neri desktop for niri.\n\n%%install\nmkdir -p %%{buildroot}\ncp -a %s/. %%{buildroot}/\n\n%%files\n%%defattr(-,root,root,-)\n' "$pkg" "$dir"
+    (cd "$dir" && find . \( -type f -o -type l \) -printf '/%P\n' | LC_ALL=C sort)
+  } >"$top/SPECS/$pkg.spec"
+  SOURCE_DATE_EPOCH="$EPOCH" rpmbuild -bb --quiet --define "_topdir $top" --define "use_source_date_epoch_as_buildtime 1" --define "clamp_mtime_to_source_date_epoch 1" "$top/SPECS/$pkg.spec" >/dev/null 2>&1 || { echo "dist: rpmbuild failed for $pkg" >&2; return 1; }
+  cp -f "$top"/RPMS/x86_64/*.rpm "$OUT/"
+  rm -rf -- "${dir:?}" "${top:?}"
+}
+if ((RPM)); then
+  say ".rpm"
+  make_rpm neri-shell "niri pam polkit libxkbcommon" "neri-files neri-view neri-play neri-shot udisks2 gvfs grim wl-clipboard cliphist playerctl brightnessctl"
+  make_rpm neri-files "libxkbcommon" "ffmpegthumbnailer bsdtar udisks2 gvfs"
+  make_rpm neri-view "libxkbcommon"
+  make_rpm neri-play "mpv-libs libxkbcommon"
+  make_rpm neri-shot "grim libxkbcommon" "tesseract zbar"
+  make_rpm neri-greet "greetd niri libxkbcommon"
+fi
+
+# ── Arch: .pkg.tar.zst by hand (tar + .PKGINFO), so any system can make them ──
+make_arch() { # package, depends (space separated), optdepends (space separated names)
+  local pkg=$1 deps=$2 opt=${3:-} dir d
+  dir="$(mktemp -d)"
+  chmod 755 "$dir"
+  "$T/stage.sh" --prefix /usr --destdir "$dir" --managed --only "$pkg" >/dev/null
+  {
+    printf 'pkgname = %s\npkgbase = %s\npkgver = %s-1\npkgdesc = %s, part of the neri desktop for niri\n' "$pkg" "$pkg" "$VER" "$pkg"
+    printf 'url = https://github.com/HamzaAkramv15/neri\nbuilddate = %s\npackager = Trendorin <193045225+Trendorin@users.noreply.github.com>\n' "$EPOCH"
+    printf 'size = %s\narch = x86_64\nlicense = MIT\n' "$(du -sb "$dir" | cut -f1)"
+    for d in $deps; do printf 'depend = %s\n' "$d"; done
+    for d in $opt; do printf 'optdepend = %s\n' "$d"; done
+  } >"$dir/.PKGINFO"
+  # entry names without «./» (pacman looks for «.PKGINFO» itself): the top-level names are listed, not «.»
+  (cd "$dir" && tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$EPOCH" -cf - .PKGINFO $(ls -A | grep -vx '.PKGINFO')) | zstd -q -19 -T1 >"$OUT/$pkg-$VER-1-x86_64.pkg.tar.zst"
+  rm -rf -- "${dir:?}"
+}
+if ((ARCHPKG)); then
+  say "Arch packages"
+  make_arch neri-shell "niri pam polkit libxkbcommon gcc-libs glibc" "neri-files neri-view neri-play neri-shot udisks2 gvfs grim wl-clipboard cliphist playerctl brightnessctl"
+  make_arch neri-files "libxkbcommon gcc-libs glibc" "ffmpegthumbnailer libarchive udisks2 gvfs"
+  make_arch neri-view "libxkbcommon gcc-libs glibc"
+  make_arch neri-play "mpv libxkbcommon gcc-libs glibc"
+  make_arch neri-shot "grim libxkbcommon gcc-libs glibc" "tesseract zbar"
+  make_arch neri-greet "greetd niri libxkbcommon gcc-libs glibc"
+fi
+
 # ── checksums and the signature ─────────────────────────────────────────────
 LOOSE_FILES=()
 if ((LOOSE)); then
   for m in neri-files neri-view neri-play neri-shot; do install -m755 "$T/bin/$m" "$OUT/$m"; LOOSE_FILES+=("$m"); done
 fi
-(cd "$OUT" && rm -f SHA256SUMS SHA256SUMS.sig && sha256sum "$ARCHIVE" $( ((DEB)) && printf '%s ' ./*.deb) ${LOOSE_FILES[@]+"${LOOSE_FILES[@]}"} >SHA256SUMS)
+(cd "$OUT" && rm -f SHA256SUMS SHA256SUMS.sig && sha256sum "$ARCHIVE" $( ((DEB)) && printf '%s ' ./*_"$VER"_amd64.deb) $( ((RPM)) && printf '%s ' ./*-"$VER"-1.x86_64.rpm) $( ((ARCHPKG)) && printf '%s ' ./*-"$VER"-1-x86_64.pkg.tar.zst) ${LOOSE_FILES[@]+"${LOOSE_FILES[@]}"} >SHA256SUMS)
 if [[ -n $KEY ]]; then
   ssh-keygen -q -Y sign -f "$KEY" -n nemo-release "$OUT/SHA256SUMS"
   say "signed: SHA256SUMS.sig"

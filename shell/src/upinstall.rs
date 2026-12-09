@@ -214,7 +214,14 @@ pub(crate) fn build_install(i: &Info) -> Result<(), String> {
     let ok = ch.wait().map(|s| s.success()).unwrap_or(false);
     keep_stage(&stage);
     // установщик выбранной версии мог не поднять шелл (у старых был такой баг): поднимаем сами
-    ensure_shell();
+    let up = ensure_shell();
+    if must_go_back(ok, up, prev_dir().join("neri-shell").exists()) {
+        progress(&crate::tf!("новая версия не запустилась: возвращаю прежнюю", "the new version did not start: going back to the previous one", "a nova versão não iniciou: voltando à anterior"));
+        return match rollback_locked() {
+            Ok(back) => Err(crate::tf!("{} не запустилась, вернул прежнюю: {}", "{} did not start, went back: {}", "{} não iniciou, voltou: {}", i.latest, back)),
+            Err(e) => Err(crate::tf!("{} не запустилась, и вернуться не вышло: {}", "{} did not start and going back failed: {}", "{} não iniciou e a volta falhou: {}", i.latest, e)),
+        };
+    }
     if !ok {
         return Err(crate::tf!("установка не удалась — подробности в {}", "install failed: details in {}", "falha na instalação: detalhes em {}", log_path().display()));
     }
@@ -252,17 +259,24 @@ pub(crate) fn older(a: &str, b: &str) -> bool {
 
 /// шелл отвечает на сокете; если нет за ~6 с — новый цикл автозапуска niri (второй экземпляр
 /// уходит сам). Игру не трогаем: при ней установщик шелл не перезапускал, он жив
-pub(crate) fn ensure_shell() {
+pub(crate) fn ensure_shell() -> bool {
     let up = || (0..60).any(|_| crate::ipc::send("ping") || { std::thread::sleep(std::time::Duration::from_millis(100)); false });
     if up() || std::env::var_os("NIRI_SOCKET").is_none() {
-        return;
+        return true;
     }
     let bin = bin_dir().join("neri-shell").to_string_lossy().replace('\'', "'\\''");
     println!("  {}", crate::tf!("шелл не ответил — запускаю его снова", "the shell did not answer: starting it again", "o shell não respondeu: iniciando novamente"));
     let _ = Command::new("niri").args(["msg", "action", "spawn-sh", "--", &format!("until '{bin}'; do sleep 1; done")]).stdin(Stdio::null()).stdout(Stdio::null()).status();
     if !up() {
         println!("  {}", crate::tf!("шелл так и не запустился: neri run в терминале покажет почему", "the shell did not start: neri run in a terminal shows why", "o shell não iniciou: neri run no terminal mostra o motivo"));
+        return false;
     }
+    true
+}
+
+/// X2: установка прошла, а новый шелл не поднялся — вернуть прежнюю версию самому, не оставляя без стола
+pub(crate) fn must_go_back(install_ok: bool, shell_up: bool, have_previous: bool) -> bool {
+    install_ok && !shell_up && have_previous
 }
 
 pub(crate) fn snap_path() -> PathBuf {
@@ -391,6 +405,21 @@ pub(crate) fn strip_ansi(s: &str) -> String {
 pub fn rollback() -> Result<String, String> {
     require_enabled()?;
     let Some(_l) = lock() else { return Err(crate::tf!("обновление уже идёт", "an update is already running", "uma atualização já está em andamento")) };
+    rollback_locked()
+}
+
+/// версия, на которую вернётся откат, старше переименования Nemo → Neri (3.4.0), а стоит уже Neri: бинари вернуть можно,
+/// а папки настроек уже переехали — Neri сам назад не вернётся, нужна копия (neri-rescue-… или прежний выпуск)
+pub(crate) fn crosses_rename(to: &str, from: &str) -> bool {
+    older(to, "3.4.0") && !older(from, "3.4.0")
+}
+
+fn rollback_locked() -> Result<String, String> {
+    if let Some(to) = snapshots().into_iter().next().map(|(_, v)| v).or_else(prev_version) {
+        if crosses_rename(&to, &installed().version) {
+            return Err(crate::tf!("назад до {} Neri сам не вернёт: настройки уже переехали в папки Neri. Поставьте {} заново из выпуска и верните настройки из копии (neri-rescue-… в домашней папке, если она есть)", "Neri cannot go back to {} by itself: the settings have moved to Neri's folders. Install {} again from its release and put the settings back from the copy (neri-rescue-… in the home folder, if there is one)", "o Neri não volta sozinho para {}: as configurações já estão nas pastas do Neri. Instale {} de novo e restaure as configurações da cópia (neri-rescue-… na pasta pessoal, se houver)", to, to));
+        }
+    }
     // бинари станут старыми: следующий запуск установщика не должен считать, что этот исходник уже стоит
     let _ = std::fs::remove_dir_all(crate::config::state_dir().join("built"));
     if let Some((d, ver)) = snapshots().into_iter().next() {
@@ -502,3 +531,20 @@ mod override_tests {
     }
 }
 
+#[cfg(test)]
+mod goback_tests {
+    #[test]
+    fn a_new_version_that_does_not_start_goes_back_only_when_there_is_something_to_go_back_to() {
+        assert!(super::must_go_back(true, false, true));
+        assert!(!super::must_go_back(true, true, true), "the shell is up: stay");
+        assert!(!super::must_go_back(false, false, true), "the install itself failed: the old one is still there");
+        assert!(!super::must_go_back(true, false, false), "no previous build kept");
+    }
+
+    #[test]
+    fn going_back_across_the_rename_is_refused() {
+        assert!(super::crosses_rename("3.3.1", "3.4.2"));
+        assert!(!super::crosses_rename("3.4.1", "3.4.2"));
+        assert!(!super::crosses_rename("3.3.0", "3.3.1"));
+    }
+}

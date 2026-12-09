@@ -61,6 +61,14 @@ Home Manager options: `settings` (keys of `~/.config/neri/shell.json`, merged on
 
 The shell writes its own files at run time (settings, keys, screens, portals), so the modules seed them once and leave them writable. neri-niri, the patched niri in its own repository, is not packaged: the packaged niri is the same desktop without tearing in games, the realtime main thread and the stream curtain's layer rules. `nix flake check` builds the package and evaluates the NixOS module; CI runs it on every push. The modules started from the work of TheCodedKid in #1.
 
+## Packages for the distributions, and the same bytes from the same tree
+
+`tools/dist.sh --deb --rpm --arch` builds one package per program in each format next to the archive: `.deb` (by hand, `ar` + `tar`), `.rpm` (`rpmbuild` over the staged files) and Arch `.pkg.tar.zst` (`tar` + `.PKGINFO`, no `makepkg` needed). `SHA256SUMS` lists them all and `SHA256SUMS.sig` signs that list (ssh signature, namespace `nemo-release`, checked against `keys/allowed_signers`); the installer refuses an archive that does not match (tried: one flipped byte → «nothing was installed»). Tried here: the `.rpm` installs, verifies (`rpm -V`) and removes cleanly on Fedora 45; the Arch package installs and passes `pacman -Qk` in an Arch container.
+
+**Where each one goes** (needs an account of the owner, so it is prepared, not pushed): the Arch recipe `packaging/arch/PKGBUILD` (sums refreshed by `tools/release.sh`) is pushed to the AUR repositories `neri-shell-bin`, … (`ssh://aur@aur.archlinux.org/NAME.git`); `packaging/fedora/neri.spec` is built on COPR from the release archive (`copr-cli build NAME neri.spec`); `packaging/gentoo/` is an overlay ebuild with its `Manifest`.
+
+**Reproducible builds.** The release binaries are made by `tools/dist.sh` against an old glibc, with the timestamps of every archive set to the release commit's time (`SOURCE_DATE_EPOCH`). Checked 2026-12-09: the same commit built twice from two different folders gives byte-identical `neri-shell`, `neri-agents` and `neri-updates`. Anyone can repeat it: `git archive main | tar -x -C A`, the same into `B`, `cargo build --release --locked` in each with its own `CARGO_TARGET_DIR`, `sha256sum` both.
+
 ## System files
 
 The shell finds the polkit helper and the gvfs MTP backend without fixed FHS paths. On NixOS the polkit helper is the setuid wrapper `/run/wrappers/bin/polkit-agent-helper-1`, which comes first: a copy of the helper from `PATH` has no setuid bit and cannot check a password. gvfs is found through `XDG_DATA_DIRS`. The old paths under `/usr` stay as fallbacks.
