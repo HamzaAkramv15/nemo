@@ -20,6 +20,8 @@ ab_glyph = "0.2"
 unicode-bidi = "0.3"
 resvg = { version = "0.45", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# JPEG decoded straight at 1/2, 1/4 or 1/8 size (thumbnails, wallpapers smaller than the picture): image's decoder cannot
+jpeg-decoder = { version = "0.3", default-features = false }
 serde = "1"
 serde_json = "1"
 libc = "0.2"

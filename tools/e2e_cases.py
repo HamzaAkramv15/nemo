@@ -603,6 +603,17 @@ def case_deckperf(e):
     c2, m2 = cpu(), pss()
     print(f"    deck opened (list + first thumbnails), 3 s: CPU {c2 - c1:.2f} s, memory {m2:.1f} MB (+{m2 - m0:.1f})")
     peak = m2
+    def tcpu():
+        out = {}
+        for t in os.listdir(f"/proc/{pid}/task"):
+            try:
+                name = open(f"/proc/{pid}/task/{t}/comm").read().strip()
+                f = open(f"/proc/{pid}/task/{t}/stat").read().rsplit(")", 1)[1].split()
+                out[name] = out.get(name, 0) + (int(f[11]) + int(f[12])) / tick
+            except OSError:
+                pass
+        return out
+    tb = tcpu()
     cb = cpu()
     for k in range(1, 21):
         e.send(f"t:click modal WallFront({min(k + 1, 40)})", 0.0)
@@ -610,6 +621,8 @@ def case_deckperf(e):
         peak = max(peak, pss())
     time.sleep(2)
     c3, m3 = cpu(), pss()
+    ta = tcpu()
+    print("    browsing CPU by thread (s):", sorted(((round(ta[k] - tb.get(k, 0), 2), k) for k in ta), reverse=True)[:5])
     print(f"    browsing 20 cards (each: decode a 1920x1080 JPEG for the desktop + thumbnails + redraw): CPU {c3 - cb:.2f} s, {(c3 - cb) / 20 * 1000:.0f} ms per card; memory {m3:.1f} MB, peak {peak:.1f} MB")
     def per_thread():
         out = {}

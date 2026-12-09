@@ -502,6 +502,35 @@ pub fn thumb_path(path: &Path, mtime: i64, size: i32) -> PathBuf {
 
 /// миниатюра картинки, не больше size по большей стороне. Кеш общий у nemo-files и выбора обоев:
 /// второй раз картинка не декодируется. Гигантские (больше 40 Мпикс) не декодируются вовсе
+/// JPEG прямо в уменьшенном виде: декодер масштабирует ещё в DCT (1/2, 1/4, 1/8) — в разы дешевле полного декода.
+/// Выход не меньше w×h по обеим сторонам (или сама картинка, если она меньше); None — не JPEG или не вышло, тогда
+/// обычный путь. Колода обоев: 20 карт стоили 2,2 с процессора на миниатюрах из полных 1920×1080
+pub fn jpeg_scaled(path: &Path, w: u32, h: u32) -> Option<image::RgbaImage> {
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut magic = [0u8; 3];
+    std::io::Read::read_exact(&mut f, &mut magic).ok()?;
+    if magic != [0xff, 0xd8, 0xff] {
+        return None;
+    }
+    let data = crate::paths::read_capped(path, 64 << 20)?;
+    let mut d = jpeg_decoder::Decoder::new(std::io::Cursor::new(&data));
+    d.read_info().ok()?;
+    let info = d.info()?;
+    if (info.width as u64) * (info.height as u64) > 40_000_000 {
+        return None;
+    }
+    let (ow, oh) = d.scale(w.clamp(1, u16::MAX as u32) as u16, h.clamp(1, u16::MAX as u32) as u16).ok()?;
+    let px = d.decode().ok()?;
+    let info = d.info()?;
+    let (ow, oh) = (ow as u32, oh as u32);
+    let rgba: Vec<u8> = match info.pixel_format {
+        jpeg_decoder::PixelFormat::RGB24 => px.as_chunks::<3>().0.iter().flat_map(|c| [c[0], c[1], c[2], 255]).collect(),
+        jpeg_decoder::PixelFormat::L8 => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        _ => return None,
+    };
+    image::RgbaImage::from_raw(ow, oh, rgba)
+}
+
 pub fn thumb(path: &Path, mtime: i64, size: i32) -> Option<image::RgbaImage> {
     let cp = thumb_path(path, mtime, size);
     if let Ok(img) = image::open(&cp) {
@@ -514,16 +543,21 @@ pub fn thumb(path: &Path, mtime: i64, size: i32) -> Option<image::RgbaImage> {
         }
         return Some(img.into_rgba8());
     }
-    let rd = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
-    let (w, h) = rd.into_dimensions().ok()?;
-    if (w as u64) * (h as u64) > 40_000_000 {
-        return None;
-    }
-    let mut rd = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
-    let mut lim = image::Limits::default();
-    lim.max_alloc = Some(256 << 20);
-    rd.limits(lim);
-    let t = rd.decode().ok()?.thumbnail(size as u32, size as u32).to_rgba8();
+    let t = match jpeg_scaled(path, size as u32, size as u32) {
+        Some(j) => image::DynamicImage::ImageRgba8(j).thumbnail(size as u32, size as u32).to_rgba8(),
+        None => {
+            let rd = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+            let (w, h) = rd.into_dimensions().ok()?;
+            if (w as u64) * (h as u64) > 40_000_000 {
+                return None;
+            }
+            let mut rd = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+            let mut lim = image::Limits::default();
+            lim.max_alloc = Some(256 << 20);
+            rd.limits(lim);
+            rd.decode().ok()?.thumbnail(size as u32, size as u32).to_rgba8()
+        }
+    };
     let _ = std::fs::create_dir_all(cp.parent()?);
     let tmp = thumb_tmp(&cp);
     if t.save_with_format(&tmp, image::ImageFormat::Png).is_ok() {
@@ -879,5 +913,25 @@ mod property_tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod jpeg_tests {
+    #[test]
+    fn a_jpeg_is_decoded_small_and_not_below_the_request() {
+        let d = std::env::temp_dir().join(format!("px-jpeg-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&d);
+        let p = d.join("big.jpg");
+        image::RgbImage::from_fn(1920, 1080, |x, _| image::Rgb([(x % 255) as u8, 90, 200])).save(&p).unwrap();
+        let t = super::jpeg_scaled(&p, 192, 192).expect("decoded");
+        // 1/8 of 1920×1080 = 240×135: at least 192 wide, far below the full picture
+        assert!(t.width() >= 192 && t.width() <= 480, "{}x{}", t.width(), t.height());
+        let full = super::jpeg_scaled(&p, 1920, 1080).unwrap();
+        assert_eq!((full.width(), full.height()), (1920, 1080), "asked for the full size: the full size");
+        let png = d.join("x.png");
+        image::RgbImage::new(10, 10).save(&png).unwrap();
+        assert!(super::jpeg_scaled(&png, 5, 5).is_none(), "not a JPEG: the usual path");
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

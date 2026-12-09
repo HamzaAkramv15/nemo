@@ -18,19 +18,13 @@ use std::sync::{Arc, Condvar, Mutex};
 
 /// размер для `shot walls` (на деле колода — во весь экран)
 pub const SIZE: (i32, i32) = (1280, 720);
-const COLS: usize = 1;
 /// карт по бокам от передней; рука — 2·HAND+1
 const HAND: usize = 4;
-const ROWS: usize = 2 * HAND + 1;
-/// клетка 16:9 и зазор между клетками
+/// PgUp/PgDn листают на целую руку
+const PAGE: usize = 2 * HAND + 1;
+/// карта 16:9
 const TW: i32 = 540;
 const TH: i32 = 310;
-const GAP: i32 = 14;
-/// под картинкой карточки: полоса палитры и имя файла
-const LABEL: i32 = 28;
-/// откуда начинается сетка
-const GX: i32 = 25;
-const GY: i32 = 72;
 /// больше картинок из одной папки не показываем
 const MAX: usize = 500;
 /// строк про запас сверху и снизу видимых
@@ -170,10 +164,6 @@ fn reach_lr(n: usize) -> (usize, usize) {
     (left, HAND.min(n - 1 - left))
 }
 
-fn window(top: usize, n: usize, spare: usize) -> std::ops::Range<usize> {
-    (top.saturating_sub(spare) * COLS).min(n)..((top + ROWS + spare) * COLS).min(n)
-}
-
 /// миниатюра под клетку: обрезка по центру до 16:9 и уменьшение ровно до размера окна клетки
 fn make(p: &Path) -> Option<Img> {
     let mtime = std::fs::metadata(p).ok()?.mtime();
@@ -223,15 +213,6 @@ fn spawn(tiles: Arc<[PathBuf]>, q: Arc<(Mutex<Q>, Condvar)>, send: impl Fn(usize
             }
         }
     });
-}
-
-fn tile_rect(i: usize, top: usize) -> Option<R> {
-    let row = i / COLS;
-    if row < top || row >= top + ROWS {
-        return None;
-    }
-    let (c, r) = ((i % COLS) as i32, (row - top) as i32);
-    Some(R::new(GX + c * (TW + GAP), GY + r * (TH + LABEL + GAP), TW, TH))
 }
 
 /// тема, которую дала бы картинка (её акцент), или нынешняя, если акцента нет
@@ -614,7 +595,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let hw = ui.f.width(PX, &hint) + 20;
     ui.cv.fill(R::new((w - hw) / 2, h - 24, hw, 22), t.bg.alpha(0.8));
     ui.cv.text_in(ui.f, PX, R::new((w - hw) / 2 + 10, h - 22, hw, 18), &hint, t.text_dim);
-    let _ = (Tone::Danger, GX, GY, GAP, LABEL, MAX);
+    let _ = (Tone::Danger, MAX);
 }
 
 impl App {
@@ -693,13 +674,15 @@ impl App {
         if gen != wl.gen || self.st.modal != Some(Modal::Walls) {
             return;
         }
-        if window(wl.top, wl.tiles.len(), SPARE).contains(&i) {
+        // рука — кольцо (после последней карты первая): то же окно, что у нити миниатюр. Прежняя проверка по окну сетки
+        // выбрасывала карты слева от передней, и нить делала их снова и снова (≈100 мс процессора на каждую карту)
+        if ring(wl.top, wl.tiles.len(), HAND + SPARE).contains(&i) {
             if let Some(im) = &img {
                 wl.accents.insert(i, crate::wall::accent_of_thumb(im, &self.st.set.wall_scheme));
             }
             wl.thumbs.insert(i, img.map(Rc::new));
-            // запасные строки не видны: перерисовывать нечего
-            if tile_rect(i, wl.top).is_some() {
+            // запасные карты не видны: перерисовывать нечего
+            if ring(wl.top, wl.tiles.len(), HAND).contains(&i) {
                 self.dirty(&SKind::Modal);
             }
         } else if let Some(w) = &wl.worker {
@@ -957,8 +940,8 @@ impl App {
             // по кругу: за последней — первая, перед первой — последняя
             Keysym::Right | Keysym::Down | Keysym::Tab => (cur + 1) % n.max(1),
             Keysym::Left | Keysym::Up | Keysym::ISO_Left_Tab => (cur + n.max(1) - 1) % n.max(1),
-            Keysym::Page_Down => (cur + ROWS) % n.max(1),
-            Keysym::Page_Up => (cur + n.max(1) * ROWS - ROWS) % n.max(1),
+            Keysym::Page_Down => (cur + PAGE) % n.max(1),
+            Keysym::Page_Up => (cur + n.max(1) * PAGE - PAGE) % n.max(1),
             Keysym::Home => 0,
             Keysym::End => n.saturating_sub(1),
             _ => match crate::keys::latin_letter(e) {
@@ -1050,16 +1033,6 @@ mod tests {
     }
 
     #[test]
-    fn window_bounds() {
-        // видимые строки и по SPARE запасных с каждой стороны, в номерах клеток (не зависит от размера сетки)
-        assert_eq!(window(0, 100, SPARE), 0..(ROWS + SPARE) * COLS);
-        assert_eq!(window(5, 100, SPARE), (5 - SPARE) * COLS..(5 + ROWS + SPARE) * COLS);
-        assert_eq!(window(5, 12, SPARE), ((5 - SPARE) * COLS).min(12)..12);
-        assert_eq!(window(9, 3, SPARE), 3..3);
-        assert_eq!(window(5, 100, 0), 5 * COLS..(5 + ROWS) * COLS);
-    }
-
-    #[test]
     fn list_and_thumbs() {
         let d = tmp("list");
         // кеш миниатюр — во временной папке, не в настоящем ~/.cache. Другие тесты кеш не читают;
@@ -1126,3 +1099,4 @@ mod tests {
         assert_eq!(reach_lr(1), (0, 0));
     }
 }
+

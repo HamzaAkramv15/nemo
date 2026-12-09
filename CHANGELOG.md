@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Wallpaper deck, lighter:** opening it costs a twentieth of the processor it did (3.8 s → 0.2 s in the test) and each card about half (185 → 80 ms). The cards left of the front one were thrown away and remade over and over (the hand wraps round, the check did not); JPEGs are now decoded straight at the size needed (thumbnails at 1/8, a 4K wallpaper on a 1080p screen at 1/2); a picture already the size of the screen is not resized.
 - **Installing from a console or ssh while the desktop runs** now restarts the shell in that session too (the installer finds the session of the same home by its socket); before, the old shell kept running until the next login.
 - **Installer and doctor, from a clean VM:** the one-line install now fetches git by itself when no terminal is attached but sudo needs no password (unattended installs); `nemo doctor` no longer calls a missing shell in an ssh or console session a problem, and long names keep a gap before their note.
 - **Updates, proven in a VM:** a system update downloaded, scheduled and installed at a restart (165 packages, new kernel) and reported afterwards. Fixed on the way: «prepare» asks for the list itself when there is none, and «schedule» refuses before taking a snapshot when nothing is downloaded. `tools/vm.sh` starts the throwaway Fedora VM these proofs use.

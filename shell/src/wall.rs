@@ -125,7 +125,9 @@ impl Job {
 
 /// готовая картинка и (если просили) акцент из неё
 pub fn prepare(j: &Job) -> (Option<Img>, Option<u32>) {
-    let Ok(src) = image::open(&j.path) else { return (None, None) };
+    // свой JPEG — сразу не меньше экрана (4K-обои на экране 1080p декодируются вдвое меньшими: вчетверо дешевле)
+    let scaled = if j.own { nemo_px::icons::jpeg_scaled(&j.path, (j.w / j.cell).max(1), (j.h / j.cell).max(1)).map(image::DynamicImage::ImageRgba8) } else { None };
+    let Some(src) = scaled.or_else(|| image::open(&j.path).ok()) else { return (None, None) };
     let bg = C(j.ramp[0]);
     if !j.own {
         // сгенерированные уже в палитре и в четверть экрана: только затемнение
@@ -153,7 +155,9 @@ pub fn prepare(j: &Job) -> (Option<Img>, Option<u32>) {
         // «как обложка»: вырезать из середины кусок с пропорциями экрана
         let (cx, cy, cw, ch) = cover_rect(sw, sh, tw, th);
         let crop = image::imageops::crop_imm(&src, cx, cy, cw, ch);
-        let mut o = image::imageops::resize(&*crop, tw, th, filt);
+        // картинка уже ровно размера экрана (частый случай: обои 1920×1080 на таком же экране): без пересчёта пикселей —
+        // фильтр стоил десятки миллисекунд на каждую карту колоды и ничего не менял
+        let mut o = if (cw, ch) == (tw, th) { crop.to_image() } else { image::imageops::resize(&*crop, tw, th, filt) };
         drop(src);
         tone(&mut o, j);
         o
