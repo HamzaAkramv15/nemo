@@ -10,6 +10,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 ## Unreleased
 
 - **The update to Neri no longer cuts the installer off from itself:** the updater unpacks a release into the old data folder and runs the installer from there; the move to the new folder now happens when the installer exits, not at its start (found by updating a 3.3.1 machine through its own updater in a VM; 3.4.0 had this bug and was replaced by 3.4.1).
+- **Updating to Neri keeps your settings even while the old shell runs:** settings are copied first and the final move happens after the old shell has stopped (before, a bar placed at the bottom could come back at the top); the update record now points to the new repository.
 
 ## 3.4.0
 
