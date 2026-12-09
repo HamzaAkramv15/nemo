@@ -82,9 +82,33 @@ fn main() {
             std::process::exit(if st.error.is_some() { 1 } else { 0 });
         }
         Some("prepare") => {
-            // download the system updates of the last check into PackageKit's cache; installs nothing
+            // download the system updates into PackageKit's cache; installs nothing. The list is asked again when the last check is
+            // missing or older than six hours (found in the VM: after a restore there was no list, and «0 downloaded» looked like success)
             let mut st: State = load();
+            if st.items.is_empty() || now().saturating_sub(st.checked) > 6 * 3600 {
+                match nemo_updates::pk::refresh().and_then(|_| nemo_updates::pk::updates()) {
+                    Ok(items) => {
+                        let summary = summarize(&items);
+                        st.sentence = sentence(&summary);
+                        st.action = Some(action(&summary));
+                        st.summary = summary;
+                        st.items = items;
+                        st.checked = now();
+                    }
+                    Err(e) => {
+                        eprintln!("could not check: {e}");
+                        st.error = Some(e.to_string());
+                        save(&st);
+                        std::process::exit(1);
+                    }
+                }
+            }
             let ids: Vec<String> = st.items.iter().filter(|i| !i.id.is_empty()).map(|i| i.id.clone()).collect();
+            if ids.is_empty() {
+                println!("no system updates to download");
+                save(&st);
+                std::process::exit(0);
+            }
             match nemo_updates::pk::prepare(&ids) {
                 Ok(()) => {
                     (st.prepared, st.scheduled) = nemo_updates::pk::offline_state();
@@ -104,6 +128,11 @@ fn main() {
             if !args.iter().any(|a| a == "--yes") {
                 eprintln!("this makes the next restart install the downloaded updates; run with --yes to do it");
                 std::process::exit(2);
+            }
+            // nothing downloaded: nothing to schedule, and no snapshot is taken for it (found in the VM: an orphan snapshot was left)
+            if !nemo_updates::pk::offline_state().0 {
+                eprintln!("nothing is downloaded yet: run nemo-updates prepare first");
+                std::process::exit(1);
             }
             // the way back first: a snapshot of the system as it is now (snapper; home is not touched)
             let snap = nemo_updates::local::snapshot("nemo: before the system update");

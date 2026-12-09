@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Updates, proven in a VM:** a system update downloaded, scheduled and installed at a restart (165 packages, new kernel) and reported afterwards. Fixed on the way: «prepare» asks for the list itself when there is none, and «schedule» refuses before taking a snapshot when nothing is downloaded. `tools/vm.sh` starts the throwaway Fedora VM these proofs use.
 - **Music popup: shuffle and repeat** (repeat goes off → list → one track), shown only when the player can do them.
 - **Updates waiting:** a small dot on the bar's settings gear while updates are ready.
 - **«Why?» in the launcher:** type «why» and the launcher lists everything unusual right now (muted sound or microphone, do not disturb and its schedule, the screen kept on and by what, night light, offline, health warnings), each with why and what to do; a row opens the place to change it.

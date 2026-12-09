@@ -56,6 +56,9 @@ is not part of this table yet.
 | Rollback | Not tested in this pass | | manual: `nemo update rollback` after an update, then `nemo update status` |
 | GitHub problem reports | Unit-tested on sample data | | not run against the real repository |
 | Fedora "install the held ones too" | Not tested | would change system packages | manual in a VM: `nemo-fedora-update --apply --include-held` |
+| System updates at restart (PackageKit offline, `nemo-updates`) | **Tested in a VM** (2026-12-09) | `tools/vm.sh`: Fedora 45 Cloud 45-1.4 image (btrfs root, kernel 7.2.11), PackageKit 1.4.1; `check` → `prepare` → `schedule --yes` → restart; run as root over ssh (no desktop session, so the polkit rule for the active session is not covered) | 165 updates incl. kernel and 45 security fixes listed; all downloaded; installed at the restart; kernel 7.3.8 after; `last` says «worked · 165 packages»; next check «up to date» |
+| Snapshot before scheduling (snapper) | **Tested in a VM** (2026-12-09) | same VM, `snapper create-config /`, ALLOW_USERS | one «important» snapshot «nemo: before the system update»; two bugs found and fixed there: `prepare` without an earlier check downloaded nothing (now asks itself), `schedule` with nothing downloaded left an orphan snapshot (now refuses first) |
+| Restart-time update with a desktop session and open windows (niri updated) | Not tested | the VM has no graphics session yet | next: niri + Nemo inside the VM over virtio-gpu, windows open, then the same path |
 
 ## Files
 
