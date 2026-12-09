@@ -9,13 +9,18 @@ use std::time::{Duration, Instant};
 impl App {
     // ── тик: часы, датчики, файл настроек ───────────────────────────────────
     pub(crate) fn tick_interval(&self) -> Duration {
-        let fast = !self.st.notifs.popups.is_empty() || self.st.osd.is_some() || self.st.field_focus.is_some() || self.st.modal == Some(Modal::Launcher) || self.st.walls.set_at.is_some();
+        let fast = !self.st.notifs.popups.is_empty() || self.st.osd.is_some() || self.st.field_focus.is_some() || self.st.modal == Some(Modal::Launcher) || self.st.walls.set_at.is_some() || self.st.walls.leaving.is_some();
         let fast = fast || self.st.upd.busy.is_some() || self.st.dock_leave.is_some() || !self.st.dock_bounce.is_empty();
         // заблокированный экран: четыре тика в секунду (мигание курсора — раз в полсекунды, часы — раз в секунду), а не десять
-        let ms = if fast { 100 } else if self.st.locked { 250 } else { 1000 };
+        let ms = if fast { 100 } else if self.jelly_on() { 125 } else if self.st.locked { 250 } else { 1000 };
         // текст песни с метками: следующий тик — к смене строки, а не через секунду
         let next = self.lyrics_live().then(|| self.st.lyrics.next_in(self.st.media.now_pos())).flatten().map(|s| (s * 1000.0) as u64 + 20);
         Duration::from_millis(next.map_or(ms, |n| n.clamp(40, ms)))
+    }
+
+    /// знак Neri на виду и движение включено: страница «о шелле», мастер первой настройки, экран блокировки
+    pub(crate) fn jelly_on(&self) -> bool {
+        self.st.set.anim() && (self.st.locked || (self.st.modal == Some(Modal::Settings) && (self.st.stab == "about" || self.st.welcome.is_some())))
     }
 
     /// всплывашка показывает текст песни с метками времени, и трек играет
@@ -88,6 +93,17 @@ impl App {
             if at != self.st.lyrics.shown {
                 self.st.lyrics.shown = at;
                 self.dirty(&SKind::Popup);
+            }
+        }
+        // знак Neri покачивается: кадр раз в 125 мс, только пока он на виду
+        if self.jelly_on() {
+            let f = (self.st.started.elapsed().as_millis() / 125) as u8 % neri_px::brand::FRAMES;
+            if f != self.st.jelly {
+                self.st.jelly = f;
+                self.dirty(&SKind::Modal);
+                for l in self.lock_surfs.iter_mut() {
+                    l.dirty = true;
+                }
             }
         }
         // мигание курсора ввода — раз в полсекунды

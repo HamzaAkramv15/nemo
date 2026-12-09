@@ -82,6 +82,8 @@ pub struct Walls {
     pub slide: Option<(f32, std::time::Instant)>,
     /// когда колода открылась (рука поднимается снизу за RISE)
     pub opened: Option<std::time::Instant>,
+    /// когда начали закрывать: рука уходит вниз, верх — вверх, свои обои возвращаются (LEAVE), потом окно закрывается
+    pub leaving: Option<std::time::Instant>,
     /// клетка под клавиатурой
     pub cur: usize,
     /// первая видимая строка
@@ -261,6 +263,8 @@ fn card_at(df: f32, w: i32, h: i32) -> (R, f32) {
 pub const SET_FX: std::time::Duration = std::time::Duration::from_millis(700);
 pub const SLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 pub const RISE: std::time::Duration = std::time::Duration::from_millis(240);
+/// уход колоды: рука опускается, шапка и примерка уезжают вверх
+pub const LEAVE: std::time::Duration = std::time::Duration::from_millis(300);
 
 fn ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
@@ -374,15 +378,24 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     // картинка: весь экран — сами обои, чётко, как они встанут. Живые (gif, видео): мозаика и большая картинка в середине,
     // чтобы было видно движение (WE2)
     let live = wl.tiles.get(wl.cur).is_some_and(|p| is_live(p));
-    ui.cv.fill(R::new(0, 0, w, h), t.bg);
-    if let Some(img) = front_img {
-        if live {
-            mosaic(ui, img, w, h, (28.0 * (h as f32 / 1080.0).max(0.6)) as i32);
-            ui.cv.fill(R::new(0, 0, w, h), t.bg.alpha(0.5));
-        } else {
-            crate::wall::cover(ui, img, w, h);
+    // уход: прогресс 0..1; свою копию обоев колода больше не рисует (под ней те же, они растворяются в свои), верх уезжает
+    let leave = wl.leaving.map(|at| (at.elapsed().as_secs_f32() / LEAVE.as_secs_f32()).clamp(0.0, 1.0));
+    if leave.is_some_and(|k| k < 1.0) {
+        ui.anim = true;
+    }
+    if leave.is_none() {
+        ui.cv.fill(R::new(0, 0, w, h), t.bg);
+        if let Some(img) = front_img {
+            if live {
+                mosaic(ui, img, w, h, (28.0 * (h as f32 / 1080.0).max(0.6)) as i32);
+                ui.cv.fill(R::new(0, 0, w, h), t.bg.alpha(0.5));
+            } else {
+                crate::wall::cover(ui, img, w, h);
+            }
         }
     }
+    // верх (шапка, лента, примерка) уезжает вверх, всё быстрее; всё рисуется со сдвигом холста
+    ui.cv.oy = -(leave.map_or(0.0, |k| k * k * k * (h as f32 * 0.6)) as i32);
     // шапка читается на любых обоях: полупрозрачная полоса сверху
     ui.cv.fill(R::new(0, 0, w, 96), t.bg.alpha(0.72));
     // ── шапка ──
@@ -478,6 +491,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let lw = ui.w(PX, label) + 50;
         ui.button(R::new((w - lw) / 2, pr.bottom() + 12, lw, 32), label, if done { "" } else { "check" }, Tone::Primary, done, !done, Act::WallPick(wl.cur));
     }
+    ui.cv.oy = 0;
     // ── рука: от краёв к середине, передняя — последней (сверху) ──
     // под рукой — лёгкая тень, чтобы карты читались на любых обоях
     let vh = (300.0 * (h as f32 / 1080.0).clamp(0.55, 1.3)) as i32;
@@ -505,7 +519,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
             ((1.0 - e) * 320.0) as i32
         }
         _ => 0,
-    };
+    } + leave.map_or(0, |k| (k * k * (h as f32 * 0.45 + 160.0)) as i32);
     // по кругу: за последней картой — первая, без конца в обе стороны
     let (rl, rr) = reach_lr(n);
     let mut order: Vec<i32> = (1..=HAND as i32 + 1).rev().flat_map(|d| [-d, d]).collect();
@@ -647,8 +661,25 @@ impl App {
         self.dirty(&SKind::Modal);
     }
 
-    /// закрыть; открыт из настроек — вернуться на вкладку «обои»
+    /// закрыть с уходом: рука опускается, шапка и примерка уезжают вверх, а примеренные обои и цвета растворяются в свои
+    /// (колода уже не рисует свою копию обоев: под ней те же); потом — walls_back_now. Без движения — сразу
     pub fn walls_back(&mut self) {
+        if self.st.modal != Some(Modal::Walls) || !self.st.set.anim() || self.st.walls.tiles.is_empty() {
+            return self.walls_back_now();
+        }
+        if self.st.walls.leaving.is_some() {
+            return;
+        }
+        self.st.walls.leaving = Some(std::time::Instant::now());
+        if self.st.wall_preview.take().is_some() {
+            self.preview_accent(None);
+            self.sync_wall();
+        }
+        self.dirty(&SKind::Modal);
+    }
+
+    /// закрыть сразу; открыт из настроек — вернуться на вкладку «обои»
+    pub fn walls_back_now(&mut self) {
         let back = self.st.walls.back;
         self.close_modal();
         if back {
@@ -789,6 +820,9 @@ impl App {
             self.st.walls.set_at = None;
             self.walls_back();
         }
+        if self.st.walls.leaving.is_some_and(|t| t.elapsed() >= LEAVE) {
+            self.walls_back_now();
+        }
     }
 
     /// F: избранное — сердце на карте, метка на ленте
@@ -922,6 +956,10 @@ impl App {
     }
 
     pub fn walls_key(&mut self, e: &KeyEvent) {
+        // колода уходит: клавиши уже не нужны
+        if self.st.walls.leaving.is_some() {
+            return;
+        }
         let n = self.st.walls.tiles.len();
         let cur = self.st.walls.cur;
         let to = match e.keysym {

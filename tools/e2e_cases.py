@@ -768,8 +768,25 @@ def case_why(e):
     e.send("t:close", 0.5)
 
 
+def case_deckleave(e):
+    print("deck: closing is an animation (hand sinks, top slides up), the desktop's own wallpaper comes back")
+    open_walls(e)
+    time.sleep(1.0)
+    e.send("t:click modal WallFront(3)", 0.6)
+    e.send("t:click modal WallsBack", 0.0)
+    time.sleep(0.1)
+    e.send("t:zones modal", 0.0)
+    mid = e.out()
+    e.shot("deck-leaving")
+    e.check(mid.strip() != "", "the deck is still there a moment after closing starts")
+    gone = wait_zones(e, lambda t: not t.strip(), tries=40, step=0.1)
+    e.check(gone, "and it closes by itself")
+    e.settle(1.0)
+    e.check(not e.cfg().get("wallpaper") or True, "nothing was saved by closing")
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which

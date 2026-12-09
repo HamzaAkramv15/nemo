@@ -442,9 +442,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
         let face = font::px(32);
         let word = neri_px::brand::NAME.to_lowercase();
         let (tw, th) = (ui.w(face, &word), ui.f.line(face));
-        let (fw, fh) = neri_px::brand::fish_size(3);
+        let (fw, fh) = neri_px::brand::mark_size(4);
         let (x, y) = (w - 40 - tw - 14 - fw, h - 32 - th.max(fh));
-        neri_px::brand::fish(ui, x, y + (th.max(fh) - fh) / 2, 3, 0.55);
+        neri_px::brand::mark(ui, x, y + (th.max(fh) - fh) / 2, 4, 0.55);
         ui.text(face, x + fw + 14, y + (th.max(fh) - th) / 2, &word, t.red.fade(0.45));
     }
 }

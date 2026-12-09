@@ -384,6 +384,8 @@ pub struct State {
     pub lock_shake: Option<Instant>,
     pub cal_month: i32,
     pub blink: bool,
+    /// кадр движения знака Neri (0..brand::FRAMES): идёт только там, где знак виден (tick.rs)
+    pub jelly: u8,
     pub wall: Option<std::rc::Rc<crate::gfx::Img>>,
     /// прежние обои на время перехода к новым (DH2): клетки старой картинки тают узором Байера; после перехода — None
     pub wall_prev: Option<std::rc::Rc<crate::gfx::Img>>,
@@ -677,6 +679,7 @@ impl State {
             lock_shake: None,
             cal_month: 0,
             blink: true,
+            jelly: 0,
             wall: None,
             wall_prev: None,
             wall_preview: None,

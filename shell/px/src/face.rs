@@ -79,6 +79,11 @@ pub fn clock<A: Action>(ui: &mut Ui<A>, w: i32, h: i32) -> i32 {
 /// знак рабочего стола (рыбка Neri) в правом нижнем углу; название функции осталось с тех пор,
 /// как здесь был иероглиф, — его зовёт и neri-greet
 pub fn kanji<A: Action>(ui: &mut Ui<A>, w: i32, h: i32) {
-    let (fw, fh) = crate::brand::fish_size(3);
-    crate::brand::fish(ui, w - fw - 28, h - fh - 28, 3, 0.7);
+    kanji_frame(ui, w, h, None);
+}
+
+/// то же, в кадре движения знака (shell: lock.rs); None — неподвижный
+pub fn kanji_frame<A: Action>(ui: &mut Ui<A>, w: i32, h: i32, frame: Option<u8>) {
+    let (fw, fh) = crate::brand::mark_size(4);
+    crate::brand::mark_frame(ui, w - fw - 28, h - fh - 28, 4, 0.7, frame);
 }
