@@ -139,6 +139,26 @@ is not part of this table yet.
 | Uninstall and leftover detection | Not tested | dangerous on the host. Manual in a VM: `./install.sh --uninstall`, then `find ~ -name '*neri*'` |
 | Login screen (greetd, neri-greet) | Installed, not seen running | takes over at the next boot; the start script falls back to the text login if the pixel one fails |
 
+## Bar popups (S2, 2026-12-09)
+
+Each popup has pictures (`neri-shell shot popup:…`, in the golden set and in all eight languages by the fit check) and the states below.
+
+| Popup | States with a picture | Failure says why | Notes |
+|---|---|---|---|
+| Calendar and notifications | month, notification groups, search field (four or more), empty | — | undo for cleared entries (Super+Z), progress cards |
+| Sound | outputs, ports, microphone, per-app volumes, muted | — | wheel on the bar icon, middle click mutes |
+| Network | list, Wi-Fi password field, connecting, failure | yes: NetworkManager's reason is translated (`nm_reason`: wrong password, out of range, …) | forget and QR sharing are not there (P7) |
+| Bluetooth | devices, powered off, no adapter | yes (`bt_err`) | — |
+| Music | cover, flat, both, lyrics, plain, minimal, none; shuffle and repeat | lyrics: «no text found» | several players switch by the name |
+| Weather | forecast, none | «no place» when the city is unknown | the place comes from the time zone |
+| Privacy | camera, microphone, screen use | — | — |
+| System | CPU, memory, GPU, disk, processes link | — | — |
+| Power profile | profiles, active one | the profile service missing is said | — |
+| Tray | icons, menus drawn by the shell | — | overflow menu for many icons: P7 |
+| Control panel | tiles (now with «edit the desktop»), failed tile, music | a tile that did not take says so (waiting, failed states) | — |
+
+Not tried: popups on a second monitor, and with a screen reader reading them (the cards are named for it since this pass).
+
 ## Keyboard audit by surface (KB, 2026-12-09)
 
 Text fields everywhere (shell, Files, the login screen) use one editing code, `neri_px::ui::Field::key`: Ctrl+A/C/X/V, Ctrl+Z/Y, word delete and word moves, Ctrl+U; shortcuts by key position, so they work in the Russian and Arabic layouts; a password field is secret (no copy or cut).
