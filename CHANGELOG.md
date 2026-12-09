@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Updates page:** while Neri installs a new version, the progress bar, the step and the log are now on the main page (they were only inside «advanced»); if the signature of a release does not pass, the page says so and offers «install anyway» instead of silently skipping Neri.
 ## 3.4.3
 
 - **A smaller program, same languages:** the translation tables are now stored deflated and only the language in use is unpacked (English and Russian need just one table); the shell binary shrank by 1.2 MB (15.5 → 14.3 MB), which restores the headroom of the size budget. Nothing is translated differently: a test compares every pair of every language with its source.

@@ -178,11 +178,11 @@ impl Upd {
         if what == "updates-report" {
             u.report = Some(crate::stability::Report { version: "2.1.0".into(), at: now() - 300, open: vec![(12, "Bar is blank after resume on some laptops".into())], closed: 3, newer: "2.1.1".into(), answered: 3, ..Default::default() });
         }
-        if what == "updates-unsigned" {
+        if what == "updates-unsigned" || what == "updates-main-unsigned" {
             i.sig = "unsigned".into();
             u.confirm_force = false;
         }
-        if what == "updates-busy" {
+        if what == "updates-busy" || what == "updates-main-busy" {
             u.busy = Some("[3/8] shell: build from source".into());
             u.log = ["▪ checking what is new", "▪ switching to v2.1.0", "▪ build and install (a few minutes)", "▪ [1/8] update from ~/.local/share/neri/src", "✓ update from ~/.local/share/neri/src 0s", "▪ [2/8] packages", "✓ packages 3s", "▪ [3/8] shell: build from source", "Compiling neri-px v2.1.0", "Compiling neri-files v2.1.0", "Compiling neri-shell v2.1.0"]
                 .iter()

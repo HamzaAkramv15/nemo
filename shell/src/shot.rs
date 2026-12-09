@@ -205,6 +205,8 @@ const TARGETS: &[&str] = &[
     "settings:updates",
     "settings:diag",
     "settings:updates-new",
+    "settings:updates-main-busy",
+    "settings:updates-main-unsigned",
     "settings:updates-report",
     "settings:updates-unsigned",
     "settings:updates-busy",
@@ -766,7 +768,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     // UPD шаг 4: скачано и ждёт перезапуска / уже поставлено на перезапуск
                     let items = vec![it(Group::System, "kernel-core", "7.9.0", Kind::Normal), it(Group::System, "firefox", "151.0", Kind::Security)];
                     st.ups.state = Some(UpdState { checked: neri_px::time::unix_now() - 60, summary: summarize(&items), items, prepared: true, scheduled: arg == "updates-scheduled", ..Default::default() });
-                } else if arg != "updates" {
+                } else if arg != "updates" && !arg.starts_with("updates-main") {
                     st.ups.advanced = true;
                     st.sscroll = (230, "updates");
                 }

@@ -289,7 +289,8 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         ui.cv.text_in(ui.f, PX, R::new(b.x, y - 4, b.w, 18), l, t.ok);
         y += 20;
     }
-    if u.applying || st.upd.busy.is_some() {
+    // «обновляю…» — только когда ниже нет хода установки самой Neri (он говорит то же подробнее)
+    if u.applying || (st.upd.busy.is_some() && u.advanced) {
         ui.cv.text_in(ui.f, PX, R::new(b.x, y - 8, b.w, 18), crate::i18n::tr("обновляю…"), t.red);
         y += 14;
     }
@@ -317,6 +318,39 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         y += 32;
         if open {
             y = list(ui, st, g, R::new(b.x + 30, y, b.w - 30, (b.bottom() - 70 - y).clamp(40, 200)));
+        }
+    }
+    // ── Neri сама: ход установки, итог и отказ подписи видны здесь, а не только под «дополнительно» ──
+    if !u.advanced {
+        let nu = &st.upd;
+        let sig_bad = nu.info.as_ref().filter(|i| i.available && i.err.is_empty() && nu.busy.is_none() && nu.done.is_none()).filter(|i| !i.sig_ok(&st.set.update_verify));
+        if let Some(p) = &nu.busy {
+            let (step, name) = crate::upinstall::step_of(p);
+            let line = crate::tf!("Neri: ставлю — {}", "Neri: installing — {}", "Neri: instalando — {}", name);
+            let line = ui.f.elide(PX, &line, b.w);
+            ui.cv.text_in(ui.f, PX, R::new(b.x, y, b.w, 18), &line, t.red);
+            let v = match step {
+                Some((k, n)) => (k.saturating_sub(1) as f32 + 0.5) / n as f32,
+                None => 0.04,
+            };
+            ui.cv.gauge(R::new(b.x, y + 22, b.w, 8), 40, v.clamp(0.0, 1.0), t.red, t.surface.lerp(t.border, 0.3), 2);
+            y += 38;
+            if !nu.log.is_empty() {
+                crate::updtab::console(ui, R::new(b.x, y, b.w, 120), &nu.log, true);
+                y += 128;
+            }
+        } else if let Some((ok, txt)) = &nu.done {
+            let line = ui.f.elide(PX, &format!("Neri: {txt}"), b.w);
+            ui.cv.text_in(ui.f, PX, R::new(b.x, y, b.w, 18), &line, if *ok { t.ok } else { t.warn });
+            y += 24;
+        } else if let Some(i) = sig_bad {
+            // «обновить сейчас» молча пропускала Neri при плохой подписи: теперь это сказано, и есть кнопка «всё равно»
+            let line = crate::tf!("Neri {}: подпись не проходит ({}) — не ставлю", "Neri {}: the signature does not pass ({}) — not installing", "Neri {}: a assinatura não confere ({}) — não instalo", i.latest, crate::update::sig_text(&i.sig));
+            let line = ui.f.elide(PX, &line, b.w);
+            ui.cv.text_in(ui.f, PX, R::new(b.x, y, b.w, 18), &line, t.warn);
+            let label = if nu.confirm_force { "точно? ещё раз" } else { "ставить всё равно" };
+            ui.button(R::new(b.x, y + 24, 200, 26), label, "down", if nu.confirm_force { Tone::Primary } else { Tone::Plain }, false, true, Act::SCycle("update_force"));
+            y += 60;
         }
     }
     // ── как прошло последнее обновление при перезапуске (UPD шаг 5) ──
