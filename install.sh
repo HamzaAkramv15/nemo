@@ -47,10 +47,13 @@ if [[ ! -f $ROOT/shell/Cargo.toml || ! -f $ROOT/installer/ui.sh ]]; then
     if ((EUID != 0)); then
       if command -v sudo >/dev/null; then su=sudo; elif command -v doas >/dev/null; then su=doas; fi
     fi
-    if [[ -n $pm ]] && { ((EUID == 0)) || [[ -n $su ]]; } && { : </dev/tty; } 2>/dev/null; then
+    # a terminal to ask the password on, or none needed (root, or sudo without a password: unattended installs, VMs)
+    tty=""
+    { : </dev/tty; } 2>/dev/null && tty=/dev/tty
+    if [[ -n $pm ]] && { ((EUID == 0)) || [[ -n $su ]]; } && { [[ -n $tty ]] || ((EUID == 0)) || $su -n true 2>/dev/null; }; then
       echo "nemo: git is needed to fetch the installer, installing it (the administrator password is asked once more later)" >&2
       # shellcheck disable=SC2086 # the command and its arguments
-      $su $pm </dev/tty || { echo "nemo: could not install git; install it yourself and run this again: $su $pm" >&2; exit 1; }
+      $su $pm <"${tty:-/dev/null}" || { echo "nemo: could not install git; install it yourself and run this again: $su $pm" >&2; exit 1; }
     else
       echo "nemo: git is needed to fetch the installer; install it and run this again${pm:+: $su $pm}" >&2
       exit 1

@@ -1830,4 +1830,5 @@ const ES: &[(&str, &str)] = &[
     ("now", "ahora"),
     ("1–4 or arrows · Enter · Esc", "1–4 o flechas · Enter · Esc"),
     ("no built-in screen", "sin pantalla integrada"),
+    ("the shell is not running in this session", "el shell no se ejecuta en esta sesión"),
 ];

@@ -1830,4 +1830,5 @@ const UK: &[(&str, &str)] = &[
     ("now", "зараз"),
     ("1–4 or arrows · Enter · Esc", "1–4 або стрілки · Enter · Esc"),
     ("no built-in screen", "немає вбудованого екрана"),
+    ("the shell is not running in this session", "шел не запущено в цьому сеансі"),
 ];

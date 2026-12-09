@@ -162,7 +162,8 @@ fn line(y: &Sty, mark: &str, what: &str, note: &str) {
         });
         return;
     }
-    let pad = 22usize.saturating_sub(what.chars().count());
+    // длинное имя не налезает на пояснение: хотя бы два пробела (найдено в ВМ: «config.kdlvalidates»)
+    let pad = 22usize.saturating_sub(what.chars().count()).max(2);
     println!("   {mark} {}{}{}", what, " ".repeat(pad), y.dim(note));
 }
 
@@ -279,6 +280,10 @@ fn services(y: &Sty, problems: &mut u32) {
                 Some(who) if want.map(|w| w == who).unwrap_or(true) => line(y, &y.ok("✓"), label, &who),
                 Some(who) => line(y, &y.warn("!"), label, &crate::tf!("держит {}, а не шелл", "owned by {}, not the shell", "controlado por {}, não pelo shell", who)),
                 None if want.is_none() && activatable(&c, name) => line(y, &y.ok("✓"), label, &crate::tf!("запустится по запросу", "starts on demand", "inicia sob demanda")),
+                // шелла нет в этом сеансе (ssh, консоль): это не поломка, а другой сеанс
+                None if want.is_some() && !shell_pids().iter().any(|p| *p != std::process::id()) => {
+                    line(y, &y.dim("·"), label, &crate::tf!("шелл не запущен в этом сеансе", "the shell is not running in this session", "o shell não está rodando nesta sessão"));
+                }
                 None => {
                     *problems += 1;
                     line(y, &y.bad("✕"), label, &crate::tf!("никто не держит {}", "nobody owns {}", "ninguém controla {}", name));

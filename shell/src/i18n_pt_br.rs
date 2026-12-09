@@ -1654,4 +1654,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("now", "agora"),
     ("1–4 or arrows · Enter · Esc", "1–4 ou setas · Enter · Esc"),
     ("no built-in screen", "sem tela embutida"),
+    ("the shell is not running in this session", "o shell não está rodando nesta sessão"),
 ];

@@ -1830,4 +1830,5 @@ const PL: &[(&str, &str)] = &[
     ("now", "teraz"),
     ("1–4 or arrows · Enter · Esc", "1–4 lub strzałki · Enter · Esc"),
     ("no built-in screen", "brak wbudowanego ekranu"),
+    ("the shell is not running in this session", "powłoka nie działa w tej sesji"),
 ];

@@ -51,7 +51,7 @@ is not part of this table yet.
 | No keys known | Unit-tested | | `nokeys` |
 | Install despite a failed signature | Built, not tried by hand | log line format unit-tested; the UI says whether the signature is bad or missing; the terminal asks to type INSTALL | decision is appended to `~/.local/state/nemo/update-overrides.log` |
 | Published release downloads | Tested here | downloaded `SHA256SUMS` and its signature from the public 3.2.0 release, verified against `keys/allowed_signers` | signature OK; assets listed: archive, six `.deb`, loose binaries |
-| Install from the downloaded archive on a clean machine | Not tested | no clean machine | manual: fresh VM, run the one-line installer, then `nemo doctor` |
+| Install from the downloaded archive on a clean machine | **Tested in a VM** (2026-12-09) | `tools/vm.sh` (Fedora 45 Cloud, no git, no desktop), the documented one-liner with `--yes` | first run failed (git bootstrap needed a terminal: fixed); then rc=0 from the 3.3.1 release binaries, niri config validates, `nemo doctor` clean apart from no running shell over ssh. Not yet: a graphical login in the VM |
 | Failed download, corrupted package, interrupted install | Not tested | | manual: disconnect the network during `nemo update apply`; the previous version must stay usable |
 | Rollback | Not tested in this pass | | manual: `nemo update rollback` after an update, then `nemo update status` |
 | GitHub problem reports | Unit-tested on sample data | | not run against the real repository |
