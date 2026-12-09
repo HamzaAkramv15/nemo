@@ -837,9 +837,9 @@ def case_designs(e):
     e.settle(0.5)
     m = e.zones("menu")
     rows = [l for l in m.splitlines() if " Menu(" in l]
-    e.check(len(rows) == 12, f"the widget menu opens with its twelve rows ({len(rows)})")
-    # пункты: 0 дизайн, 1 размер, 2 цвет, 3 подложка, 4–6 переключатели часов, 7 разделитель, 8 «сохранить как новый дизайн»
-    e.click("menu", "Menu(8)")
+    e.check(len(rows) == 15, f"the widget menu opens with its fifteen rows ({len(rows)})")
+    # пункты: 0 дизайн, 1 формат часов, 2 размер, 3 цвет, 4 цвет текста, 5 шрифт, 6 подложка, 7–9 переключатели, 10 разделитель, 11 «сохранить как новый дизайн»
+    e.click("menu", "Menu(11)")
     e.settle(0.8)
     files = sorted(os.listdir(ddir)) if os.path.isdir(ddir) else []
     e.check(len(files) == 1, f"one design file was written ({files})")
@@ -850,7 +850,7 @@ def case_designs(e):
     before = open(os.path.join(ddir, files[0])).read() if files else ""
     e.click(f"widget:{wid}", "WDrag", right=True)
     e.settle(0.5)
-    e.click("menu", "Menu(8)")
+    e.click("menu", "Menu(11)")
     e.settle(0.8)
     files2 = sorted(os.listdir(ddir))
     e.check(len(files2) == 2 and open(os.path.join(ddir, files[0])).read() == before, f"saving again makes a second file and leaves the first alone ({files2})")
