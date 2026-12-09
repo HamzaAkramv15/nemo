@@ -224,7 +224,8 @@ pub enum Act {
     // виджеты
     WDrag(u32),
     /// ручка размера виджета в режиме расстановки
-    WResize(u32),
+    /// ручка размера: виджет и стороны (1 — левая, 2 — правая, 4 — верхняя, 8 — нижняя)
+    WResize(u32, u8),
     WMenu(u32),
     EditDone,
     /// включить режим правки стола (плитка «правка» панели управления)
@@ -259,7 +260,7 @@ impl Act {
     }
 
     pub fn is_drag(&self) -> bool {
-        matches!(self, Act::SSlider(..) | Act::VolSlider | Act::CtlVol | Act::CtlBright | Act::MicSlider | Act::AppVol(_) | Act::MediaSeek | Act::TDrag(_) | Act::TSize(_) | Act::MDrag | Act::WDrag(_) | Act::WResize(_) | Act::DispDrag(_) | Act::SModDrag(..) | Act::SModNew(_))
+        matches!(self, Act::SSlider(..) | Act::VolSlider | Act::CtlVol | Act::CtlBright | Act::MicSlider | Act::AppVol(_) | Act::MediaSeek | Act::TDrag(_) | Act::TSize(_) | Act::MDrag | Act::WDrag(_) | Act::WResize(..) | Act::DispDrag(_) | Act::SModDrag(..) | Act::SModNew(_))
     }
 }
 

@@ -20,7 +20,7 @@ pub const SOURCES: &[(&str, &str)] = &[("cpu", "процессор"), ("ram", "�
 pub const STYLES: &[(&str, &str)] = &[("bars", "столбики"), ("line", "линия"), ("blocks", "клетки"), ("wave", "волна"), ("dots", "точки")];
 pub const ANIMS: &[(&str, &str)] = &[("scroll", "бегущий"), ("rise", "рост"), ("flicker", "мерцание"), ("none", "без анимации")];
 pub const SIZES: &[(&str, &str)] = &[("s", "маленький"), ("m", "средний"), ("l", "большой")];
-pub const COLORS: &[(&str, &str)] = &[("accent", "акцент"), ("bright", "яркий"), ("ok", "зелёный"), ("warn", "жёлтый"), ("text", "белый")];
+pub const COLORS: &[(&str, &str)] = &[("accent", "акцент"), ("bright", "яркий"), ("ok", "зелёный"), ("warn", "жёлтый"), ("text", "белый"), ("#ef5350", "красный"), ("#ff9f43", "оранжевый"), ("#4dd0c8", "бирюзовый"), ("#5aa9ff", "синий"), ("#a78bfa", "фиолетовый"), ("#ff7eb6", "розовый")];
 
 pub fn name_of(list: &[(&'static str, &'static str)], id: &str) -> &'static str {
     list.iter().find(|x| x.0 == id).map(|x| x.1).unwrap_or("?")
@@ -53,6 +53,12 @@ pub fn readable(c: C, bg: C, min: f32) -> C {
 }
 
 pub fn color(t: &Theme, c: &str) -> C {
+    // свой цвет — «#rrggbb»
+    if c.starts_with('#') {
+        if let Some(v) = neri_px::theme::parse_hex(c) {
+            return C::hex(v);
+        }
+    }
     match c {
         "bright" => t.ember,
         "ok" => t.ok,
@@ -70,7 +76,8 @@ pub fn size_of(w: &Widget) -> (i32, i32) {
     crate::widgetkind::canvas(&w.kind, &w.size)
 }
 
-/// класс размера (s / m / l) для содержимого у виджета со своим размером: ближайший по площади к наборным размерам вида
+/// класс размера (s / m / l) для содержимого у виджета со своим размером: самый большой набор, который помещается в карточку по ширине и по
+/// высоте (иначе содержимое вылезало бы за край); не помещается и самый малый — берётся малый
 pub fn size_class(w: &Widget) -> &'static str {
     if w.cw <= 0 || w.ch <= 0 {
         return match w.size.as_str() {
@@ -80,12 +87,15 @@ pub fn size_class(w: &Widget) -> &'static str {
         };
     }
     let Some(k) = crate::widgetkind::get(&w.kind) else { return "m" };
-    let area = (w.cw * w.ch) as f32;
-    let best = k.sizes.iter().enumerate().min_by(|a, b| {
-        let d = |s: &(i32, i32)| ((s.0 * s.1) as f32 / area).ln().abs();
-        d(a.1).partial_cmp(&d(b.1)).unwrap_or(std::cmp::Ordering::Equal)
-    });
-    ["s", "m", "l"][best.map_or(1, |(i, _)| i)]
+    // допуск 8 %: прямоугольник чуть меньше набора после перетаскивания по сетке не должен ронять класс
+    let fits = |s: &(i32, i32)| w.cw * 108 >= s.0 * 100 && w.ch * 108 >= s.1 * 100;
+    ["l", "m", "s"].into_iter().zip([2usize, 1, 0]).find(|(_, i)| fits(&k.sizes[*i])).map_or("s", |(c, _)| c)
+}
+
+/// наименьшая карточка вида (px): малый набор без малой доли — меньше содержимому не поместиться
+pub fn min_card(kind: &str) -> (i32, i32) {
+    let (w, h) = crate::widgetkind::get(kind).map_or((200, 84), |k| k.sizes[0]);
+    (((w * 85 / 100) + 7) / 8 * 8, ((h * 85 / 100) + 7) / 8 * 8)
 }
 
 pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
@@ -102,6 +112,9 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
         "color" => w.color = val.into(),
         "panel" => w.panel = val.into(),
         "design" => w.design = val.into(),
+        "hours" => w.hours = val.into(),
+        "font" => w.font = val.into(),
+        "ink" => w.ink = val.into(),
         "frame" => w.frame = !w.frame,
         "label" => w.label = !w.label,
         "seconds" => w.seconds = !w.seconds,
@@ -797,6 +810,32 @@ pub(crate) fn draw_week(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     week_body(ui, st, inner, c, w.size == "s");
 }
 
+/// нарисовать часть виджета другим шрифтом (семейство ищется один раз и кэшируется): тонкие иероглифы и жирные цифры одного дизайна
+pub(crate) fn with_family<R>(ui: &mut Ui, family: &str, f: impl FnOnce(&mut Ui) -> R) -> R {
+    let mut own = widget_fonts(family);
+    let p: *mut neri_px::font::Fonts = &mut *own;
+    let old: *mut neri_px::font::Fonts = &mut *ui.f;
+    // Box живёт до конца функции; прежний шрифт возвращается на место до выхода
+    ui.f = unsafe { &mut *p };
+    let r = f(ui);
+    ui.f = unsafe { &mut *old };
+    return_widget_fonts(family, own);
+    r
+}
+
+// шрифты семейства для виджета: собираются один раз и ходят туда-обратно (на время рисования виджет забирает их, потом возвращает)
+thread_local! {
+    static WIDGET_FONTS: std::cell::RefCell<std::collections::HashMap<String, Box<neri_px::font::Fonts>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+pub(crate) fn widget_fonts(family: &str) -> Box<neri_px::font::Fonts> {
+    WIDGET_FONTS.with(|m| m.borrow_mut().remove(family)).unwrap_or_else(|| Box::new(neri_px::font::Fonts::with(family)))
+}
+
+pub(crate) fn return_widget_fonts(family: &str, f: Box<neri_px::font::Fonts>) {
+    WIDGET_FONTS.with(|m| m.borrow_mut().insert(family.to_string(), f));
+}
+
 fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
     let id = w.id;
     let t = ui.t;
@@ -809,6 +848,27 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
     if !st.editing {
         ui.zone(r, Act::WDrag(id), Cur::Default);
     }
+    // свои цвет текста, шрифт и формат часов виджета: действуют только на время его рисования
+    let saved_t = ui.t;
+    let saved_h12 = neri_px::time::hour12();
+    if let Some(v) = neri_px::theme::parse_hex(&w.ink).filter(|_| !w.ink.is_empty()) {
+        let ink = C::hex(v);
+        ui.t.text = ink;
+        ui.t.text_hi = ink;
+        ui.t.text_dim = ink.lerp(saved_t.bg, 0.35);
+        ui.t.text_faint = ink.lerp(saved_t.bg, 0.55);
+    }
+    if matches!(w.hours.as_str(), "12" | "24") {
+        neri_px::time::set_hour12(w.hours == "12");
+    }
+    let mut own_fonts = if w.font.is_empty() { None } else { Some(widget_fonts(&w.font)) };
+    let saved_f: Option<*mut neri_px::font::Fonts> = own_fonts.as_mut().map(|f| {
+        let p: *mut neri_px::font::Fonts = &mut **f;
+        let old: *mut neri_px::font::Fonts = &mut *ui.f;
+        // шрифт на время рисования этого виджета: Fonts лежит в Box, который живёт до конца функции
+        ui.f = unsafe { &mut *p };
+        old
+    });
     if let Some(k) = crate::widgetkind::get(&w.kind) {
         if w.cw > 0 && w.ch > 0 {
             // свой размер: содержимое берёт ближайший класс размера, а раскладывается по настоящему прямоугольнику
@@ -820,22 +880,47 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
         }
     }
 
+    if let Some(old) = saved_f {
+        ui.f = unsafe { &mut *old };
+    }
+    if let Some(f) = own_fonts {
+        return_widget_fonts(&w.font, f);
+    }
+    neri_px::time::set_hour12(saved_h12);
+    ui.t = saved_t;
+
     // режим расстановки: рамка, весь виджет — ручка; ПКМ — настройки
     if st.editing {
         ui.cv.fill(r, t.red.fade(0.08));
         ui.cv.outline(r, t.red, 2);
-        let tag = R::new(r.x + 2, r.y + 2, 120, 22);
+        // имя и размер карточки: «часы · 300 × 150»
+        let (vw, vh) = (sw - 2 * MARGIN, sh - RISE - MARGIN);
+        let label = format!("{} · {vw} × {vh}", crate::i18n::tr(crate::widgetkind::name(&w.kind)));
+        let tw = ui.f.width(PX, &label) + 16;
+        let tag = R::new(r.x + 16, r.y + 2, tw, 22);
         ui.cv.fill(tag, t.red);
-        ui.text_in(PX, R::new(tag.x + 6, tag.y, tag.w, tag.h), crate::widgetkind::name(&w.kind), t.on_accent);
+        ui.text_in(PX, R::new(tag.x + 8, tag.y, tag.w, tag.h), &label, t.on_accent);
         ui.zone(r, Act::WDrag(id), Cur::Grab);
         ui.button(R::new(r.right() - 28, r.y + 4, 24, 22), "", "gear", Tone::Primary, false, true, Act::WMenu(id));
-        // ручка размера: уголок справа снизу; тянешь — карточка становится любым прямоугольником (сетка 8 px, Shift — свободно)
-        let g = R::new(r.right() - 18, r.bottom() - 18, 18, 18);
-        ui.cv.fill(g, t.red);
-        for i in 0..3 {
-            ui.cv.fill(R::new(g.x + 5 + i * 4, g.bottom() - 4 - i * 4, 2, 2 + i * 4), t.on_accent);
+        // восемь ручек размера — тонированные квадраты по углам и серединам сторон: тянешь любую, карточка становится любым прямоугольником
+        // (сетка 8 px, Shift — свободно); левая и верхняя ручки двигают и сам виджет
+        let hs = 12;
+        let (cx, cy) = (r.x + r.w / 2 - hs / 2, r.y + r.h / 2 - hs / 2);
+        let handles = [
+            (R::new(r.x, r.y, hs, hs), 5u8),
+            (R::new(cx, r.y, hs, hs), 4),
+            (R::new(r.right() - hs, r.y, hs, hs), 6),
+            (R::new(r.x, cy, hs, hs), 1),
+            (R::new(r.right() - hs, cy, hs, hs), 2),
+            (R::new(r.x, r.bottom() - hs, hs, hs), 9),
+            (R::new(cx, r.bottom() - hs, hs, hs), 8),
+            (R::new(r.right() - hs, r.bottom() - hs, hs, hs), 10),
+        ];
+        for (g, mask) in handles {
+            ui.cv.fill(g, t.red.alpha(0.92));
+            ui.cv.outline(g, t.on_accent, 1);
+            ui.zone(g, Act::WResize(id, mask), Cur::Grab);
         }
-        ui.zone(g, Act::WResize(id), Cur::Grab);
     }
     ui.cv.ox -= MARGIN;
 }

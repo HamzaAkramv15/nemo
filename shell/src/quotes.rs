@@ -14,8 +14,8 @@ pub struct Quote {
     pub who: String,
 }
 
-/// короткие, проверяемые по источнику
-const BUILTIN: [(&str, &str); 12] = [
+/// проверяемые по источнику; народные — подписаны «Proverb». Порядок: первые двенадцать — прежние (картинки в эталонах берут их по номеру)
+const BUILTIN: &[(&str, &str)] = &[
     ("I think, therefore I am.", "René Descartes"),
     ("The unexamined life is not worth living.", "Socrates, in Plato's Apology"),
     ("A journey of a thousand miles begins with a single step.", "Lao Tzu"),
@@ -28,10 +28,102 @@ const BUILTIN: [(&str, &str); 12] = [
     ("Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.", "Antoine de Saint-Exupéry"),
     ("Make it work, make it right, make it fast.", "Kent Beck"),
     ("Stay hungry, stay foolish.", "Whole Earth Catalog"),
+    ("The only thing we have to fear is fear itself.", "Franklin D. Roosevelt"),
+    ("Well begun is half done.", "Proverb"),
+    ("Know thyself.", "Inscription at Delphi"),
+    ("Fortune favors the bold.", "Latin proverb"),
+    ("Knowledge is power.", "Francis Bacon"),
+    ("We are what we repeatedly do. Excellence, then, is not an act, but a habit.", "Will Durant"),
+    ("Imagination is more important than knowledge.", "Albert Einstein"),
+    ("Nothing in life is to be feared, it is only to be understood.", "Marie Curie"),
+    ("If I have seen further, it is by standing on the shoulders of giants.", "Isaac Newton"),
+    ("The important thing is not to stop questioning.", "Albert Einstein"),
+    ("What I cannot create, I do not understand.", "Richard Feynman"),
+    ("The first principle is that you must not fool yourself, and you are the easiest person to fool.", "Richard Feynman"),
+    ("Not all those who wander are lost.", "J. R. R. Tolkien"),
+    ("It is a far, far better thing that I do, than I have ever done.", "Charles Dickens"),
+    ("All happy families are alike; each unhappy family is unhappy in its own way.", "Leo Tolstoy"),
+    ("So we beat on, boats against the current, borne back ceaselessly into the past.", "F. Scott Fitzgerald"),
+    ("The only way to do great work is to love what you do.", "Steve Jobs"),
+    ("Genius is one per cent inspiration, ninety-nine per cent perspiration.", "Thomas Edison"),
+    ("Simplicity is prerequisite for reliability.", "Edsger W. Dijkstra"),
+    ("Testing shows the presence, not the absence of bugs.", "Edsger W. Dijkstra"),
+    ("Debugging is twice as hard as writing the code in the first place.", "Brian Kernighan"),
+    ("Controlling complexity is the essence of computer programming.", "Brian Kernighan"),
+    ("There are only two hard things in Computer Science: cache invalidation and naming things.", "Phil Karlton"),
+    ("Any sufficiently advanced technology is indistinguishable from magic.", "Arthur C. Clarke"),
+    ("The future is already here; it's just not evenly distributed.", "William Gibson"),
+    ("Software is eating the world.", "Marc Andreessen"),
+    ("Unix was not designed to stop its users from doing stupid things, as that would also stop them from doing clever things.", "Doug Gwyn"),
+    ("The most dangerous phrase in the language is: we've always done it this way.", "Grace Hopper"),
+    ("It is easier to ask forgiveness than it is to get permission.", "Grace Hopper"),
+    ("A ship in harbor is safe, but that is not what ships are built for.", "John A. Shedd"),
+    ("The best time to plant a tree was twenty years ago. The second best time is now.", "Proverb"),
+    ("Rome was not built in a day.", "Proverb"),
+    ("A rolling stone gathers no moss.", "Proverb"),
+    ("Where there is a will, there is a way.", "Proverb"),
+    ("Actions speak louder than words.", "Proverb"),
+    ("The pen is mightier than the sword.", "Edward Bulwer-Lytton"),
+    ("Slow and steady wins the race.", "Aesop"),
+    ("Look before you leap.", "Proverb"),
+    ("Practice makes perfect.", "Proverb"),
+    ("Little strokes fell great oaks.", "Proverb"),
+    ("Well done is better than well said.", "Benjamin Franklin"),
+    ("Lost time is never found again.", "Benjamin Franklin"),
+    ("Courage is grace under pressure.", "Ernest Hemingway"),
+    ("The only limit to our realization of tomorrow will be our doubts of today.", "Franklin D. Roosevelt"),
+    ("He who knows that enough is enough will always have enough.", "Lao Tzu"),
+    ("Nature does not hurry, yet everything is accomplished.", "Lao Tzu"),
+    ("Knowing others is intelligence; knowing yourself is true wisdom.", "Lao Tzu"),
+    ("He who has a why to live can bear almost any how.", "Friedrich Nietzsche"),
+    ("That which does not kill us makes us stronger.", "Friedrich Nietzsche"),
+    ("Without music, life would be a mistake.", "Friedrich Nietzsche"),
+    ("Hell is other people.", "Jean-Paul Sartre"),
+    ("One must imagine Sisyphus happy.", "Albert Camus"),
+    ("Man is condemned to be free.", "Jean-Paul Sartre"),
+    ("The limits of my language mean the limits of my world.", "Ludwig Wittgenstein"),
+    ("Whereof one cannot speak, thereof one must be silent.", "Ludwig Wittgenstein"),
+    ("Happiness depends upon ourselves.", "Aristotle"),
+    ("The beginning is the most important part of the work.", "Plato"),
+    ("Do what you can, with what you have, where you are.", "Theodore Roosevelt"),
+    ("The good thing about science is that it's true whether or not you believe in it.", "Neil deGrasse Tyson"),
+    ("Look up at the stars and not down at your feet.", "Stephen Hawking"),
+    ("I am among those who think that science has great beauty.", "Marie Curie"),
+    ("Life is like riding a bicycle. To keep your balance, you must keep moving.", "Albert Einstein"),
+    ("The purpose of our lives is to be happy.", "Dalai Lama"),
+    ("I have always imagined that Paradise will be a kind of library.", "Jorge Luis Borges"),
+    ("A reader lives a thousand lives before he dies.", "George R. R. Martin"),
+    ("Not everything that is faced can be changed, but nothing can be changed until it is faced.", "James Baldwin"),
+    ("I am not afraid of storms, for I am learning how to sail my ship.", "Louisa May Alcott"),
+    ("Don't count the days, make the days count.", "Muhammad Ali"),
+    ("All models are wrong, but some are useful.", "George Box"),
+    ("The purpose of abstraction is not to be vague, but to create a new semantic level in which one can be absolutely precise.", "Edsger W. Dijkstra"),
+    ("Beware of bugs in the above code; I have only proved it correct, not tried it.", "Donald Knuth"),
+    ("The art of programming is the art of organizing complexity.", "Edsger W. Dijkstra"),
+    ("Simplicity is the soul of efficiency.", "Austin Freeman"),
+    ("Less is more.", "Ludwig Mies van der Rohe"),
+    ("Form follows function.", "Louis Sullivan"),
+    ("Art is the lie that enables us to realize the truth.", "Pablo Picasso"),
+    ("I must not fear. Fear is the mind-killer.", "Frank Herbert"),
+    ("Space is big. You just won't believe how vastly, hugely, mind-bogglingly big it is.", "Douglas Adams"),
+    ("Don't Panic.", "Douglas Adams"),
+    ("The sky above the port was the color of television, tuned to a dead channel.", "William Gibson"),
+    ("Knowing is not enough; we must apply.", "Johann Wolfgang von Goethe"),
+    ("Great things are done by a series of small things brought together.", "Vincent van Gogh"),
+    ("I dream my painting and I paint my dream.", "Vincent van Gogh"),
+    ("A man who dares to waste one hour of time has not discovered the value of life.", "Charles Darwin"),
+    ("Ancora imparo: I am still learning.", "Michelangelo"),
+    ("Never put off to tomorrow what you can do today.", "Thomas Jefferson"),
+    ("In the end, we will remember not the words of our enemies, but the silence of our friends.", "Martin Luther King Jr."),
+    ("Injustice anywhere is a threat to justice everywhere.", "Martin Luther King Jr."),
+    ("The arc of the moral universe is long, but it bends toward justice.", "Martin Luther King Jr."),
+    ("It always takes longer than you expect, even when you take into account Hofstadter's Law.", "Douglas Hofstadter"),
+    ("The best code is no code at all.", "Jeff Atwood"),
+    ("Adding manpower to a late software project makes it later.", "Fred Brooks"),
 ];
 
-/// ことわざ: японский текст и его смысл
-pub const PROVERBS: [(&str, &str); 12] = [
+/// ことわざ: японский текст и его смысл (первые двенадцать — прежние)
+pub const PROVERBS: &[(&str, &str)] = &[
     ("七転び八起き", "Fall seven times, get up eight."),
     ("一期一会", "One time, one meeting: treasure every encounter."),
     ("初心忘るべからず", "Never forget your beginner's spirit."),
@@ -44,6 +136,30 @@ pub const PROVERBS: [(&str, &str); 12] = [
     ("百聞は一見に如かず", "Seeing once beats hearing a hundred times."),
     ("知らぬが仏", "Not knowing is bliss."),
     ("雨降って地固まる", "After the rain, the ground hardens."),
+    ("案ずるより産むが易し", "Giving birth is easier than worrying about it."),
+    ("笑う門には福来る", "Fortune comes to a merry house."),
+    ("千里の道も一歩から", "A journey of a thousand ri starts with a single step."),
+    ("袖振り合うも多生の縁", "Even a brush of sleeves is fate from past lives."),
+    ("灯台下暗し", "It is dark at the foot of the lighthouse."),
+    ("犬も歩けば棒に当たる", "A dog that walks about may meet a stick: luck comes to the active."),
+    ("木を見て森を見ず", "Seeing the trees, not the forest."),
+    ("郷に入っては郷に従え", "When in a village, follow the village."),
+    ("論より証拠", "Proof over argument."),
+    ("失敗は成功のもと", "Failure is the root of success."),
+    ("好きこそものの上手なれ", "What one loves, one gets good at."),
+    ("温故知新", "Learn the new by studying the old."),
+    ("十人十色", "Ten people, ten colours: everyone is different."),
+    ("以心伝心", "Understanding from heart to heart, without words."),
+    ("一石二鳥", "Two birds with one stone."),
+    ("光陰矢の如し", "Time flies like an arrow."),
+    ("能ある鷹は爪を隠す", "A skilled hawk hides its claws."),
+    ("井の中の蛙大海を知らず", "A frog in a well does not know the ocean."),
+    ("備えあれば憂いなし", "If you are prepared, you have nothing to fear."),
+    ("早起きは三文の徳", "Rising early is worth a little extra."),
+    ("終わり良ければ全て良し", "All is well that ends well."),
+    ("可愛い子には旅をさせよ", "Send a dear child on a journey."),
+    ("虎穴に入らずんば虎子を得ず", "Without entering the tiger's den, you will not get the cub."),
+    ("二兎を追う者は一兎をも得ず", "Chase two hares and you catch neither."),
 ];
 
 pub fn file() -> std::path::PathBuf {
@@ -104,8 +220,15 @@ fn day_number() -> i64 {
     crate::widgets::days_from_civil(tm.year, tm.mon, tm.day)
 }
 
+/// номер фразы дня: шаг 37 по кругу (n и 37 взаимно просты — каждая фраза выйдет ровно раз за n дней), чтобы соседние дни не были соседями
+/// в списке; у образцов для картинок (`shot`) — номер как есть
 pub fn of_the_day(n: usize, day: i64) -> usize {
-    if n == 0 { 0 } else { day.rem_euclid(n as i64) as usize }
+    if n == 0 {
+        return 0;
+    }
+    let mock = MOCK_DAY.lock().ok().is_some_and(|m| m.is_some());
+    let stride: i64 = if mock || n % 37 == 0 { 1 } else { 37 };
+    (day.rem_euclid(n as i64) * stride).rem_euclid(n as i64) as usize
 }
 
 
@@ -208,9 +331,11 @@ pub(crate) fn draw(ui: &mut Ui, st: &crate::app::State, w: &Widget, r: R, c: C) 
 fn washi(ui: &mut Ui, w: &Widget, r: R, c: C, pad: i32) {
     let t = ui.t;
     let (jp, meaning) = PROVERBS[of_the_day(PROVERBS.len(), day_number())];
-    let face = if w.size == "s" { font::jp(16) } else { font::jp(32) };
+    // длинные пословицы (больше девяти знаков) — мелким кеглем, чтобы столбцов не стало слишком много
+    let big = w.size != "s" && jp.chars().count() <= 9;
+    let face = if big { font::jp(32) } else { font::jp(16) };
     // клетка знака квадратная: высота строки шрифта с запасом дала бы по два знака в столбце
-    let lh = if w.size == "s" { 18 } else { 34 };
+    let lh = if big { 34 } else { 18 };
     let per_col = ((r.h - 2 * pad) / lh).max(1) as usize;
     let chars: Vec<char> = jp.chars().collect();
     let cols = chars.len().div_ceil(per_col);
@@ -251,16 +376,34 @@ mod tests {
     #[test]
     fn the_quote_changes_by_day_and_stays_in_range() {
         assert_eq!(of_the_day(12, 0), 0);
-        assert_eq!(of_the_day(12, 13), 1);
-        assert_ne!(of_the_day(12, 100), of_the_day(12, 101));
+        assert_ne!(of_the_day(106, 100), of_the_day(106, 101));
         assert_eq!(of_the_day(0, 5), 0);
         assert!(of_the_day(12, -3) < 12);
+        // каждая фраза выходит ровно раз за круг
+        let n = BUILTIN.len();
+        let mut seen = std::collections::BTreeSet::new();
+        for d in 0..n as i64 {
+            seen.insert(of_the_day(n, 20_000 + d));
+        }
+        assert_eq!(seen.len(), n);
+    }
+
+    #[test]
+    fn there_are_a_hundred_quotes_and_dozens_of_proverbs() {
+        assert!(BUILTIN.len() >= 100, "{}", BUILTIN.len());
+        assert!(PROVERBS.len() >= 30);
+        // без повторов
+        let mut t: Vec<&str> = BUILTIN.iter().map(|q| q.0).collect();
+        t.sort();
+        t.dedup();
+        assert_eq!(t.len(), BUILTIN.len());
+        assert!(BUILTIN.iter().all(|(t, a)| !t.is_empty() && !a.is_empty()));
     }
 
     #[test]
     fn every_proverb_has_japanese_text_and_a_meaning() {
-        for (jp, en) in PROVERBS {
-            assert!(!jp.is_ascii() && !en.is_empty() && jp.chars().count() <= 12, "{jp}");
+        for (jp, en) in PROVERBS.iter().copied() {
+            assert!(!jp.is_ascii() && !en.is_empty() && jp.chars().count() <= 14, "{jp}");
         }
     }
 }

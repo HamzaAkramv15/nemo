@@ -9,6 +9,9 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Per-widget text colour, font and clock format:** every widget's menu now has «text colour», «font» and, for clocks, «hour format» (system, 24 or 12 hours); the accent choice has six more colours. They apply to that widget only.
+- **Resizing no longer breaks widgets:** a widget with its own size picks the largest size class that fits the card (it used to pick the nearest by area, so content could spill out) and cannot be made smaller than its kind can show.
+- **Quotes:** over 100 quotes (proverbs labelled as such) and 36 Japanese proverbs, one a day in a scrambled order so neighbouring days differ.
 - **Install designs from others:** `neri design import FILE|https://…` installs a shared widget design as data (kind, design, size, colours; never code: scripts are refused, 64 KB at most), with its author, licence and source kept and shown by `neri design list`; it always becomes a new entry in your library. `neri design export ID` prints one to share.
 - **Pointer settings (new page: settings → devices → pointer):** speed and acceleration of the mouse and of the touchpad, tap to click and phone-style scrolling. There were no input settings at all before (the mouse was fixed to a flat profile, the touchpad to the system defaults). Defaults stay exactly as they were; changes apply at once through `input.kdl`.
 - **Widgets of any size:** in edit mode every widget has a grip in its bottom-right corner; drag it to make the card any rectangle (8 px grid, hold Shift for free). The content picks the nearest size class for its type; choosing a size in the menu goes back to the preset.

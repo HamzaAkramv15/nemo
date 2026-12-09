@@ -145,9 +145,13 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:clock-custom",
+    "widget:clock-serif",
+    "widget:graph-custom",
+    "widget:quote-custom",
     "widget:clock-koku",
-    "widget:clock-koku-s",
-    "widget:clock-koku-l",
+    "widget:clock-koku-wide",
+    "widget:clock-koku-sq",
     "widget:clock-koku-framed",
     "widget:year",
     "widget:year-s",
@@ -1158,6 +1162,8 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     // у «двойного часа» подложки нет, как на образце; clock-koku-framed — с подложкой
                     if dv == "koku" {
                         w.frame = zv == "framed";
+                        // высокая карточка, как при добавлении из галереи; -wide — широкая низкая, -sq — квадрат
+                        (w.cw, w.ch) = match zv { "wide" => (360, 120), "sq" => (200, 200), _ => (168, 250) };
                     }
                     w.size = if matches!(zv, "s" | "l") { zv.into() } else { "m".into() };
                     w.date = true;
@@ -1191,6 +1197,13 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 } else if var.ends_with("-l") {
                     w.size = "l".into();
                 }
+            }
+            if var == "serif" {
+                w.font = "Liberation Serif".into();
+            }
+            if var == "custom" {
+                // свой размер карточки: широкий и низкий
+                (w.cw, w.ch) = (320, 96);
             }
             if k == "countdown" {
                 // сегодня 2026-12-09; события: Новый год (23 дня), 14 марта, 4 июля; -today — событие сегодня; -empty — без своих дат

@@ -50,6 +50,13 @@ pub const COLOR: Opt = Opt::Choice { key: "color", label: "цвет", icon: "ima
 /// стиль подложки виджета: пустое значение — общий из настроек
 const PANEL_VALUES: Values = &[("", "как у всех"), ("glass", "стекло"), ("frost", "иней"), ("solid", "плотная"), ("pixel", "пиксельный"), ("outline", "контур"), ("glow", "свечение")];
 pub const PANEL: Opt = Opt::Choice { key: "panel", label: "стиль подложки", icon: "image", values: PANEL_VALUES };
+/// цвет текста, шрифт и (у часов) формат часов: свои у каждого виджета; пусто — как у темы и шелла
+const INK_VALUES: Values = &[("", "как в теме"), ("#ffffff", "белый"), ("#111111", "чёрный"), ("#f3e9d2", "тёплый"), ("#d6e4ff", "холодный")];
+pub const INK: Opt = Opt::Choice { key: "ink", label: "цвет текста", icon: "image", values: INK_VALUES };
+const FONT_VALUES: Values = &[("", "как у шелла"), ("sans", "sans"), ("Monocraft", "Monocraft"), ("DotGothic16", "DotGothic16"), ("JetBrains Mono", "JetBrains Mono"), ("Noto Serif", "Noto Serif")];
+pub const FONT: Opt = Opt::Choice { key: "font", label: "шрифт", icon: "grid", values: FONT_VALUES };
+const HOURS_VALUES: Values = &[("", "как в системе"), ("24", "24 часа"), ("12", "12 часов")];
+const HOURS: Opt = Opt::Choice { key: "hours", label: "формат часов", icon: "clock", values: HOURS_VALUES };
 pub const FRAME: Opt = Opt::Toggle { key: "frame", label: "подложка" };
 
 pub struct Kind {
@@ -76,7 +83,7 @@ const NO_DESIGNS: &[(&str, &str)] = &[];
 use Need::*;
 
 pub const REGISTRY: &[Kind] = &[
-    Kind { id: "clock", name: "часы", sizes: [(252, 130), (260, 152), (320, 196)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SECONDS, DATE], designs: crate::clockdesign::DESIGNS, draw: w::draw_clock },
+    Kind { id: "clock", name: "часы", sizes: [(252, 130), (260, 152), (320, 196)], needs: &[Seconds], card: false, in_wizard: true, opts: &[HOURS, SECONDS, DATE], designs: crate::clockdesign::DESIGNS, draw: w::draw_clock },
     Kind { id: "graph", name: "график", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SOURCE, STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_graph },
     Kind { id: "net", name: "сеть", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_net },
     Kind { id: "media", name: "музыка", sizes: [(320, 96), (400, 120), (500, 154)], needs: &[Media], card: false, in_wizard: true, opts: &[EQUALIZER, LABEL], designs: NO_DESIGNS, draw: w::draw_media },
@@ -143,7 +150,7 @@ pub fn options(kind: &str) -> (Vec<Opt>, Vec<Opt>) {
     if let Some(k) = get(kind).filter(|k| k.designs.len() > 1) {
         choices.insert(0, Opt::Choice { key: "design", label: "дизайн", icon: "eye", values: k.designs });
     }
-    choices.extend([SIZE, COLOR, PANEL]);
+    choices.extend([SIZE, COLOR, INK, FONT, PANEL]);
     let mut toggles = vec![FRAME];
     toggles.extend(own.iter().copied().filter(|o| matches!(o, Opt::Toggle { .. })));
     (choices, toggles)
@@ -171,6 +178,9 @@ pub fn value<'a>(w: &'a Widget, key: &str) -> &'a str {
         "color" => &w.color,
         "panel" => &w.panel,
         "design" => &w.design,
+        "hours" => &w.hours,
+        "font" => &w.font,
+        "ink" => &w.ink,
         _ => "",
     }
 }
@@ -249,17 +259,17 @@ mod tests {
             };
             (c.iter().map(name).collect(), t.iter().map(name).collect())
         };
-        assert_eq!(keys("graph"), (vec!["source", "style", "anim", "size", "color", "panel"], vec!["frame", "label"]));
-        assert_eq!(keys("net"), (vec!["style", "anim", "size", "color", "panel"], vec!["frame", "label"]));
-        assert_eq!(keys("media"), (vec!["style", "size", "color", "panel"], vec!["frame", "label"]));
-        assert_eq!(keys("clock"), (vec!["design", "size", "color", "panel"], vec!["frame", "seconds", "date"]));
-        assert_eq!(keys("script"), (vec!["script", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("cal"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("quote"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("year"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("note"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("countdown"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
-        assert_eq!(keys("moon"), (vec!["design", "size", "color", "panel"], vec!["frame"]));
+        assert_eq!(keys("graph"), (vec!["source", "style", "anim", "size", "color", "ink", "font", "panel"], vec!["frame", "label"]));
+        assert_eq!(keys("net"), (vec!["style", "anim", "size", "color", "ink", "font", "panel"], vec!["frame", "label"]));
+        assert_eq!(keys("media"), (vec!["style", "size", "color", "ink", "font", "panel"], vec!["frame", "label"]));
+        assert_eq!(keys("clock"), (vec!["design", "hours", "size", "color", "ink", "font", "panel"], vec!["frame", "seconds", "date"]));
+        assert_eq!(keys("script"), (vec!["script", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("cal"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("quote"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("year"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("note"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("countdown"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
+        assert_eq!(keys("moon"), (vec!["design", "size", "color", "ink", "font", "panel"], vec!["frame"]));
     }
 
     #[test]

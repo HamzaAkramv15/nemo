@@ -99,6 +99,15 @@ pub struct Widget {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub design: String,
     /// свой размер карточки в px (тянется за уголок в режиме расстановки); 0 — размер из набора s / m / l
+    /// формат часов этого виджета: пусто — как в системе, «12» или «24»
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub hours: String,
+    /// свой шрифт виджета (семейство); пусто — как у шелла
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub font: String,
+    /// цвет текста виджета (#rrggbb); пусто — по теме
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub ink: String,
     #[serde(skip_serializing_if = "is_zero")]
     pub cw: i32,
     #[serde(skip_serializing_if = "is_zero")]
@@ -129,6 +138,9 @@ impl Default for Widget {
             layout: String::new(),
             panel: String::new(),
             design: String::new(),
+            hours: String::new(),
+            font: String::new(),
+            ink: String::new(),
             cw: 0,
             ch: 0,
             fx: -1.0,

@@ -124,7 +124,7 @@ impl App {
                 if let Some(z) = z {
                     // тащим от того места, где поверхность реально стоит
                     let start = (sx, sy);
-                    self.press = Some(Press { sid, act: z.act.clone(), button, x, y, zone: z.r, ax: x + sx as f64, ay: y + sy as f64, moved: false, start, origin: (sx, sy) });
+                    self.press = Some(Press { sid, act: z.act.clone(), button, x, y, zone: z.r, ax: x + sx as f64, ay: y + sy as f64, moved: false, start, origin: (sx, sy), size0: self.surfs.get(&sid).map(|s| (s.w, s.h)).unwrap_or((0, 0)) });
                     if z.act.is_drag() && button == 0x110 {
                         self.on_drag(x, y);
                     }
@@ -255,24 +255,49 @@ impl App {
                 }
                 return;
             }
-            Act::WResize(id) => {
+            Act::WResize(id, mask) => {
                 if p.moved {
-                    let (pax, pay) = (p.ax, p.ay);
-                    let Some((out, sx, sy)) = self.surfs.get(&sid).map(|s| (s.output.clone(), s.applied.0, s.applied.1)) else { return };
+                    let (start, size0) = (p.start, p.size0);
+                    let Some(out) = self.surfs.get(&sid).map(|s| s.output.clone()) else { return };
                     let (ow, oh) = self.output_size(&out);
-                    use crate::widgets::{MARGIN, RISE};
-                    // правый нижний угол карточки идёт за указателем (ручка шире на 6 px от самого угла)
-                    let (mut cw, mut ch) = (((pax + dx) - sx as f64 - MARGIN as f64 + 6.0).round() as i32, ((pay + dy) - sy as f64 - RISE as f64 + 6.0).round() as i32);
-                    if !self.mods.shift {
-                        (cw, ch) = ((cw + 4) / 8 * 8, (ch + 4) / 8 * 8);
+                    use crate::widgets::{visible, MARGIN, RISE};
+                    // карточка при нажатии; тянется та сторона, чья ручка схвачена
+                    let c0 = visible(start.0, start.1, size0.0, size0.1);
+                    let snap = |v: i32| if self.mods.shift { v } else { (v + 4) / 8 * 8 };
+                    let (mut l, mut r, mut t, mut b) = (c0.x, c0.right(), c0.y, c0.bottom());
+                    if mask & 1 != 0 {
+                        l = snap(c0.x + dx.round() as i32);
                     }
-                    let (minw, minh) = (120, 56);
-                    cw = cw.clamp(minw, (ow - sx - MARGIN).max(minw));
-                    ch = ch.clamp(minh, (oh - sy - RISE).max(minh));
+                    if mask & 2 != 0 {
+                        r = snap(c0.right() + dx.round() as i32);
+                    }
+                    if mask & 4 != 0 {
+                        t = snap(c0.y + dy.round() as i32);
+                    }
+                    if mask & 8 != 0 {
+                        b = snap(c0.bottom() + dy.round() as i32);
+                    }
+                    let kind = self.st.set.widgets.iter().find(|w| w.id == id).map(|w| w.kind.clone()).unwrap_or_default();
+                    let (minw, minh) = crate::widgets::min_card(&kind);
+                    if r - l < minw {
+                        if mask & 1 != 0 { l = r - minw } else { r = l + minw }
+                    }
+                    if b - t < minh {
+                        if mask & 4 != 0 { t = b - minh } else { b = t + minh }
+                    }
+                    // не за край монитора
+                    let (l2, t2) = (l.max(0), t.max(0));
+                    (r, b) = (r.min(ow), b.min(oh));
+                    (l, t) = (l2.min(r - minw), t2.min(b - minh));
                     let mut changed = false;
                     if let Some(w) = self.st.set.widget_mut(id) {
-                        if (w.cw, w.ch) != (cw, ch) {
-                            (w.cw, w.ch) = (cw, ch);
+                        let (nx, ny, nw, nh) = (l - MARGIN, t - RISE, r - l, b - t);
+                        if (w.cw, w.ch, w.x, w.y) != (nw, nh, nx, ny) {
+                            (w.cw, w.ch, w.x, w.y) = (nw, nh, nx, ny);
+                            if ow > 0 && oh > 0 {
+                                w.fx = nx as f32 / ow as f32;
+                                w.fy = ny as f32 / oh as f32;
+                            }
                             changed = true;
                         }
                     }
@@ -366,7 +391,7 @@ impl App {
             // ползунок отпустили: теперь пересчитать обои (если это был их ползунок)
             self.sync_wall();
         }
-        if let Act::WResize(_) = p.act {
+        if let Act::WResize(..) = p.act {
             // размер записывается, как отпустили; обои под виджетом другие
             self.widget_contrast();
             self.save_now();
