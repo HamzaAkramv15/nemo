@@ -199,6 +199,8 @@ const TARGETS: &[&str] = &[
     "settings:login-fail",
     "settings:login-none",
     "settings:notif",
+    "settings:changed",
+    "settings:changed-some",
     "settings:system-scroll",
     "settings:updates",
     "settings:diag",
@@ -734,6 +736,14 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                         _ => "2026-11-07 10:59:43 ok 412".into(),
                     },
                 };
+            }
+            // страница «изменённое»: несколько отличий от заводского
+            if arg == "changed-some" {
+                st.stab = "changed";
+                st.set.bar_pills = true;
+                st.set.accent = "#c82828".into();
+                st.set.dnd = true;
+                st.set.notif_max = 5;
             }
             if arg.starts_with("updates") {
                 // образец, а не то, что стоит на этой машине

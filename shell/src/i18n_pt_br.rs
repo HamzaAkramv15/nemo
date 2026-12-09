@@ -1659,4 +1659,8 @@ const PT_BR: &[(&str, &str)] = &[
     ("no built-in screen", "sem tela embutida"),
     ("the shell is not running in this session", "o shell não está rodando nesta sessão"),
     ("search notifications", "buscar notificações"),
+    ("changed", "alterado"),
+    ("changed — what differs from the factory settings", "alterado — o que difere das configurações de fábrica"),
+    ("everything is as from the factory", "tudo como de fábrica"),
+    ("search keys", "buscar atalhos"),
 ];

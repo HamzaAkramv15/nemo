@@ -1836,4 +1836,8 @@ const FR: &[(&str, &str)] = &[
     ("no built-in screen", "pas d'écran intégré"),
     ("the shell is not running in this session", "le shell ne tourne pas dans cette session"),
     ("search notifications", "chercher dans les notifications"),
+    ("changed", "modifié"),
+    ("changed — what differs from the factory settings", "modifié — ce qui diffère des réglages d'usine"),
+    ("everything is as from the factory", "tout est comme à l'usine"),
+    ("search keys", "chercher un raccourci"),
 ];

@@ -1836,4 +1836,8 @@ const UK: &[(&str, &str)] = &[
     ("no built-in screen", "немає вбудованого екрана"),
     ("the shell is not running in this session", "шел не запущено в цьому сеансі"),
     ("search notifications", "пошук у сповіщеннях"),
+    ("changed", "змінене"),
+    ("changed — what differs from the factory settings", "змінене — що відрізняється від заводських"),
+    ("everything is as from the factory", "усе як із заводу"),
+    ("search keys", "пошук сполучень"),
 ];

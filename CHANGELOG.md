@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Settings, S4:** a new page «changed» (system) lists every setting that differs from the factory one, with its value and a reset button each; the keys page has a search field (by name, key or id, across all sections).
 - **Notifications, S3:** a card can show progress (apps send the «value» hint: bar and percent, updated in place); the history has a search field (every word, any part; appears from four entries); what you cleared or dismissed from the history comes back with Super+Z for 90 seconds; keys: Super+Backspace dismisses the newest card, Super+Shift+Backspace clears all, Super+Alt+N opens it (`neri-shell msg notif dismiss|clear|open`); cards are named for screen readers.
 - **Packages for Fedora and Arch:** every release now also ships `.rpm` and Arch `.pkg.tar.zst` packages next to the `.deb`s, all in the signed checksum list (tried: installed and verified on Fedora 45 and in an Arch container).
 - **A new version that does not start goes back by itself:** if an update installs but the shell does not answer, the previous version is restored and you are told; going back across the Nemo → Neri rename is refused with instructions (the settings folders moved), instead of leaving a broken desktop.

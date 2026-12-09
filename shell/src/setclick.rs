@@ -964,6 +964,12 @@ impl App {
                 self.close_all();
                 self.set_editing(true);
             }
+            Act::SResetKey(k) => {
+                let k = k.clone();
+                if self.st.set.reset_json_key(&k) {
+                    self.settings_changed();
+                }
+            }
             Act::SResetPos => {
                 let id = self.st.sel_widget;
                 if let Some(w) = self.st.set.widget_mut(id) {

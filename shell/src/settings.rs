@@ -92,6 +92,7 @@ pub const GROUPS: &[(&str, &[Tab])] = &[
             tab("agents", "службы", "bolt", "службы трей polkit порталы флешки телефоны автоподключение обложки тексты погода services tray portals automount drives phones covers lyrics weather serviços serviço bandeja portais discos telefones montagem capas letras clima", crate::agents::tab), // i18n-ok
             tab("updates", "обновления", "down", "обновления версия откат updates version rollback atualizações atualizar versão reverter система софт дистрибутив пакеты fedora dnf arch pacman debian ubuntu apt opensuse zypper безопасные удержано ядро system software distribution packages upgrade held back kernel safe sistema atualizações do sistema pacotes flatpak apps firmware прошивки приложения", crate::updpage::tab), // i18n-ok
             tab("diag", "состояние", "gauge", "состояние диагностика здоровье память процессы версии журнал отчёт проверка зависимости diagnostics health status memory processes versions log report doctor dependencies", crate::diagtab::tab_diag), // i18n-ok
+            tab("changed", "изменённое", "redo", "изменённое отличается заводского сброс вернуть настройки changed differs factory default reset settings alterado diferente padrão redefinir configurações", crate::setchanged::tab), // i18n-ok
             tab("about", "о шелле", "about", "о шелле версия память about version memory sobre versão memória", tab_about), // i18n-ok
         ],
     ),
@@ -517,6 +518,8 @@ impl App {
                         self.settings_click(&Act::SCycle("weather_apply"));
                     } else if f == "kb_layout" {
                         self.settings_click(&Act::SCycle("kb_apply"));
+                    } else if f == "keys_q" {
+                        self.st.field_focus = None;
                     } else if f == "key_cmd" {
                         self.settings_click(&Act::KeyAdd);
                     } else if f == "w_pass" {
@@ -541,6 +544,7 @@ impl App {
                         "weather_city" => &mut self.st.weather_field,
                         "set_search" => &mut self.st.search_field,
                         "kb_layout" => &mut self.st.keys.lay,
+                        "keys_q" => &mut self.st.keys.q,
                         "w_pass" => match self.st.welcome.as_mut() {
                             Some(w) => &mut w.pass,
                             None => &mut self.st.wall_field,

@@ -330,6 +330,14 @@ pub struct KeysUi {
     pub cmd: crate::ui::Field,
     /// поле раскладок (раздел «раскладка»)
     pub lay: crate::ui::Field,
+    /// поиск по сочетаниям: по названию, самому сочетанию и номеру; пока в нём есть текст — список по всем разделам
+    pub q: crate::ui::Field,
+}
+
+/// строка подходит под запрос: каждое слово есть в названии (на языке интерфейса и по-английски), в сочетании или в номере
+pub fn key_matches(b: &Bind, key: &str, q: &str) -> bool {
+    let hay = crate::searchfold::fold(&format!("{} {} {} {}", crate::i18n::tr(b.ru), b.en, key, b.id));
+    q.split_whitespace().all(|w| hay.contains(&crate::searchfold::fold(w)))
 }
 
 pub fn title_of(b: &Bind) -> &'static str {
@@ -550,6 +558,11 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let k = &st.keys;
     let cat = if k.cat.is_empty() { "shell" } else { k.cat };
+    let b0 = b;
+    // поиск сверху; пока в нём что-то есть — список по всем разделам
+    ui.field(R::new(b.x, b.y, b.w, 26), &k.q, "поиск по сочетаниям", st.field_focus == Some("keys_q"), false, Act::SField("keys_q"));
+    let b = R::new(b.x, b.y + 34, b.w, b.h - 34);
+    let query = k.q.text.trim().to_string();
     // категории: две строки кнопок
     // в ряд столько кнопок, сколько позволяет самое длинное название на языке интерфейса (5, 4 или 3)
     let longest = CATS.iter().map(|(_, ru, en)| ui.f.width(PX, crate::i18n::select(ru, en))).max().unwrap_or(0);
@@ -572,11 +585,28 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         ui.text_in(PX, R::new(b.x, y, b.w, 20), hint, if k.capture.is_some() { t.red } else { t.text_faint });
         y += 28;
     }
+    let _ = b0;
     let list = R::new(b.x, y, b.w, b.bottom() - y);
     // колёсико над списком; строки — поверх (зоны рисуются позже)
     ui.zone(list, Act::KeyScroll, Cur::Default);
     let mut ry = list.y - k.scroll;
-    if cat == "custom" {
+    if !query.is_empty() {
+        let mut any = false;
+        for bind in BINDS.iter().filter(|x| key_matches(x, &key_of(&st.set, x), &query)) {
+            any = true;
+            let r = R::new(list.x, ry, list.w, ROW_H - 4);
+            ry += ROW_H;
+            if r.y < list.y || r.bottom() > list.bottom() {
+                continue;
+            }
+            let key = key_of(&st.set, bind);
+            let changed = key != bind.key;
+            row(ui, st, r, title_of(bind), &key, bind.id, changed);
+        }
+        if !any {
+            neri_px::states::empty_lines(ui, list, "ничего не нашлось", None);
+        }
+    } else if cat == "custom" {
         ry = custom_rows(ui, st, list, ry);
     } else if cat == "layout" {
         ry = layout_rows(ui, st, list, ry);
@@ -834,3 +864,18 @@ mod tests {
         assert!(!k.contains("evil"));
     }
 }
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    #[test]
+    fn the_key_search_finds_by_name_key_or_id() {
+        let b = BINDS.iter().find(|b| b.id == "lock").unwrap();
+        assert!(key_matches(b, "Mod+Escape", "lock"), "english name");
+        assert!(key_matches(b, "Mod+Escape", "escape"), "the key itself");
+        assert!(key_matches(b, "Mod+Escape", "LOCK screen"), "several words, any case");
+        assert!(!key_matches(b, "Mod+Escape", "volume"));
+    }
+}
+

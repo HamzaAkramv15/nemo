@@ -134,6 +134,8 @@ pub enum Act {
     SWidgetSel(u32),
     SEdit,
     SResetPos,
+    /// страница «изменённое»: вернуть заводское значение одного ключа файла настроек
+    SResetKey(String),
     SField(&'static str),
     // меню
     Menu(usize),

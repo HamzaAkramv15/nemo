@@ -232,7 +232,7 @@ fn cal(ui: &mut Ui, st: &State, b: R) {
     let q = st.notif_q.text.trim().to_string();
     let found: Vec<bool> = st.notifs.history.iter().map(|x| q.is_empty() || crate::notif::matches_query(x, &q)).collect();
     if !q.is_empty() && !found.iter().any(|f| *f) {
-        ui.text_center(PX, R::new(nr.x, y + 30, nr.w, 20), "ничего не нашлось", t.text_faint);
+        neri_px::states::empty_lines(ui, R::new(nr.x, y + 10, nr.w, 60), "ничего не нашлось", None);
     }
     for (key, idx) in crate::notif::groups(&st.notifs.history) {
         let idx: Vec<usize> = idx.into_iter().filter(|i| found[*i]).collect();

@@ -11,6 +11,7 @@ mod a11y;
 mod agents;
 mod barmods;
 mod why;
+mod setchanged;
 mod displaymode;
 mod hw;
 mod integrations;

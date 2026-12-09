@@ -1836,4 +1836,8 @@ const ES: &[(&str, &str)] = &[
     ("no built-in screen", "sin pantalla integrada"),
     ("the shell is not running in this session", "el shell no se ejecuta en esta sesión"),
     ("search notifications", "buscar notificaciones"),
+    ("changed", "cambiado"),
+    ("changed — what differs from the factory settings", "cambiado — lo que difiere de los ajustes de fábrica"),
+    ("everything is as from the factory", "todo como de fábrica"),
+    ("search keys", "buscar atajos"),
 ];

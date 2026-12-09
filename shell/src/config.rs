@@ -640,6 +640,40 @@ impl Settings {
         }
     }
 
+    /// что отличается от заводского: (ключ в файле, значение коротко), по алфавиту
+    pub fn changed_pairs(&self) -> Vec<(String, String)> {
+        let cur = serde_json::to_value(self).unwrap_or_default();
+        let mut v: Vec<(String, String)> = self
+            .modified_set()
+            .into_iter()
+            .map(|k| {
+                let val = cur.get(&k).map(|x| x.to_string()).unwrap_or_default();
+                let short: String = if val.chars().count() > 48 { val.chars().take(47).collect::<String>() + "…" } else { val };
+                (k, short)
+            })
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// вернуть заводское значение ключа файла настроек (страница «изменённое»); false — такого ключа нет или он и так заводской
+    pub fn reset_json_key(&mut self, k: &str) -> bool {
+        let Some(d) = defaults_json().get(k) else { return false };
+        let mut cur = serde_json::to_value(&*self).unwrap_or_default();
+        let Some(c) = cur.as_object_mut() else { return false };
+        if c.get(k) == Some(d) {
+            return false;
+        }
+        c.insert(k.to_string(), d.clone());
+        match serde_json::from_value::<Settings>(cur) {
+            Ok(s) => {
+                *self = s;
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
     pub fn reset_page(&mut self, tab: &str) -> usize {
         let defaults = serde_json::to_value(Settings::default()).unwrap_or_default();
         let mut cur = serde_json::to_value(&*self).unwrap_or_default();
@@ -1655,6 +1689,19 @@ mod tests {
     }
 
     /// сброс страницы возвращает только её ключи
+    #[test]
+    fn the_changed_list_names_what_differs_and_each_can_be_reset() {
+        let mut s = Settings::default();
+        assert!(s.changed_pairs().is_empty());
+        s.bar_pills = !s.bar_pills;
+        let l = s.changed_pairs();
+        assert!(l.iter().any(|(k, _)| k == "barPills"), "{l:?}");
+        assert!(s.reset_json_key("barPills"));
+        assert!(s.changed_pairs().is_empty());
+        assert!(!s.reset_json_key("barPills"), "already the factory value");
+        assert!(!s.reset_json_key("noSuchKey"));
+    }
+
     #[test]
     fn reset_page_touches_only_its_own_keys() {
         let mut s = Settings { clock12: true, dock_size: 64, night_temp: 3000, palette: "ash".into(), ..Settings::default() };

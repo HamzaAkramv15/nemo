@@ -1836,4 +1836,8 @@ const PL: &[(&str, &str)] = &[
     ("no built-in screen", "brak wbudowanego ekranu"),
     ("the shell is not running in this session", "powłoka nie działa w tej sesji"),
     ("search notifications", "szukaj powiadomień"),
+    ("changed", "zmienione"),
+    ("changed — what differs from the factory settings", "zmienione — co różni się od ustawień fabrycznych"),
+    ("everything is as from the factory", "wszystko jak z fabryki"),
+    ("search keys", "szukaj skrótów"),
 ];

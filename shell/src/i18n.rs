@@ -1521,4 +1521,8 @@ const PAIRS: &[(&str, &str)] = &[
     ("нет встроенного экрана", "no built-in screen"),
     ("шелл не запущен в этом сеансе", "the shell is not running in this session"),
     ("поиск по уведомлениям", "search notifications"),
+    ("изменённое", "changed"),
+    ("изменённое — что отличается от заводского", "changed — what differs from the factory settings"),
+    ("всё как с завода", "everything is as from the factory"),
+    ("поиск по сочетаниям", "search keys"),
 ];
