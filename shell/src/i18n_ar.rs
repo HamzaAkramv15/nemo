@@ -847,6 +847,7 @@ const AR: &[(&str, &str)] = &[
     ("bar plate", "لوحة الشريط"),
     ("classic", "كلاسيكية"),
     ("design", "التصميم"),
+    ("tide", "المدّ"),
     ("save as a new design", "حفظ كتصميم جديد"),
     ("design saved", "تم حفظ التصميم"),
     ("could not save the design", "تعذّر حفظ التصميم"),

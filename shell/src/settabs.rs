@@ -268,12 +268,15 @@ pub(crate) fn tab_widgets(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(px, y, hw, 40), "тень", shadow_frac, &by_style(s.widget_shadow, "%"), 11, Act::SSlider("widget_shadow", 0.0, 1.0, 11));
         y += 50;
         y = title(ui, px, y, pw, "отделка");
-        let lw = (pw - 3 * 6) / 4;
+        // отделок пять: по три в ряд (в один ряд длинные названия — «рифовый», «przypływ» — обрезались)
+        let cols = 3;
+        let lw = (pw - (cols - 1) * 6) / cols;
+        let nl = widgetpanel::LOOKS.len() as i32;
         for (i, (id, name)) in widgetpanel::LOOKS.iter().enumerate() {
             let on = s.widget_look == *id;
-            ui.button(R::new(px + i as i32 * (lw + 6), y, lw, 26), name, "", if on { Tone::Primary } else { Tone::Plain }, on, true, Act::SPanelLook(id));
+            ui.button(R::new(px + (i as i32 % cols) * (lw + 6), y + (i as i32 / cols) * 32, lw, 26), name, "", if on { Tone::Primary } else { Tone::Plain }, on, true, Act::SPanelLook(id));
         }
-        y += 38;
+        y += ((nl + cols - 1) / cols) * 32 + 6;
         // живой пример: крупно, со словами, чтобы читаемость видна сразу
         let ex = R::new(px, y, pw, 96);
         ui.cv.fill(ex, t.surface_hi);

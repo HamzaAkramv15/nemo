@@ -14,7 +14,7 @@ use crate::gfx::{C, R};
 use crate::ui::Ui;
 
 pub const STYLES: &[(&str, &str)] = &[("glass", "стекло"), ("frost", "иней"), ("solid", "плотная"), ("pixel", "пиксельный"), ("outline", "контур"), ("glow", "свечение")];
-pub const LOOKS: &[(&str, &str)] = &[("plain", "чисто"), ("accent", "метка"), ("reef", "рифовый"), ("hud", "прицел")];
+pub const LOOKS: &[(&str, &str)] = &[("plain", "чисто"), ("accent", "метка"), ("reef", "рифовый"), ("tide", "прилив"), ("hud", "прицел")];
 
 thread_local! {
     /// рисуются образцы в окне настроек: размытие под ними не просить (оно легло бы пятном под само окно)
@@ -458,8 +458,26 @@ pub fn decorate(ui: &mut Ui, st: &State, look: &str, style: &str, r: R, framed: 
             // метка в левом верхнем углу, на кромке
             ui.cv.fill(R::new(r.x + inset, r.y, 28, 3), ac);
         }
-        "reef" if framed && r.w > 2 * inset + 24 && r.h > 56 => {
-            // рифовый вид, переделан: поверхность воды — у верхней кромки (там нет содержимого, линия ничего не пересекает), под ней вода
+        "reef" => {
+            if framed && r.w > 2 * inset + 8 {
+                // верхняя кромка, подсвеченная акцентом: одна сплошная линия на самой рамке (раньше была рваная в два уровня и читалась как сбой)
+                ui.cv.fill(R::new(r.x + inset, r.y, r.w - 2 * inset, 1), ac.alpha(0.6));
+            }
+            // пузырьки всплывают над правым верхним углом, в запасе над карточкой
+            let ring = |ui: &mut Ui, x: i32, y: i32, n: i32, c: C| {
+                ui.cv.fill(R::new(x + 1, y, n - 2, 1), c);
+                ui.cv.fill(R::new(x + 1, y + n - 1, n - 2, 1), c);
+                ui.cv.fill(R::new(x, y + 1, 1, n - 2), c);
+                ui.cv.fill(R::new(x + n - 1, y + 1, 1, n - 2), c);
+            };
+            let c = ac.alpha(0.85);
+            let (bx, by) = (r.right() - 26, r.y - 8);
+            ring(ui, bx, by, 6, c);
+            ring(ui, bx + 8, by - 6, 5, c.alpha(0.65));
+            ring(ui, bx + 15, by - 2, 4, c.alpha(0.5));
+        }
+        "tide" if framed && r.w > 2 * inset + 24 && r.h > 56 => {
+            // вид «прилив» (бывший пересмотр рифового, рифовый оставлен как был): поверхность воды — у верхней кромки (там нет содержимого, линия ничего не пересекает), под ней вода
             // становится глубже четырьмя ступенями полупрозрачного акцента; ступени идут по скруглённым углам карточки. Текст лежит на
             // слабой подкраске (читается). Всё статично: рябь — ступени в 1 px, ничего не анимируется
             let bottom = r.bottom() - 2;
@@ -480,20 +498,6 @@ pub fn decorate(ui: &mut Ui, st: &State, look: &str, style: &str, r: R, framed: 
                 ui.cv.fill(R::new(x, r.y + 5 + dy, (x1 - x).min(3), 1), ac.alpha(0.5));
                 x += 3;
             }
-        }
-        "reef" => {
-            // без подложки: пузырьки всплывают над правым верхним углом, в запасе над карточкой
-            let ring = |ui: &mut Ui, x: i32, y: i32, n: i32, c: C| {
-                ui.cv.fill(R::new(x + 1, y, n - 2, 1), c);
-                ui.cv.fill(R::new(x + 1, y + n - 1, n - 2, 1), c);
-                ui.cv.fill(R::new(x, y + 1, 1, n - 2), c);
-                ui.cv.fill(R::new(x + n - 1, y + 1, 1, n - 2), c);
-            };
-            let c = ac.alpha(0.85);
-            let (bx, by) = (r.right() - 26, r.y - 8);
-            ring(ui, bx, by, 6, c);
-            ring(ui, bx + 8, by - 6, 5, c.alpha(0.65));
-            ring(ui, bx + 15, by - 2, 4, c.alpha(0.5));
         }
         "hud" => {
             // прицел: уголки на самой рамке, по всем углам

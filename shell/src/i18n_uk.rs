@@ -1853,4 +1853,5 @@ const UK: &[(&str, &str)] = &[
     ("my designs", "мої дизайни"),
     ("my version", "моя версія"),
     ("no designs of your own yet: in a widget's menu — «save as a new design»", "власних дизайнів ще немає: у меню віджета — «зберегти як новий дизайн»"),
+    ("tide", "приплив"),
 ];

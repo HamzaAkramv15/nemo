@@ -807,8 +807,12 @@ pub fn media_card(ui: &mut Ui, st: &State, r: R, style: &str, c: C, label: bool,
     let t = ui.t;
     let m = &st.media;
     if m.title.is_empty() {
-        ui.cv.icon("music", r.x, r.y + 2, 2, t.text_faint);
-        ui.text_in(PX, R::new(r.x + 22, r.y, r.w, 18), "тишина — ничего не играет", t.text_faint);
+        // пусто: значок и строка посередине карточки (раньше — одна строка у верхнего края и пустота ниже)
+        let room = if style != "off" { r.h - 28 } else { r.h };
+        let block = 22 + 8 + 18;
+        let top = r.y + ((room - block) / 2).max(0);
+        ui.cv.icon("music", r.x + (r.w - 22) / 2, top, 3, t.text_faint);
+        ui.text_center(PX, R::new(r.x, top + 30, r.w, 18), "тишина — ничего не играет", t.text_faint);
         if style != "off" {
             viz(ui, R::new(r.x, r.bottom() - 24, r.w, 24), &[], style, t.border, true);
         }

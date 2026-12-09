@@ -144,6 +144,7 @@ const TARGETS: &[&str] = &[
     "widget:clock-reef",
     "widget:clock-reefbare",
     "widget:clock-washi",
+    "widget:media-idle",
     "widget:cal-washi",
     "widget:cal-washi-s",
     "widget:cal-washi-l",
@@ -154,6 +155,9 @@ const TARGETS: &[&str] = &[
     "widget:clock-editorial-l",
     "widget:cal-reef",
     "widget:graph-reef",
+    "widget:clock-tide",
+    "widget:cal-tide",
+    "widget:graph-tide",
     "widget:sky",
     "widget:vitals",
     "widget:week",
@@ -1080,10 +1084,10 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 }
             }
             // рифовый вид (#14): подложка с линией воды и пузырьками
-            if var == "reef" || var == "reefbare" {
-                st.set.widget_look = "reef".into();
+            if var == "reef" || var == "reefbare" || var == "tide" {
+                st.set.widget_look = if var == "tide" { "tide" } else { "reef" }.into();
                 // reefbare: без подложки пузырьки остаются
-                w.frame = var == "reef";
+                w.frame = var != "reefbare";
                 w.size = if k == "clock" { "m".into() } else { "s".into() };
                 w.date = true;
                 if k == "graph" {
@@ -1099,6 +1103,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     w.date = true;
                     w.seconds = true;
                 }
+            }
+            // музыка: ничего не играет (раньше этого состояния в эталонах не было)
+            if k == "media" && var == "idle" {
+                st.media.title.clear();
+                st.media.artist.clear();
             }
             if k == "cal" && var.starts_with("washi") {
                 w.design = "washi".into();
