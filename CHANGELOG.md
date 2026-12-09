@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Colour picker (Super+/):** `neri-shot pick` — the frozen screen with a crosshair and the magnifying grid; click or Enter copies the colour (hex, rgb or hsl: Tab; remembered), arrows pick by the pixel, a strip keeps the last twelve with the contrast of the newest against the one before, «A» makes it the desktop's accent.
 - **Customize this:** right-click the dock between the icons → «customize the dock» or «edit the desktop»; the control panel has an «edit the desktop» tile (add it in the panel's tiles). **The defaults audit** is written down in docs/DEFAULTS.md (what is sent where, what interrupts or protects); no default changed.
 - **Settings, S4:** a new page «changed» (system) lists every setting that differs from the factory one, with its value and a reset button each; the keys page has a search field (by name, key or id, across all sections).
 - **Notifications, S3:** a card can show progress (apps send the «value» hint: bar and percent, updated in place); the history has a search field (every word, any part; appears from four entries); what you cleared or dismissed from the history comes back with Super+Z for 90 seconds; keys: Super+Backspace dismisses the newest card, Super+Shift+Backspace clears all, Super+Alt+N opens it (`neri-shell msg notif dismiss|clear|open`); cards are named for screen readers.

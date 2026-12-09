@@ -290,6 +290,7 @@ pub const BINDS: &[Bind] = &[
     b("shot", "shots", "Print", NR, r#"spawn "neri-shell" "msg" "screenshot";"#, "скриншот", "Screenshot", true),
     b("shot-2", "shots", "Mod+Shift+S", NR, r#"spawn "neri-shell" "msg" "screenshot";"#, "скриншот (второе)", "Screenshot (second)", false),
     b("shot-screen", "shots", "Ctrl+Print", NR, r#"spawn "neri-shell" "msg" "screenshot" "screen";"#, "скриншот монитора", "Screenshot: monitor", true),
+    b("colorpick", "shots", "Mod+Slash", NR, r#"spawn "neri-shell" "msg" "screenshot" "pick";"#, "пипетка: цвет с экрана", "Colour picker: take a colour from the screen", true),
     b("shot-record", "shots", "Shift+Print", NR, r#"spawn "neri-shell" "msg" "screenshot" "record";"#, "запись экрана (повторно — стоп)", "Record the screen (again to stop)", true),
     b("replay-save", "shots", "Mod+Alt+R", NR, r#"spawn "neri-game" "record" "save";"#, "мгновенный повтор: сохранить последние секунды", "Instant replay: save the last seconds", true),
     b("replay-toggle", "shots", "Mod+Alt+Shift+R", NR, r#"spawn "neri-game" "record" "toggle";"#, "мгновенный повтор: включить / выключить", "Instant replay: start / stop", true),

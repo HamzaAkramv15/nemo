@@ -155,6 +155,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("Pass all keys to the window", "Enviar todas as teclas à janela"),
     ("Play / pause", "Reproduzir / pausar"),
     ("Power menu", "Menu de energia"),
+    ("screenshot (pick is the colour picker), delay in seconds", "captura de tela (pick é o conta-gotas), atraso em segundos"),
     ("Clear notifications", "Limpar notificações"),
     ("Open notification", "Abrir notificação"),
     ("Dismiss notification", "Dispensar notificação"),
@@ -1665,4 +1666,5 @@ const PT_BR: &[(&str, &str)] = &[
     ("search keys", "buscar atalhos"),
     ("customize the dock", "personalizar o dock"),
     ("edit the desktop", "editar a área de trabalho"),
+    ("Colour picker: take a colour from the screen", "Conta-gotas: pegar uma cor da tela"),
 ];

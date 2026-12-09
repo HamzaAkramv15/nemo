@@ -1768,6 +1768,7 @@ const FR: &[(&str, &str)] = &[
     ("effects", "effets"),
     ("session: reopen apps at login, Neri's parts in the niri config, quick actions", "session : rouvrir les apps à la connexion, les parties de Neri dans la config niri, actions rapides"),
     ("pills", "pastilles"),
+    ("screenshot (pick is the colour picker), delay in seconds", "capture (pick est la pipette), délai en secondes"),
     ("back in the history: {}", "de retour dans l'historique : {}"),
     ("Clear notifications", "Effacer les notifications"),
     ("Open notification", "Ouvrir la notification"),
@@ -1842,4 +1843,5 @@ const FR: &[(&str, &str)] = &[
     ("search keys", "chercher un raccourci"),
     ("customize the dock", "personnaliser le dock"),
     ("edit the desktop", "modifier le bureau"),
+    ("Colour picker: take a colour from the screen", "Pipette : prendre une couleur à l'écran"),
 ];

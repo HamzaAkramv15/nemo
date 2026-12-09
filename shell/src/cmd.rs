@@ -126,7 +126,7 @@ fn help_msg(y: &Sty) {
         ("launcher TEXT", "программы с набранным текстом: ?настройка, /файл, >команда", "apps with the text typed in: ?setting, /file, >command"),
         ("settings [tab]", "настройки (на вкладке)", "settings (on a tab)"),
         ("power | lock", "питание / заблокировать", "power menu / lock"),
-        ("screenshot [area|window|screen] [s]", "скриншот, задержка в секундах", "screenshot, delay in seconds"),
+        ("screenshot [area|window|screen|pick] [s]", "скриншот (pick — пипетка), задержка в секундах", "screenshot (pick is the colour picker), delay in seconds"),
         (&format!("popup {}", crate::popups::KINDS.join("|")), "всплывашка бара", "a bar popup"),
         ("bar | edit | stacking", "бар / правка виджетов / режим «стол»", "bar / edit widgets / desk mode"),
         ("minimize | restore", "свернуть / вернуть окно", "minimize / restore a window"),
@@ -192,7 +192,7 @@ pub fn msg_ok(cmd: &str) -> bool {
         "settings" => w.next().is_none_or(|t| crate::settings::find(t).is_some()) && one(&mut w),
         "welcome" => w.next().is_none_or(crate::welcome::has_step) && one(&mut w),
         "popup" => w.next().is_some_and(|k| crate::popups::KINDS.contains(&k)) && one(&mut w),
-        "screenshot" => w.next().is_none_or(|m| matches!(m, "area" | "window" | "screen" | "record")) && w.next().is_none_or(|d| d.parse::<u32>().is_ok()) && one(&mut w),
+        "screenshot" => w.next().is_none_or(|m| matches!(m, "area" | "window" | "screen" | "record" | "pick")) && w.next().is_none_or(|d| d.parse::<u32>().is_ok()) && one(&mut w),
         "curtain" => w.next().is_none_or(|a| matches!(a, "on" | "off" | "toggle")) && one(&mut w),
         "media" => w.next().is_some_and(|a| matches!(a, "play-pause" | "play" | "pause" | "stop" | "next" | "previous" | "player")) && one(&mut w),
         // путь к картинке (с пробелами) или пусто — пиксельные из палитры

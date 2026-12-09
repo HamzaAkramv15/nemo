@@ -1527,4 +1527,5 @@ const PAIRS: &[(&str, &str)] = &[
     ("поиск по сочетаниям", "search keys"),
     ("настроить док", "customize the dock"),
     ("правка стола", "edit the desktop"),
+    ("пипетка: цвет с экрана", "Colour picker: take a colour from the screen"),
 ];

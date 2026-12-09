@@ -1768,6 +1768,7 @@ const UK: &[(&str, &str)] = &[
     ("effects", "ефекти"),
     ("session: reopen apps at login, Neri's parts in the niri config, quick actions", "сеанс: повернути програми під час входу, частини Neri в конфігу niri, швидкі дії"),
     ("pills", "пігулки"),
+    ("screenshot (pick is the colour picker), delay in seconds", "знімок (pick — піпетка), затримка в секундах"),
     ("back in the history: {}", "повернулось в історію: {}"),
     ("Clear notifications", "Очистити сповіщення"),
     ("Open notification", "Відкрити сповіщення"),
@@ -1842,4 +1843,5 @@ const UK: &[(&str, &str)] = &[
     ("search keys", "пошук сполучень"),
     ("customize the dock", "налаштувати док"),
     ("edit the desktop", "правка стільниці"),
+    ("Colour picker: take a colour from the screen", "Піпетка: колір з екрана"),
 ];

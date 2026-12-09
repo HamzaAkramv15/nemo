@@ -801,8 +801,26 @@ def case_customize(e):
     e.send("t:close", 0.3)
 
 
+def case_colorpick(e):
+    print("colour picker: `neri-shot pick` shows the frozen screen with the crosshair, the magnifier and the hint; it exits on SIGTERM")
+    exe = os.path.expanduser("~/neri-modules/neri-shot/target/release/neri-shot")
+    if not os.path.exists(exe):
+        e.check(False, "the picker binary is not built: " + exe)
+        return
+    env = {**os.environ, "XDG_RUNTIME_DIR": e.RUN, "WAYLAND_DISPLAY": e.WL, "XDG_STATE_HOME": os.path.join(e.HOME, ".local/state")}
+    env.pop("NIRI_SOCKET", None)
+    p = subprocess.Popen([exe, "pick"], env=env)
+    time.sleep(2.5)
+    alive = p.poll() is None
+    e.check(alive, "it stays open waiting for a click")
+    e.shot("colour-pick-live")
+    p.terminate()
+    time.sleep(0.8)
+    e.check(p.poll() is not None, "and leaves when told to")
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize, "colorpick": case_colorpick}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which

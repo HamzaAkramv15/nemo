@@ -1768,6 +1768,7 @@ const DE: &[(&str, &str)] = &[
     ("effects", "Effekte"),
     ("session: reopen apps at login, Neri's parts in the niri config, quick actions", "Sitzung: Apps beim Anmelden wieder öffnen, Nemos Teile in der niri-Konfiguration, Schnellaktionen"),
     ("pills", "Kapseln"),
+    ("screenshot (pick is the colour picker), delay in seconds", "Screenshot (pick ist die Farbpipette), Verzögerung in Sekunden"),
     ("back in the history: {}", "zurück im Verlauf: {}"),
     ("Clear notifications", "Benachrichtigungen leeren"),
     ("Open notification", "Benachrichtigung öffnen"),
@@ -1842,4 +1843,5 @@ const DE: &[(&str, &str)] = &[
     ("search keys", "Tastenkombinationen suchen"),
     ("customize the dock", "Dock anpassen"),
     ("edit the desktop", "Desktop bearbeiten"),
+    ("Colour picker: take a colour from the screen", "Farbpipette: Farbe vom Bildschirm"),
 ];

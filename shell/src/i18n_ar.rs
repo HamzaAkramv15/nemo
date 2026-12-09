@@ -637,6 +637,7 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("screenshot (pick is the colour picker), delay in seconds", "لقطة (pick هو منتقي الألوان)، التأخير بالثواني"),
     ("edit the desktop", "تحرير سطح المكتب"),
     ("customize the dock", "تخصيص الشريط السفلي"),
     ("search keys", "البحث في الاختصارات"),
