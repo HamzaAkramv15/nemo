@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Installing from a console or ssh while the desktop runs** now restarts the shell in that session too (the installer finds the session of the same home by its socket); before, the old shell kept running until the next login.
 - **Installer and doctor, from a clean VM:** the one-line install now fetches git by itself when no terminal is attached but sudo needs no password (unattended installs); `nemo doctor` no longer calls a missing shell in an ssh or console session a problem, and long names keep a gap before their note.
 - **Updates, proven in a VM:** a system update downloaded, scheduled and installed at a restart (165 packages, new kernel) and reported afterwards. Fixed on the way: «prepare» asks for the list itself when there is none, and «schedule» refuses before taking a snapshot when nothing is downloaded. `tools/vm.sh` starts the throwaway Fedora VM these proofs use.
 - **Music popup: shuffle and repeat** (repeat goes off → list → one track), shown only when the player can do them.

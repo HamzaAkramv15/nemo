@@ -61,6 +61,21 @@ detect_machine() {
   fi
 
   RUNNING_NIRI=0 SYSTEMD=0
+  # started outside the session (a console, ssh) while one runs: find it by its socket, so the shell is restarted there
+  # too and an old one does not keep running (found in a VM: an upgrade over ssh left the old shell writing its settings)
+  if [[ -z "${NIRI_SOCKET:-}" ]]; then
+    local rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" s pid
+    for s in "$rt"/niri.wayland-*.sock; do
+      [[ -S $s ]] || continue
+      # only a session of this home: an install into a throwaway HOME (tests) must never touch the live one
+      pid="${s%.sock}"
+      pid="${pid##*.}"
+      [[ $pid =~ ^[0-9]+$ ]] && tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "HOME=$HOME" || continue
+      export NIRI_SOCKET="$s" XDG_RUNTIME_DIR="$rt"
+      [[ -n "${WAYLAND_DISPLAY:-}" ]] || { s="${s##*/niri.}"; export WAYLAND_DISPLAY="${s%%.*}"; }
+      break
+    done
+  fi
   [[ -n "${NIRI_SOCKET:-}" ]] && RUNNING_NIRI=1
   [[ -d /run/systemd/system ]] && SYSTEMD=1
   return 0
