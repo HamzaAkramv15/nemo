@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Graph widgets:** two faint reference lines (the top of the scale and the halfway mark) now sit behind the bars, so the height of a bar means something.
 - **Calendar widget:** the grid now fills the card for the real number of weeks of the month (it always left room for six rows, so most months had an empty band at the bottom), and the weekday names are easier to read.
 - **Reef look rebuilt:** the default widget look was a plain frame with three small circles floating over the corner. It is now a surface with a gentle ripple along the top edge and water that deepens in four soft steps toward the bottom, following the rounded corners and sitting under the text. The unframed variant keeps its bubbles.
 - **Widget designs (first step):** a widget now has a *design*, not just a background style. The clock comes in three: classic (as before), **Japanese** (a brush ensō ring with the time inside, the date written vertically right to left in kanji with the weekday, the traditional micro-season and a red 時 stamp; the era year on the large size) and **newspaper** (a masthead with the week number and day of the year, a big time and hairline rules). The choice is the first item in the widget's menu and settings; existing widgets and configs are unchanged, and layouts carry the design.

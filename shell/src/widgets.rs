@@ -683,7 +683,13 @@ pub(crate) fn draw_graph(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
         ui.text_right(PX, R::new(pad, pad, r.w - 2 * pad, 18), &val, t.text);
         gy += 24;
     }
-    graph(ui, R::new(pad, gy, r.w - 2 * pad, r.h - gy - pad), &data, &w.style, &w.anim, phase, c, None);
+    let gr = R::new(pad, gy, r.w - 2 * pad, r.h - gy - pad);
+    // шкала: тонкие линии на верху (максимум шкалы) и на половине, под столбцами; без них высота столбца ничего не значит
+    if gr.h >= 56 {
+        ui.cv.fill(R::new(gr.x, gr.y, gr.w, 1), t.text_faint.alpha(0.6));
+        ui.cv.fill(R::new(gr.x, gr.y + gr.h / 2, gr.w, 1), t.text_faint.alpha(0.3));
+    }
+    graph(ui, gr, &data, &w.style, &w.anim, phase, c, None);
     if w.anim != "none" {
         ui.anim = false;
     }
