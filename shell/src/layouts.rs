@@ -110,7 +110,7 @@ pub fn build(l: &Layout, ow: i32, oh: i32, first_id: u32) -> Vec<Widget> {
             if let Some(v) = s("size").filter(|v| ["s", "m", "l"].contains(&v.as_str())) {
                 w.size = v;
             }
-            for (key, slot) in [("source", &mut w.source), ("style", &mut w.style), ("anim", &mut w.anim), ("color", &mut w.color), ("text", &mut w.text)] {
+            for (key, slot) in [("source", &mut w.source), ("style", &mut w.style), ("anim", &mut w.anim), ("color", &mut w.color), ("text", &mut w.text), ("design", &mut w.design)] {
                 if let Some(v) = s(key) {
                     *slot = v;
                 }
@@ -145,7 +145,7 @@ pub fn snapshot_json(name: &str, s: &Settings, ow: i32, oh: i32) -> String {
             let frac = |v: i32, total: i32| ((v.max(0) as f64 / total.max(1) as f64) * 1000.0).round() / 1000.0;
             m.insert("fx".into(), frac(w.x, ow).into());
             m.insert("fy".into(), frac(w.y, oh).into());
-            for (key, val, def) in [("source", &w.source, &defaults.source), ("style", &w.style, &defaults.style), ("anim", &w.anim, &defaults.anim), ("color", &w.color, &defaults.color)] {
+            for (key, val, def) in [("source", &w.source, &defaults.source), ("style", &w.style, &defaults.style), ("anim", &w.anim, &defaults.anim), ("color", &w.color, &defaults.color), ("design", &w.design, &defaults.design)] {
                 if val != def {
                     m.insert(key.into(), val.clone().into());
                 }

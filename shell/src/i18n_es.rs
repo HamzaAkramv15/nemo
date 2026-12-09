@@ -1844,4 +1844,7 @@ const ES: &[(&str, &str)] = &[
     ("customize the dock", "personalizar el dock"),
     ("edit the desktop", "editar el escritorio"),
     ("Colour picker: take a colour from the screen", "Cuentagotas: tomar un color de la pantalla"),
+    ("design", "diseño"),
+    ("Japanese", "japonés"),
+    ("newspaper", "periódico"),
 ];

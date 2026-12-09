@@ -1844,4 +1844,7 @@ const UK: &[(&str, &str)] = &[
     ("customize the dock", "налаштувати док"),
     ("edit the desktop", "правка стільниці"),
     ("Colour picker: take a colour from the screen", "Піпетка: колір з екрана"),
+    ("design", "дизайн"),
+    ("Japanese", "японський"),
+    ("newspaper", "газетний"),
 ];

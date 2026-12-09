@@ -41,6 +41,7 @@ mod cli;
 mod clean;
 mod click;
 mod clock;
+mod clockdesign;
 mod cmd;
 mod dbus;
 mod dirs;

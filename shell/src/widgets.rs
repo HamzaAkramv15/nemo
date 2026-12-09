@@ -75,6 +75,7 @@ pub fn set_opt(w: &mut Widget, key: &str, val: &str) {
         "size" => w.size = val.into(),
         "color" => w.color = val.into(),
         "panel" => w.panel = val.into(),
+        "design" => w.design = val.into(),
         "frame" => w.frame = !w.frame,
         "label" => w.label = !w.label,
         "seconds" => w.seconds = !w.seconds,
@@ -617,6 +618,12 @@ pub fn draw(ui: &mut Ui, st: &State, id: u32, sw: i32, sh: i32) {
 pub(crate) fn draw_clock(ui: &mut Ui, st: &State, w: &Widget, r: R, c: C) {
     let t = ui.t;
     panel(ui, st, w, r);
+    // у часов несколько дизайнов (clockdesign.rs); пусто — классический, ниже
+    match w.design.as_str() {
+        "washi" => return crate::clockdesign::washi(ui, w, r, c),
+        "editorial" => return crate::clockdesign::editorial(ui, w, r, c),
+        _ => {}
+    }
     let tm = local_now();
     let big = match w.size.as_str() {
         "s" => 48,

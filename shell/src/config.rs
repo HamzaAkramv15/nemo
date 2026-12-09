@@ -91,6 +91,9 @@ pub struct Widget {
     pub layout: String,
     /// стиль подложки этого виджета (widgetpanel::STYLES); пусто — общий
     pub panel: String,
+    /// дизайн этого вида виджета (widgetkind::Kind::designs): своя вёрстка, а не только подложка; пусто — классический, как был
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub design: String,
     /// положение в долях монитора (0..1; -1 — ещё не посчитано): при смене разрешения или масштаба виджет остаётся на «том же месте» экрана
     pub fx: f32,
     pub fy: f32,
@@ -116,6 +119,7 @@ impl Default for Widget {
             text: String::new(),
             layout: String::new(),
             panel: String::new(),
+            design: String::new(),
             fx: -1.0,
             fy: -1.0,
         }

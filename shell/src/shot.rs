@@ -142,6 +142,12 @@ const TARGETS: &[&str] = &[
     "widget:script-none",
     "widget:clock-reef",
     "widget:clock-reefbare",
+    "widget:clock-washi",
+    "widget:clock-washi-s",
+    "widget:clock-washi-l",
+    "widget:clock-editorial",
+    "widget:clock-editorial-s",
+    "widget:clock-editorial-l",
     "widget:cal-reef",
     "widget:graph-reef",
     "widget:sky",
@@ -1065,6 +1071,16 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 w.date = true;
                 if k == "graph" {
                     w.style = "wave".into();
+                }
+            }
+            // дизайны часов (clockdesign.rs): clock-washi, clock-washi-s, clock-editorial-l …
+            if k == "clock" {
+                let (dv, zv) = var.split_once('-').unwrap_or((var, ""));
+                if matches!(dv, "washi" | "editorial") {
+                    w.design = dv.into();
+                    w.size = if matches!(zv, "s" | "l") { zv.into() } else { "m".into() };
+                    w.date = true;
+                    w.seconds = true;
                 }
             }
             if k == "script" {

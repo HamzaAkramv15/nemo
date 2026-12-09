@@ -1667,4 +1667,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("customize the dock", "personalizar o dock"),
     ("edit the desktop", "editar a área de trabalho"),
     ("Colour picker: take a colour from the screen", "Conta-gotas: pegar uma cor da tela"),
+    ("design", "design"),
+    ("Japanese", "japonês"),
+    ("newspaper", "jornal"),
 ];

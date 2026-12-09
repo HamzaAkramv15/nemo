@@ -1391,6 +1391,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("скругление", "roundness"),
     ("плашка бара", "bar plate"),
     ("классическая", "classic"),
+    ("классический", "classic"),
     ("просвет между плашками", "gap between plates"),
     ("стиль плашки", "plate style"),
     ("запись экрана (повторно — стоп)", "Record the screen (again to stop)"),
@@ -1548,6 +1549,9 @@ const PAIRS: &[(&str, &str)] = &[
     ("настроить док", "customize the dock"),
     ("правка стола", "edit the desktop"),
     ("пипетка: цвет с экрана", "Colour picker: take a colour from the screen"),
+    ("дизайн", "design"),
+    ("японский", "Japanese"),
+    ("газетный", "newspaper"),
 ];
 
 #[cfg(test)]

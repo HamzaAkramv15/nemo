@@ -65,25 +65,30 @@ pub struct Kind {
     pub in_wizard: bool,
     /// настройки вида, кроме общих (размер, цвет, подложка)
     pub opts: &'static [Opt],
+    /// дизайны вида: (id, имя); больше одного — в настройках виджета появляется выбор «дизайн». Первый — классический (в конфиге пусто)
+    pub designs: &'static [(&'static str, &'static str)],
     pub draw: DrawFn,
 }
+
+/// у вида один вид («классический»): выбора дизайна нет
+const NO_DESIGNS: &[(&str, &str)] = &[];
 
 use Need::*;
 
 pub const REGISTRY: &[Kind] = &[
-    Kind { id: "clock", name: "часы", sizes: [(252, 130), (260, 152), (320, 196)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SECONDS, DATE], draw: w::draw_clock },
-    Kind { id: "graph", name: "график", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SOURCE, STYLE, ANIM, LABEL], draw: w::draw_graph },
-    Kind { id: "net", name: "сеть", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[STYLE, ANIM, LABEL], draw: w::draw_net },
-    Kind { id: "media", name: "музыка", sizes: [(320, 96), (400, 120), (500, 154)], needs: &[Media], card: false, in_wizard: true, opts: &[EQUALIZER, LABEL], draw: w::draw_media },
-    Kind { id: "cal", name: "календарь", sizes: [(236, 204), (280, 236), (350, 300)], needs: &[], card: false, in_wizard: true, opts: &[], draw: w::draw_cal },
-    Kind { id: "weather", name: "погода", sizes: [(230, 80), (300, 142), (390, 166)], needs: &[Weather], card: false, in_wizard: true, opts: &[], draw: w::draw_weather },
-    Kind { id: "bt", name: "bluetooth", sizes: [(230, 60), (300, 104), (380, 148)], needs: &[], card: false, in_wizard: true, opts: &[], draw: w::draw_bt },
-    Kind { id: "script", name: "скрипт", sizes: [(220, 48), (300, 94), (400, 144)], needs: &[], card: false, in_wizard: false, opts: &[Opt::Script], draw: w::draw_script },
-    Kind { id: "sky", name: "небо", sizes: [(300, 148), (380, 188), (480, 236)], needs: &[Seconds, Weather], card: true, in_wizard: true, opts: &[], draw: w::draw_sky },
-    Kind { id: "vitals", name: "состояние", sizes: [(284, 108), (324, 152), (380, 196)], needs: &[Seconds], card: true, in_wizard: true, opts: &[], draw: w::draw_vitals },
-    Kind { id: "battery", name: "батарея", sizes: [(232, 106), (252, 134), (290, 176)], needs: &[Seconds], card: true, in_wizard: false, opts: &[], draw: w::draw_battery },
-    Kind { id: "quick", name: "быстрые", sizes: [(216, 80), (216, 136), (264, 160)], needs: &[], card: true, in_wizard: false, opts: &[], draw: w::draw_quick },
-    Kind { id: "week", name: "неделя", sizes: [(340, 108), (424, 120), (540, 144)], needs: &[], card: true, in_wizard: true, opts: &[], draw: w::draw_week },
+    Kind { id: "clock", name: "часы", sizes: [(252, 130), (260, 152), (320, 196)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SECONDS, DATE], designs: crate::clockdesign::DESIGNS, draw: w::draw_clock },
+    Kind { id: "graph", name: "график", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[SOURCE, STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_graph },
+    Kind { id: "net", name: "сеть", sizes: [(220, 80), (300, 108), (440, 164)], needs: &[Seconds], card: false, in_wizard: true, opts: &[STYLE, ANIM, LABEL], designs: NO_DESIGNS, draw: w::draw_net },
+    Kind { id: "media", name: "музыка", sizes: [(320, 96), (400, 120), (500, 154)], needs: &[Media], card: false, in_wizard: true, opts: &[EQUALIZER, LABEL], designs: NO_DESIGNS, draw: w::draw_media },
+    Kind { id: "cal", name: "календарь", sizes: [(236, 204), (280, 236), (350, 300)], needs: &[], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_cal },
+    Kind { id: "weather", name: "погода", sizes: [(230, 80), (300, 142), (390, 166)], needs: &[Weather], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_weather },
+    Kind { id: "bt", name: "bluetooth", sizes: [(230, 60), (300, 104), (380, 148)], needs: &[], card: false, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_bt },
+    Kind { id: "script", name: "скрипт", sizes: [(220, 48), (300, 94), (400, 144)], needs: &[], card: false, in_wizard: false, opts: &[Opt::Script], designs: NO_DESIGNS, draw: w::draw_script },
+    Kind { id: "sky", name: "небо", sizes: [(300, 148), (380, 188), (480, 236)], needs: &[Seconds, Weather], card: true, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_sky },
+    Kind { id: "vitals", name: "состояние", sizes: [(284, 108), (324, 152), (380, 196)], needs: &[Seconds], card: true, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_vitals },
+    Kind { id: "battery", name: "батарея", sizes: [(232, 106), (252, 134), (290, 176)], needs: &[Seconds], card: true, in_wizard: false, opts: &[], designs: NO_DESIGNS, draw: w::draw_battery },
+    Kind { id: "quick", name: "быстрые", sizes: [(216, 80), (216, 136), (264, 160)], needs: &[], card: true, in_wizard: false, opts: &[], designs: NO_DESIGNS, draw: w::draw_quick },
+    Kind { id: "week", name: "неделя", sizes: [(340, 108), (424, 120), (540, 144)], needs: &[], card: true, in_wizard: true, opts: &[], designs: NO_DESIGNS, draw: w::draw_week },
 ];
 
 /// размеры неизвестного вида (виджет из чужого конфига): как раньше
@@ -129,6 +134,10 @@ pub fn canvas(kind: &str, size: &str) -> (i32, i32) {
 pub fn options(kind: &str) -> (Vec<Opt>, Vec<Opt>) {
     let own = get(kind).map_or(&[][..], |k| k.opts);
     let mut choices: Vec<Opt> = own.iter().copied().filter(|o| !matches!(o, Opt::Toggle { .. })).collect();
+    // дизайн — первым выбором: он решает, как выглядит всё остальное
+    if let Some(k) = get(kind).filter(|k| k.designs.len() > 1) {
+        choices.insert(0, Opt::Choice { key: "design", label: "дизайн", icon: "eye", values: k.designs });
+    }
     choices.extend([SIZE, COLOR, PANEL]);
     let mut toggles = vec![FRAME];
     toggles.extend(own.iter().copied().filter(|o| matches!(o, Opt::Toggle { .. })));
@@ -156,6 +165,7 @@ pub fn value<'a>(w: &'a Widget, key: &str) -> &'a str {
         "size" => &w.size,
         "color" => &w.color,
         "panel" => &w.panel,
+        "design" => &w.design,
         _ => "",
     }
 }
@@ -237,7 +247,7 @@ mod tests {
         assert_eq!(keys("graph"), (vec!["source", "style", "anim", "size", "color", "panel"], vec!["frame", "label"]));
         assert_eq!(keys("net"), (vec!["style", "anim", "size", "color", "panel"], vec!["frame", "label"]));
         assert_eq!(keys("media"), (vec!["style", "size", "color", "panel"], vec!["frame", "label"]));
-        assert_eq!(keys("clock"), (vec!["size", "color", "panel"], vec!["frame", "seconds", "date"]));
+        assert_eq!(keys("clock"), (vec!["design", "size", "color", "panel"], vec!["frame", "seconds", "date"]));
         assert_eq!(keys("script"), (vec!["script", "size", "color", "panel"], vec!["frame"]));
         assert_eq!(keys("cal"), (vec!["size", "color", "panel"], vec!["frame"]));
     }

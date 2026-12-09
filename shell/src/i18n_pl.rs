@@ -1844,4 +1844,7 @@ const PL: &[(&str, &str)] = &[
     ("customize the dock", "dostosuj dok"),
     ("edit the desktop", "edycja pulpitu"),
     ("Colour picker: take a colour from the screen", "Zakraplacz: kolor z ekranu"),
+    ("design", "projekt"),
+    ("Japanese", "japoński"),
+    ("newspaper", "gazetowy"),
 ];
