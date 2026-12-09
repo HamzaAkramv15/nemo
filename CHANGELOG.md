@@ -9,6 +9,7 @@ has its Russian line in CHANGELOG.ru.md: `tools/check.sh` checks that.
 
 ## Unreleased
 
+- **Clipboard history skips passwords:** text copied by a password manager (it marks it `x-kde-passwordManagerHint`) never goes into the history (from the next login, when niri starts the watcher).
 - **System snapshots, offered by the installer:** on a btrfs root `./install.sh --snapshots` (also asked once at the end of an interactive install, never with `--yes`) sets up snapper — no timeline, few and small, the user may snapshot — and on Fedora a hook that snapshots before and after every dnf transaction; the Updates page's «something broke?» note says what a snapshot can and cannot do. **Session wrapper:** the login screen starts the desktop through `neri-session`, which ignores Ctrl+C from the login terminal and stops niri on hang-up. **Files and the login screen** edit text with the same shared field as the rest of Neri.
 - **Colour picker (Super+/):** `neri-shot pick` — the frozen screen with a crosshair and the magnifying grid; click or Enter copies the colour (hex, rgb or hsl: Tab; remembered), arrows pick by the pixel, a strip keeps the last twelve with the contrast of the newest against the one before, «A» makes it the desktop's accent.
 - **Customize this:** right-click the dock between the icons → «customize the dock» or «edit the desktop»; the control panel has an «edit the desktop» tile (add it in the panel's tiles). **The defaults audit** is written down in docs/DEFAULTS.md (what is sent where, what interrupts or protects); no default changed.
