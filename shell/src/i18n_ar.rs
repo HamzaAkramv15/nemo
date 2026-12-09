@@ -637,6 +637,8 @@ const AR: &[(&str, &str)] = &[
     ("Enter — run · Esc — back", "Enter — تنفيذ · Esc — رجوع"),
     ("power & sleep", "الطاقة والسكون"),
     ("pills", "كبسولات"),
+    ("edit the desktop", "تحرير سطح المكتب"),
+    ("customize the dock", "تخصيص الشريط السفلي"),
     ("search keys", "البحث في الاختصارات"),
     ("everything is as from the factory", "كل شيء كما في المصنع"),
     ("changed — what differs from the factory settings", "المُعدَّل — ما يختلف عن إعدادات المصنع"),

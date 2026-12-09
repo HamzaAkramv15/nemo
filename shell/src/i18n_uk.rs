@@ -1840,4 +1840,6 @@ const UK: &[(&str, &str)] = &[
     ("changed — what differs from the factory settings", "змінене — що відрізняється від заводських"),
     ("everything is as from the factory", "усе як із заводу"),
     ("search keys", "пошук сполучень"),
+    ("customize the dock", "налаштувати док"),
+    ("edit the desktop", "правка стільниці"),
 ];

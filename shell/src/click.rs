@@ -338,6 +338,13 @@ impl App {
             }
             Act::DockItem(i) => self.dock_click(i, button, sid, zone),
             Act::DockLauncher => self.toggle_modal(Modal::Launcher, button == RMB),
+            // правый щелчок по доку между значками: настроить это (вкладка «док»), правка стола
+            Act::DockBg => {
+                if button == RMB {
+                    let items = vec![crate::menu::MItem::new("настроить док", "gear", crate::menu::MAct::Tab("dock")), crate::menu::MItem::new("правка стола", "drag", crate::menu::MAct::Edit)];
+                    self.open_menu(crate::menu::MenuState::new(&out, ax, ay, "док", items));
+                }
+            }
             Act::DockTrash => App::open_dir("trash:///".into()),
             Act::Pavu => {
                 self.close_all();
@@ -370,6 +377,10 @@ impl App {
                 }
             }
             Act::EditDone => self.set_editing(false),
+            Act::EditStart => {
+                self.close_popup();
+                self.set_editing(!self.st.editing);
+            }
             Act::LockField => {}
             Act::Prof(p) => self.prof_set(p),
             Act::Disp(_) | Act::DispSel(_) | Act::DispDrag(_) => self.disp_click(&a),

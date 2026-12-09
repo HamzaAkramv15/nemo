@@ -1663,4 +1663,6 @@ const PT_BR: &[(&str, &str)] = &[
     ("changed — what differs from the factory settings", "alterado — o que difere das configurações de fábrica"),
     ("everything is as from the factory", "tudo como de fábrica"),
     ("search keys", "buscar atalhos"),
+    ("customize the dock", "personalizar o dock"),
+    ("edit the desktop", "editar a área de trabalho"),
 ];

@@ -220,8 +220,12 @@ pub enum Act {
     WDrag(u32),
     WMenu(u32),
     EditDone,
+    /// включить режим правки стола (плитка «правка» панели управления)
+    EditStart,
     DockItem(usize),
     DockLauncher,
+    /// фон дока: правый щелчок — «настроить это» (CU3)
+    DockBg,
     DockTrash,
     DockPin(String, i32),
     LockField,

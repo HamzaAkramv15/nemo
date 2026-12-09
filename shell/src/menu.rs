@@ -15,6 +15,10 @@ pub enum MAct {
     Widget(u32, &'static str, String),
     WidgetDel(u32),
     Dock(&'static str, &'static str),
+    /// открыть вкладку настроек («настроить это»: правый щелчок по доку)
+    Tab(&'static str),
+    /// режим правки стола
+    Edit,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -219,6 +223,11 @@ impl App {
                 self.widgets_changed();
             }
             MAct::Dock(id, op) => self.dock_op(id, op),
+            MAct::Tab(t) => self.open_settings_tab(t),
+            MAct::Edit => {
+                self.close_popup();
+                self.set_editing(true);
+            }
             MAct::WidgetDel(id) => {
                 self.st.set.widgets.retain(|w| w.id != id);
                 self.settings_changed();

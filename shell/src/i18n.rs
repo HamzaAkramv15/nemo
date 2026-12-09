@@ -1525,4 +1525,6 @@ const PAIRS: &[(&str, &str)] = &[
     ("изменённое — что отличается от заводского", "changed — what differs from the factory settings"),
     ("всё как с завода", "everything is as from the factory"),
     ("поиск по сочетаниям", "search keys"),
+    ("настроить док", "customize the dock"),
+    ("правка стола", "edit the desktop"),
 ];

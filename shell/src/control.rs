@@ -23,6 +23,7 @@ pub const TILES: &[(&str, &str, &str)] = &[
     ("profile", "профиль питания", "gauge"),
     ("theme", "светлая тема", "sun"),
     ("curtain", "шторка", "eye"),
+    ("edit", "правка стола", "drag"),
     ("settings", "настройки", "gear"),
     ("lock", "заблокировать", "lock"),
     ("power", "питание", "power"),
@@ -52,6 +53,7 @@ pub(crate) fn lit(st: &State, k: &str) -> bool {
         "mute" => !st.audio.muted,
         "theme" => st.set.light,
         "curtain" => st.curtain.is_some(),
+        "edit" => st.editing,
         // горит, когда профиль не обычный (экономия или производительность)
         "profile" => st.prof.present && st.prof.active != "balanced",
         _ => false,
@@ -72,6 +74,7 @@ pub(crate) fn settings_of(k: &str) -> Option<&'static str> {
         "caffeine" | "profile" | "power" | "lock" => "power",
         "theme" => "color",
         "curtain" => "look",
+        "edit" => "widgets",
         _ => return None,
     })
 }
@@ -102,6 +105,7 @@ pub(crate) fn act_of(st: &State, k: &str) -> Act {
         "theme" => Act::SCycle(if st.set.light { "theme_dark" } else { "theme_light" }),
         "curtain" => Act::Curtain,
         "profile" => Act::SCycle("prof_next"),
+        "edit" => Act::EditStart,
         "settings" => Act::Settings,
         "lock" => Act::LockNow,
         "power" => Act::Power,

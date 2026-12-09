@@ -1840,4 +1840,6 @@ const PL: &[(&str, &str)] = &[
     ("changed — what differs from the factory settings", "zmienione — co różni się od ustawień fabrycznych"),
     ("everything is as from the factory", "wszystko jak z fabryki"),
     ("search keys", "szukaj skrótów"),
+    ("customize the dock", "dostosuj dok"),
+    ("edit the desktop", "edycja pulpitu"),
 ];

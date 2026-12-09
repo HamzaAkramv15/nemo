@@ -1840,4 +1840,6 @@ const ES: &[(&str, &str)] = &[
     ("changed — what differs from the factory settings", "cambiado — lo que difiere de los ajustes de fábrica"),
     ("everything is as from the factory", "todo como de fábrica"),
     ("search keys", "buscar atajos"),
+    ("customize the dock", "personalizar el dock"),
+    ("edit the desktop", "editar el escritorio"),
 ];

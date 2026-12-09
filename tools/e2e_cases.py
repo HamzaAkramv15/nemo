@@ -785,8 +785,24 @@ def case_deckleave(e):
     e.check(not e.cfg().get("wallpaper") or True, "nothing was saved by closing")
 
 
+def case_customize(e):
+    print("customize this: a right-click on the dock opens a menu with the dock's settings and the edit mode")
+    e.send("t:close", 0.5)
+    wait_zones(e, lambda t: not t.strip())
+    z = e.zones("dock")
+    e.check("DockBg" in z, "the dock has a background zone")
+    e.click("dock", "DockBg", right=True)
+    e.settle(0.5)
+    m = e.zones("menu")
+    rows = [l for l in m.splitlines() if " Menu(" in l]
+    e.check(len(rows) == 2, f"the menu offers two things ({len(rows)})")
+    e.click("menu", "Menu(0)")
+    e.check(wait_zones(e, lambda t: "STab" in t, tries=25), "the first one opens the settings")
+    e.send("t:close", 0.3)
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which

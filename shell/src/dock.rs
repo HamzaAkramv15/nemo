@@ -229,7 +229,7 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     if st.set.scanlines {
         ui.cv.scanlines_in(p, if t.light { 0.06 } else { 0.22 });
     }
-    ui.zone(p, Act::Block, Cur::Default);
+    ui.zone(p, Act::DockBg, Cur::Default);
     let list = items(st);
     let c = cell(st);
     let sz = st.set.dock_size;
