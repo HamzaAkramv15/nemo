@@ -219,7 +219,9 @@ impl Fonts {
             v
         };
         let chain_px = chain(&[custom, tiny, mono, dot, sans, arabic, emoji_mono, cjk, emoji]);
-        let chain_jp = chain(&[dot, tiny, cjk, sans]);
+        // свой гладкий шрифт виджета ведёт и японскую цепочку: иероглифы тем же гладким начертанием, а не клетками DotGothic
+        let smooth_custom = custom.filter(|c| !srcs[*c].pixel);
+        let chain_jp = chain(&[smooth_custom, dot, tiny, cjk, sans]);
         let mut f = Fonts {
             srcs,
             chain_px,

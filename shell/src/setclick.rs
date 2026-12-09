@@ -678,6 +678,32 @@ impl App {
                     self.sync_bar();
                     self.dirty(&SKind::Bar);
                 }
+                "bar_notch_blur" => {
+                    s.bar_notch_blur = !s.bar_notch_blur;
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_notch_border" => {
+                    s.bar_notch_border = !s.bar_notch_border;
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_notch_shadow" => {
+                    s.bar_notch_shadow = !s.bar_notch_shadow;
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
+                "bar_notch_color" => {
+                    s.bar_notch_color = crate::settings::cycle(&[("", ""), ("dark", ""), ("accent", "")], &s.bar_notch_color).into();
+                    self.settings_changed();
+                }
+                "bar_notch_speed" => {
+                    s.bar_notch_speed = crate::settings::cycle(&[("normal", ""), ("fast", ""), ("slow", ""), ("off", "")], &s.bar_notch_speed).into();
+                    self.settings_changed();
+                }
                 "bar_notch_fit" => {
                     s.bar_notch_fit = !s.bar_notch_fit;
                     self.settings_changed();

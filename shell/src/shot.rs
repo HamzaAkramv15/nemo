@@ -42,6 +42,10 @@ const TARGETS: &[&str] = &[
     "bar:emb-pills-open0",
     "bar:emb-float",
     "bar:emb-panel-open2",
+    "bar:emb-hug-pixel-open0",
+    "bar:emb-float-solid-open2",
+    "bar:emb-pills-dark-open1",
+    "bar:emb-hug-a60-open0",
     "bar:styled",
     "bar:compact",
     "bar:updates",
@@ -482,6 +486,15 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.set.bar_split = shape == "pills";
                 st.set.bar_pills = shape == "pills";
                 st.set.bar_shape = if shape == "hug" { "hug".into() } else { String::new() };
+                // варианты вида: -pixel, -solid, -dark, -a60 (прозрачность выемки 60 %)
+                for part in rest.split('-').skip(1) {
+                    match part {
+                        "pixel" | "solid" | "frost" | "outline" | "glow" => st.set.bar_panel = part.into(),
+                        "dark" => st.set.bar_notch_color = "dark".into(),
+                        "a60" => st.set.bar_notch_alpha = 0.6,
+                        _ => {}
+                    }
+                }
             } else {
                 st.set.bar_float = false;
                 st.set.bar_shape = "notch".into();

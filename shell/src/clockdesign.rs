@@ -170,7 +170,7 @@ pub(crate) fn washi(ui: &mut Ui, w: &Widget, r: R, c: C) {
         ui.text(jf, s.x + (lh - gw) / 2, s.y, "時", t.on_accent);
     }
     // эра Рэйва — мелко в нижнем углу круга, только на большом размере
-    if large {
+    if large && r.h - pad - lh + 2 >= cy + d / 2 + 2 {
         let y = reiwa(tm.year);
         if !y.is_empty() {
             ui.text(jf, pad, r.h - pad - lh + 2, &y, t.text_faint);

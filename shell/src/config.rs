@@ -358,6 +358,20 @@ pub struct Settings {
     /// выемка внутри бара: у середины любого верхнего бара (полоса, плавающий, раздельный, таблетки, hug) вместо группы «по центру» — остров со своими
     /// модулями, раскрывающийся карточкой
     pub bar_notch: bool,
+    /// прозрачность выемки: 0 — как у бара, иначе 0,2..1
+    pub bar_notch_alpha: f32,
+    /// размытие под выемкой (если композитор его даёт)
+    pub bar_notch_blur: bool,
+    pub bar_notch_border: bool,
+    pub bar_notch_shadow: bool,
+    /// заливка: "" — как у бара, "dark" — тёмная, "accent" — цвет акцента
+    pub bar_notch_color: String,
+    /// скорость анимации: "off", "fast", "normal", "slow"
+    pub bar_notch_speed: String,
+    /// скругление нижних углов, px
+    pub bar_notch_radius: i32,
+    /// на сколько выемка внутри бара свисает ниже его края, px
+    pub bar_notch_drop: i32,
     /// свои модули выемки (четвёртая строка в редакторе бара): живая часть «notchdyn», индикаторы и всё, что захочешь
     pub bar_notch_mods: Vec<String>,
     /// как открывается: «hover» — при наведении, «click» — по щелчку
@@ -815,6 +829,8 @@ pub const NUMS: &[(&str, i32, i32, i32)] = &[
     ("bar_task_gap", 0, 16, 2),
     ("task_width", 60, 400, 10),
     ("bar_width_pc", 30, 100, 5),
+    ("bar_notch_radius", 0, 16, 1),
+    ("bar_notch_drop", 0, 16, 2),
     ("bar_margin", 0, 32, 2),
     ("win_radius", 0, 24, 2),
     ("win_border", 0, 8, 1),
@@ -913,6 +929,14 @@ impl Default for Settings {
             bar_notch_fit: true,
             bar_notch_dynamic: true,
             bar_notch: false,
+            bar_notch_alpha: 0.0,
+            bar_notch_blur: true,
+            bar_notch_border: true,
+            bar_notch_shadow: true,
+            bar_notch_color: String::new(),
+            bar_notch_speed: "normal".into(),
+            bar_notch_radius: 9,
+            bar_notch_drop: 6,
             bar_notch_mods: v(&["notchdyn"]),
             bar_notch_open: "hover".into(),
             bar_free: false,
@@ -1175,6 +1199,13 @@ impl Settings {
         for l in [&mut self.bar_left, &mut self.bar_center, &mut self.bar_right, &mut self.bar_notch_mods] {
             l.retain(|m| m != "rec" && m.strip_prefix("x:").is_none_or(crate::plugins::name_ok));
         }
+        if !matches!(self.bar_notch_color.as_str(), "" | "dark" | "accent") {
+            self.bar_notch_color.clear();
+        }
+        if !matches!(self.bar_notch_speed.as_str(), "off" | "fast" | "normal" | "slow") {
+            self.bar_notch_speed = "normal".into();
+        }
+        self.bar_notch_alpha = if self.bar_notch_alpha < 0.03 { 0.0 } else { self.bar_notch_alpha.clamp(0.2, 1.0) };
         if self.bar_center_align != "after-left" {
             self.bar_center_align = "center".into();
         }
@@ -1364,6 +1395,8 @@ impl Settings {
             "win_top" => self.win_top,
             "win_bottom" => self.win_bottom,
             "bar_width_pc" => self.bar_width_pc,
+            "bar_notch_radius" => self.bar_notch_radius,
+            "bar_notch_drop" => self.bar_notch_drop,
             "bar_margin" => self.bar_margin,
             "win_radius" => self.win_radius,
             "win_border" => self.win_border,
@@ -1400,6 +1433,8 @@ impl Settings {
             "win_top" => self.win_top = v,
             "win_bottom" => self.win_bottom = v,
             "bar_width_pc" => self.bar_width_pc = v,
+            "bar_notch_radius" => self.bar_notch_radius = v,
+            "bar_notch_drop" => self.bar_notch_drop = v,
             "bar_margin" => self.bar_margin = v,
             "win_radius" => self.win_radius = v,
             "win_border" => self.win_border = v,

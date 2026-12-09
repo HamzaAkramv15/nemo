@@ -1655,6 +1655,18 @@ const PAIRS: &[(&str, &str)] = &[
     ("таблетки с выемкой", "pills with notch"),
     ("плавающий с выемкой", "floating with notch"),
     ("свои модули по центру", "own modules in the centre"),
+    ("заливка выемки", "notch fill"),
+    ("как у бара", "like the bar"),
+    ("медленно", "slow"),
+    ("прозрачность выемки", "notch opacity"),
+    ("размытие под выемкой", "blur behind the notch"),
+    ("если композитор его даёт", "if the compositor supports it"),
+    ("рамка выемки", "notch border"),
+    ("контур по краю", "an outline along the edge"),
+    ("тень выемки", "notch shadow"),
+    ("мягкая тень под открытой карточкой", "a soft shadow under the open card"),
+    ("свисает ниже бара", "hangs below the bar"),
+    ("скругление выемки", "notch corner radius"),
 ];
 
 #[cfg(test)]

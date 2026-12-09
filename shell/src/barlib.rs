@@ -15,7 +15,7 @@ pub const SCHEMA: u32 = 1;
 pub const KEYS: &[&str] = &[
     "barLeft", "barCenter", "barRight", "barPos", "barFloat", "barSplit", "barPills", "barPanel", "barRadius", "barBorder", "barSplitGap", "barWidthPc",
     "barMargin", "barCenterAlign", "barSep", "barSepW", "barSepColor", "barGap", "barPadL", "barPadR", "barMid", "barTaskGap", "barFont", "barInk",
-    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "barNotch", "barNotchMods", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
+    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "barNotch", "barNotchMods", "barNotchAlpha", "barNotchBlur", "barNotchBorder", "barNotchShadow", "barNotchColor", "barNotchSpeed", "barNotchRadius", "barNotchDrop", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
 ];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -62,6 +62,16 @@ pub fn snapshot(s: &Settings) -> Map<String, Value> {
 /// наложить дизайн на настройки: чужие и неизвестные ключи игнорируются, результат проходит обычную проверку настроек
 pub fn apply(s: &mut Settings, d: &BarDesign) {
     let Ok(Value::Object(mut o)) = serde_json::to_value(&*s) else { return };
+    // дизайн — полный образ бара: чего в нём нет (сохранён до появления настройки), берётся по умолчанию, а не остаётся от прежнего бара
+    if let Ok(Value::Object(def)) = serde_json::to_value(Settings::default()) {
+        for k in KEYS {
+            if !d.settings.contains_key(*k) {
+                if let Some(v) = def.get(*k) {
+                    o.insert((*k).to_string(), v.clone());
+                }
+            }
+        }
+    }
     for (k, v) in &d.settings {
         if KEYS.contains(&k.as_str()) {
             o.insert(k.clone(), v.clone());
@@ -296,6 +306,19 @@ pub fn import_in(dir: &Path, text: &str, source: &str) -> Result<BarDesign, Stri
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn applying_an_old_design_switches_the_notch_off() {
+        let mut st = Settings::default();
+        st.bar_shape = "notch".into();
+        st.bar_notch = true;
+        // дизайн, сохранённый до появления выемки: ключей про неё в нём нет
+        let mut old = BarDesign { id: "o".into(), name: "old".into(), ..Default::default() };
+        old.settings.insert("barPos".into(), serde_json::json!("top"));
+        apply(&mut st, &old);
+        assert_eq!(st.bar_shape, "");
+        assert!(!st.bar_notch);
+    }
+
     use super::*;
 
     fn tmp(tag: &str) -> PathBuf {

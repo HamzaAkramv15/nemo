@@ -935,7 +935,15 @@ fn draw_widget(ui: &mut Ui, st: &State, w: &Widget, sw: i32, sh: i32) {
     if matches!(w.hours.as_str(), "12" | "24") {
         neri_px::time::set_hour12(w.hours == "12");
     }
-    let mut own_fonts = if w.font.is_empty() { None } else { Some(widget_fonts(&w.font)) };
+    // японские дизайны: иероглифы гладким Noto Sans CJK, а не пиксельным шрифтом (у часов своя пара шрифтов)
+    let fam: &str = if !w.font.is_empty() {
+        &w.font
+    } else if w.design == "washi" && w.kind != "clock" {
+        "Noto Sans CJK JP"
+    } else {
+        ""
+    };
+    let mut own_fonts = if fam.is_empty() { None } else { Some(widget_fonts(fam)) };
     let saved_f: Option<*mut neri_px::font::Fonts> = own_fonts.as_mut().map(|f| {
         let p: *mut neri_px::font::Fonts = &mut **f;
         let old: *mut neri_px::font::Fonts = &mut *ui.f;

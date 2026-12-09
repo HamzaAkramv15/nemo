@@ -266,6 +266,8 @@ Settings → look → «pixel look» moves these keys, `iconPixel` and `cursor` 
 
 `barNotch` (default `false`): puts the notch inside any top bar (full-width, floating, split, pills, hug) in place of the centre group, and `barNotchMods`: the notch's own module list (default `["notchdyn"]`), edited as a fourth row on settings → bar → modules. The notch opens and closes with a short animation: the plate grows, the card fades in, tabs slide.
 
+The notch's look: `barNotchAlpha` (`0` = like the bar, else `0.2`–`1`), `barNotchBlur`, `barNotchBorder`, `barNotchShadow` (booleans, default `true`), `barNotchColor` (`""` = like the bar, using its panel style; `dark`; `accent`), `barNotchSpeed` (`off`, `fast`, `normal`, `slow`), `barNotchRadius` (0–16 px) and `barNotchDrop` (0–16 px, how far an embedded notch hangs below the bar). Like the bar, the notch follows the theme, the panel style (`barPanel`), the border and the opacity unless you override them.
+
 `barNotchDynamic` (default `true`) and `barNotchOpen` (`hover` or `click`): the dynamic notch. Closed, the clock slot shows what is going on (music with cover, title and bars; a notification, volume or brightness as the island pill); open, on hover or on click, a card below the plate has tabs: overview, music, calendar, system, notifications. Off, the notch is just the plate.
 
 `barFont` (a font family; empty: the shell's font), `barInk` and `barAccent` (`#rrggbb`; empty: from the theme), `barAlpha` (plate opacity, `0` by the plate style, else `0.2` to `1`): the look of the bar (settings → bar → plate).

@@ -123,7 +123,7 @@ pub fn embedded(s: &Settings) -> bool {
 
 /// высота открытой карточки выемки и запас под неё в поверхности
 const CARD: i32 = 232;
-pub const EXP: i32 = CARD + 14;
+pub const EXP: i32 = CARD + 26;
 
 thread_local! {
     /// выемка раскрыта и какая вкладка открыта (0 обзор, 1 музыка, 2 календарь, 3 система, 4 уведомления)
@@ -270,24 +270,25 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
 
 /// силуэт выемки одной фигурой: (flare) от края экрана расширяется «ушами» к плашке, внизу закруглённые углы; одна заливка и одна кромка.
 /// y0 — верх силуэта (у выемки внутри бара не от края экрана), hh — высота
-fn notch_silhouette(ui: &mut Ui, x0: i32, pw: i32, y0: i32, hh: i32, flare: bool, fill: crate::gfx::C, border: crate::gfx::C) {
-    let br = 9.min(hh / 2);
+fn notch_silhouette(ui: &mut Ui, x0: i32, pw: i32, y0: i32, hh: i32, flare: bool, br: i32, fill: crate::gfx::C, border: Option<crate::gfx::C>) {
+    let br = br.min(hh / 2);
     for y in 0..hh {
         let d = (EAR - y) as f32 - 0.5;
         let fl = if flare && y < EAR { (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR) } else { 0 };
         let rows_in = y - (hh - br);
-        let mut inset = if rows_in >= 0 { (br as f32 - ((br * br) as f32 - ((rows_in as f32) + 0.5).powi(2)).max(0.0).sqrt()).round() as i32 } else { 0 };
-        // внутри бара и верх закруглён
-        if !flare && y < br {
-            inset = inset.max((br as f32 - ((br * br) as f32 - ((br - y) as f32 - 0.5).powi(2)).max(0.0).sqrt()).round() as i32);
-        }
+        let inset = if rows_in >= 0 { (br as f32 - ((br * br) as f32 - ((rows_in as f32) + 0.5).powi(2)).max(0.0).sqrt()).round() as i32 } else { 0 };
         let (l, r) = (x0 - fl + inset, x0 + pw + fl - 1 - inset);
         ui.cv.fill(R::new(l, y0 + y, r - l + 1, 1), fill);
-        if y == hh - 1 || (!flare && y == 0) {
-            ui.cv.fill(R::new(l, y0 + y, r - l + 1, 1), border);
-        } else {
-            ui.cv.fill(R::new(l, y0 + y, 1, 1), border);
-            ui.cv.fill(R::new(r, y0 + y, 1, 1), border);
+        if let Some(border) = border {
+            if y == hh - 1 {
+                ui.cv.fill(R::new(l, y0 + y, r - l + 1, 1), border);
+            } else {
+                // боковая кромка во всю ступеньку закругления, чтобы контур был сплошным
+                let nl = if y + 1 < hh { x0 - fl + inset } else { l };
+                let sw = (l - nl).abs().max(1);
+                ui.cv.fill(R::new(l.min(nl), y0 + y, sw, 1), border);
+                ui.cv.fill(R::new(r - sw + 1, y0 + y, sw, 1), border);
+            }
         }
     }
 }
@@ -299,7 +300,7 @@ fn notch_progress(ui: &mut Ui, st: &State, open: bool) -> f32 {
     }
     let target = if open { 1.0 } else { 0.0 };
     let (p, last) = NOTCH_ANIM.with(|a| a.get());
-    if !st.set.anim() {
+    if !st.set.anim() || st.set.bar_notch_speed == "off" {
         NOTCH_ANIM.with(|a| a.set((target, None)));
         return target;
     }
@@ -309,7 +310,12 @@ fn notch_progress(ui: &mut Ui, st: &State, open: bool) -> f32 {
     }
     let now = std::time::Instant::now();
     let dt = last.map(|t| now.duration_since(t).as_secs_f32()).unwrap_or(0.0).min(0.05);
-    let np = if p < target { (p + dt / 0.18).min(target) } else { (p - dt / 0.18).max(target) };
+    let dur = match st.set.bar_notch_speed.as_str() {
+        "fast" => 0.1,
+        "slow" => 0.32,
+        _ => 0.18,
+    };
+    let np = if p < target { (p + dt / dur).min(target) } else { (p - dt / dur).max(target) };
     NOTCH_ANIM.with(|a| a.set((np, Some(now))));
     ui.anim = true;
     np
@@ -359,7 +365,8 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
         let cur_x = x0 + ((full_x - x0) as f32 * e).round() as i32;
         (cur_x, cur_w)
     };
-    let (y0, base_h) = if embedded { (3, H - 7) } else { (0, H) };
+    let drop = if embedded { set.num("bar_notch_drop") } else { 0 };
+    let (y0, base_h) = (0, H + drop);
     let was_open = dynamic && NOTCH_OPEN.with(|o| o.get());
     // где выемка сейчас (по прошлой раскрытости): по этому прямоугольнику решаем, над ней ли мышь
     let (p_prev, _) = NOTCH_ANIM.with(|a| a.get());
@@ -375,11 +382,47 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let e = ease(p);
     let (cur_x, cur_w) = ex_at(e);
     let hh = base_h + (CARD as f32 * e).round() as i32;
-    let fill = if set.bar_alpha > 0.0 { t.panel.alpha(set.bar_alpha) } else { t.glass_panel() };
-    let _ = fill;
-    let body_fill = t.panel.alpha(0.97);
-    ui.cv.blur_rect(R::new(cur_x - if embedded { 0 } else { EAR }, y0, cur_w + if embedded { 0 } else { 2 * EAR }, hh), 0);
-    notch_silhouette(ui, cur_x, cur_w, y0, hh, !embedded, body_fill, t.border);
+    // заливка: как у бара (его прозрачность и стиль), тёмная или цвета акцента; прозрачность выемки — своя, если задана
+    let base = match set.bar_notch_color.as_str() {
+        "dark" => t.bg.alpha(1.0),
+        "accent" => crate::widgets::color(&t, if set.bar_accent.is_empty() { "accent" } else { &set.bar_accent }),
+        _ => t.panel,
+    };
+    let a = if set.bar_notch_alpha > 0.0 {
+        set.bar_notch_alpha
+    } else if set.bar_alpha > 0.0 {
+        set.bar_alpha
+    } else {
+        (t.glass + 0.08).min(1.0)
+    };
+    // открытая карточка плотнее закрытой плашки: на ней текст и графики; свою прозрачность пользователь задаёт сам
+    let a_now = if set.bar_notch_alpha > 0.0 { a } else { a + (a.max(0.9) - a) * e };
+    let body_fill = base.alpha(a_now);
+    let rad = set.num("bar_notch_radius");
+    let sil = R::new(cur_x - if embedded { 0 } else { EAR }, y0, cur_w + if embedded { 0 } else { 2 * EAR }, hh);
+    if e > 0.02 && set.bar_notch_shadow {
+        // мягкая тень под раскрытой выемкой: полосы по низу всё прозрачнее
+        for k in 0..6 {
+            ui.cv.fill(R::new(sil.x + 4 + k, sil.bottom() + k, sil.w - 8 - 2 * k, 1), crate::gfx::C::hex(0).alpha(0.16 * e * (1.0 - k as f32 / 6.0)));
+        }
+    }
+    if set.bar_notch_blur {
+        ui.cv.blur_rect(sil, rad);
+    }
+    if embedded && set.bar_notch_color.is_empty() && crate::widgetpanel::valid_style(&set.bar_panel) {
+        // выемка в баре одного стиля с баром: тот же «стиль плашки», рамка и скругление из настроек; верхняя кромка уходит за край поверхности
+        let mut o = crate::widgetpanel::Opts::bar(set);
+        o.radius = rad;
+        o.shadow = 0;
+        if !set.bar_notch_border {
+            o.border = 0;
+        }
+        let al = if set.bar_notch_alpha > 0.0 { set.bar_notch_alpha } else { set.bar_alpha + (set.bar_alpha.max(0.9) - set.bar_alpha) * e };
+        let up = rad + 6;
+        crate::widgetpanel::paint_opts(ui, st, &set.bar_panel, if set.bar_notch_alpha == 0.0 && e < 0.02 { set.bar_alpha } else { al }, o, R::new(cur_x, y0 - up, cur_w, hh + up));
+    } else {
+        notch_silhouette(ui, cur_x, cur_w, y0, hh, !embedded, rad, body_fill, if set.bar_notch_border { Some(t.border) } else { None });
+    }
     if !embedded {
         ui.zone(R::new(cur_x, 0, cur_w, H), Act::BarBg, Cur::Default);
     }
