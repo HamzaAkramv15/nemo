@@ -274,7 +274,7 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
         ui.button(R::new(b.x + bw + 12, by, bw, 30), "проверить", "search", Tone::Plain, false, !busy, Act::SCycle("ups_check"));
     }
     let mut y = by + 44;
-    let snap_line = u.state.as_ref().and_then(|s| s.snapshot).map(|n| crate::tf!("снимок системы №{} сделан перед обновлением: к нему можно вернуться", "system snapshot {} taken before the update: you can go back to it", "snapshot {} do sistema feito antes da atualização: dá para voltar a ele", n));
+    let snap_line = u.state.as_ref().and_then(|s| s.snapshot).map(|n| crate::tf!("снимок системы №{} сделан перед обновлением (файлы возвращаются из него)", "system snapshot {} taken before the update (files can be brought back from it)", "snapshot {} do sistema feito antes da atualização (os arquivos podem ser recuperados dele)", n));
     let note = if scheduled {
         Some("обновления системы поставятся при следующем перезапуске: окна закроются только тогда, и только по твоей команде")
     } else if prepared && (has(Group::System) || has(Group::Firmware)) {
@@ -337,8 +337,15 @@ pub fn tab(ui: &mut Ui, st: &State, b: R) {
     ui.text_in(PX, R::new(ar.x + 22, ar.y, ar.w - 22, ar.h), "дополнительно: канал, подписи, откат", t.text_faint);
     ui.zone(ar, Act::SCycle("ups_advanced"), Cur::Pointer);
     if u.advanced {
+        // «что-то сломалось?»: что делать и чем это не является (откат всей системы одной кнопкой не обещается)
+        let snap = u.state.as_ref().and_then(|s| s.snapshot);
+        let how = match snap {
+            Some(n) => crate::tf!("что-то сломалось? «откатить» ниже возвращает прежнюю версию Neri (не раньше Neri 3.4). Файлы системы — из снимка №{n}: sudo snapper -c root undochange {n}..0 /путь. Загрузить систему из снимка целиком кнопкой нельзя", "something broke? «roll back» below brings back the previous Neri (not earlier than Neri 3.4). System files come back from snapshot {n}: sudo snapper -c root undochange {n}..0 /path. Booting a whole snapshot is not a button", "algo quebrou? «reverter» abaixo traz de volta o Neri anterior (não antes do Neri 3.4). Os arquivos do sistema voltam do snapshot {n}: sudo snapper -c root undochange {n}..0 /caminho. Iniciar um snapshot inteiro não é um botão").replace("{n}", &n.to_string()),
+            None => crate::tf!("что-то сломалось? «откатить» ниже возвращает прежнюю версию Neri (не раньше Neri 3.4). Для системы снимков нет: с snapper (btrfs) перед обновлением делается снимок", "something broke? «roll back» below brings back the previous Neri (not earlier than Neri 3.4). The system has no snapshot here: with snapper (btrfs) one is taken before an update", "algo quebrou? «reverter» abaixo traz de volta o Neri anterior (não antes do Neri 3.4). O sistema não tem snapshot aqui: com o snapper (btrfs) um é feito antes de atualizar"),
+        };
+        let hh = ui.wrap(PX, R::new(b.x + 22, y + 30, b.w - 22, 80), &how, t.text_dim, 4);
         // то, что было страницей «рабочий стол»: версия, канал, подписи, сама ли проверяет, откат (листается вместе со страницей)
-        crate::updtab::advanced(ui, st, R::new(b.x, y + 32, b.w, 440));
+        crate::updtab::advanced(ui, st, R::new(b.x, y + 38 + hh, b.w, 440));
     }
 }
 

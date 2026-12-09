@@ -13,6 +13,7 @@
 #   ./install.sh --yes            no questions
 #   ./install.sh --dry-run        show the plan, change nothing
 #   ./install.sh --uninstall      remove Neri, restore what it replaced
+#   ./install.sh --snapshots      set up system snapshots before updates (snapper, btrfs root)
 #   ./install.sh --update         rebuild from this tree, keep every setting, no sudo (`neri update`)
 #   ./install.sh --apply "files view …"   install exactly these modules (what the first-run setup runs)
 #
@@ -113,7 +114,7 @@ MONOCRAFT_SHA256="67f88ff9e7c6560f6cf60fb062fd353a72f62dc2654462950c65b63ed53d97
 [[ -d $HOME/.cargo/bin ]] && export PATH="$HOME/.cargo/bin:$PATH"
 
 # ── flags ───────────────────────────────────────────────────────────────────
-FROM_SOURCE=0 PREBUILT_FROM="" YES=0 SUDO=1 SHELL_ONLY=0 FULL=0 APPLY=0 REPAIR=0 APPLY_LIST="" RESTYLE="" COMP_FLAGS=() PALETTE="" LOOK_OPT="" THEME_OPT="" LANG_OPT="" FONT_OPT="" FETCH_OPT="" ANIM=1 DRY=0 UNINSTALL=0 UPDATE=0 COUNT=1 KEEP_BUILD=0 MONO="" PRINT_PKGS=0
+FROM_SOURCE=0 PREBUILT_FROM="" YES=0 SUDO=1 SHELL_ONLY=0 FULL=0 APPLY=0 REPAIR=0 APPLY_LIST="" RESTYLE="" COMP_FLAGS=() PALETTE="" LOOK_OPT="" THEME_OPT="" LANG_OPT="" FONT_OPT="" FETCH_OPT="" ANIM=1 DRY=0 UNINSTALL=0 SNAPSHOTS=0 UPDATE=0 COUNT=1 KEEP_BUILD=0 MONO="" PRINT_PKGS=0
 while (($#)); do
   case "$1" in
     -y | --yes) YES=1 ;;
@@ -139,6 +140,7 @@ while (($#)); do
     --no-monocraft) MONO=0 ;;
     --monocraft) MONO=1 ;;
     --uninstall) UNINSTALL=1 ;;
+    --snapshots) SNAPSHOTS=1 ;;
     --update) UPDATE=1 YES=1 ANIM=0 SUDO=0 ;;
     -h | --help) sed -n '2,/^set -uo/p' "${BASH_SOURCE[0]:-$0}" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
     # a component: --no-files, --games… (components.sh knows the names and refuses others)
@@ -159,7 +161,7 @@ fi
 export GIT_TERMINAL_PROMPT=0
 
 # ── the modules: each only defines (installer/*.sh) ─────────────────────────
-for m in ui json detect root packages components restyle choices modules prebuilt build apps desktop niri login backup uninstall summary; do
+for m in ui json detect root packages components restyle choices modules prebuilt build apps desktop niri login backup uninstall summary snapshots; do
   # shellcheck source=/dev/null
   . "$ROOT/installer/$m.sh" || { echo "neri: $ROOT/installer/$m.sh is missing" >&2; exit 1; }
 done
@@ -214,6 +216,14 @@ prebuilt_init
 
 # ── go: each module adds its own steps (plan_*), run_steps runs them in this order ──
 ((UNINSTALL)) && uninstall
+
+# just the system snapshots (installer/snapshots.sh): the password once, one setup, out
+if ((SNAPSHOTS)); then
+  root_begin
+  if snapshots_possible; then snapshots_setup || { root_end; exit 1; }; else warn "$(t "нужны btrfs, snapper в репозитории и права администратора" "needs a btrfs root, snapper in the repositories and administrator rights" "precisa de btrfs, snapper nos repositórios e direitos de administrador")"; fi
+  root_end
+  exit 0
+fi
 
 if ((UPDATE)); then
   # rebuild from this tree with the choices of the first install; no packages, no sudo
@@ -277,6 +287,7 @@ rename_cleanup  # rename.sh: the same for nemo → neri
 login_after     # login.sh: neri-greet itself
 fork_after      # niri.sh: neri-niri (minutes)
 summary_install # summary.sh
+snapshots_offer  # snapshots.sh: one question on a btrfs root, never with --yes
 # a run that stopped half way is a failure for whoever started it
 ((BUILD_FAILED)) && exit 1
 exit 0

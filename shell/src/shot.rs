@@ -768,7 +768,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                     st.ups.state = Some(UpdState { checked: neri_px::time::unix_now() - 60, summary: summarize(&items), items, prepared: true, scheduled: arg == "updates-scheduled", ..Default::default() });
                 } else if arg != "updates" {
                     st.ups.advanced = true;
-                    st.sscroll = (330, "updates");
+                    st.sscroll = (230, "updates");
                 }
             }
             if let Some(k) = arg.strip_prefix("keys-") {
