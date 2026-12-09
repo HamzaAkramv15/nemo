@@ -465,29 +465,66 @@ pub fn disconnect() -> Result<String, String> {
     Ok(crate::tf!("строки neri убраны из {}", "neri's lines are out of {}", "as linhas do neri saíram de {}", neri_px::paths::pretty(&cfg)))
 }
 
-/// после переименования yami → neri: include в config.kdl ведёт на ~/.config/neri/niri/neri.kdl, а не на yami.kdl,
-/// который уже переехал вместе с папкой настроек. Правится только строка include и комментарии шапки
+/// после переименований (yami → nemo → neri): include в config.kdl ведёт на ~/.config/neri/niri/neri.kdl, а не на
+/// прежний файл, который уехал вместе с папкой настроек. Правятся строка include и комментарии шапки; без этого
+/// `connect` добавил бы второй блок (найдено в ВМ при обновлении 3.3.1 → neri)
+// прежние имена собраны по кускам: инструмент переименования (tools/rebrand.py) не должен их трогать
+pub const OLD_NAMES: [&str; 2] = ["yami", concat!("ne", "mo")];
+
 pub fn migrate_renamed(niri: &Path) {
     let Ok(cfg) = real_config(&niri.join("config.kdl")) else { return };
     let Ok(text) = std::fs::read_to_string(&cfg) else { return };
-    if !text.lines().any(|l| l.trim_start().starts_with("include") && l.contains("yami/niri/yami.kdl")) {
-        return;
-    }
-    let fixed: Vec<String> = text
-        .lines()
-        .map(|l| {
-            let t = l.trim_start();
-            if (t.starts_with("include") && l.contains("yami/niri/yami.kdl")) || t.starts_with("//") {
-                l.replace("yami/niri/yami.kdl", "neri/niri/neri.kdl").replace("yami", "neri")
-            } else {
-                l.to_string()
-            }
-        })
-        .collect();
+    let Some(fixed) = renamed_text(&text) else { return };
     // новая часть уже на месте: niri перечитывает config.kdl сразу после записи
     write_neri(&Settings::load());
-    let _ = crate::config::write_atomic(&cfg, &(fixed.join("\n") + "\n"));
-    let _ = std::fs::remove_file(niri_dir().join("yami.kdl"));
+    let _ = crate::config::write_atomic(&cfg, &fixed);
+    for o in OLD_NAMES {
+        let _ = std::fs::remove_file(niri_dir().join(format!("{o}.kdl")));
+    }
+}
+
+/// текст config.kdl со строкой include и шапкой под новое имя; None — прежних имён в нём нет
+pub fn renamed_text(text: &str) -> Option<String> {
+    let old_inc = |l: &str| OLD_NAMES.iter().find(|o| l.trim_start().starts_with("include") && l.contains(&format!("{o}/niri/{o}.kdl"))).copied();
+    if !text.lines().any(|l| old_inc(l).is_some()) {
+        return None;
+    }
+    let ours = text.lines().any(is_our_include);
+    let mut out: Vec<String> = vec![];
+    for l in text.lines() {
+        let t = l.trim_start();
+        if let Some(o) = old_inc(l) {
+            // уже есть новая строка (например, второй блок от прежнего обновления): старая просто уходит
+            if !ours {
+                out.push(l.replace(&format!("{o}/niri/{o}.kdl"), "neri/niri/neri.kdl"));
+            }
+        } else if t.starts_with("//") {
+            let mut l = l.to_string();
+            for o in OLD_NAMES {
+                l = l.replace(&format!("~/.config/{o}/niri"), "~/.config/neri/niri").replace(&format!("`{o} niri"), "`neri niri").replace(&format!("// {o}:"), "// neri:").replace(&format!("yours. {o} adds"), "yours. neri adds").replace(&format!("in {o}'s settings"), "in neri's settings");
+            }
+            out.push(l);
+        } else {
+            out.push(l.to_string());
+        }
+    }
+    // шапка блока могла остаться дважды подряд (старая и новая): одна
+    let head: Vec<&str> = BLOCK_HEAD.lines().collect();
+    let mut i = 0;
+    while i + 2 * head.len() <= out.len() {
+        if (0..head.len()).all(|k| out[i + k] == head[k]) {
+            let mut j = i + head.len();
+            while j < out.len() && out[j].trim().is_empty() {
+                j += 1;
+            }
+            if j + head.len() <= out.len() && (0..head.len()).all(|k| out[j + k] == head[k]) {
+                out.drain(i..j);
+                continue;
+            }
+        }
+        i += 1;
+    }
+    Some(out.join("\n") + "\n")
 }
 
 /// конфиг до 3.0, который neri писал целиком: теперь стартовый, со строкой include; свой config.kdl,
@@ -669,5 +706,33 @@ mod tests {
         let at = t.find("include").unwrap();
         assert!(at > t.find("// header").unwrap() && at < t.find("input {").unwrap());
         assert!(!connected(mine));
+    }
+}
+
+#[cfg(test)]
+mod rename_tests {
+    use super::*;
+
+    /// найдено в ВМ: обновление 3.3.1 → neri оставляло старую строку include и добавляло второй блок
+    #[test]
+    fn the_old_include_becomes_ours_once() {
+        let o = concat!("ne", "mo");
+        let old = format!("// niri's config: yours. {o} adds itself with the one include line below\n\n// {o}: its niri look, keys, window rules, colours and screens (~/.config/{o}/niri).\n// What you write below wins. `{o} niri disconnect` takes these lines out.\ninclude optional=true \"~/.config/{o}/niri/{o}.kdl\"\n\ninput {{ }}\n");
+        let t = renamed_text(&old).expect("the old include is found");
+        assert_eq!(t.matches("neri/niri/neri.kdl").count(), 1, "{t}");
+        assert!(!t.contains(&format!("{o}/niri")), "{t}");
+        assert!(t.starts_with(BLOCK_HEAD.lines().next().map(|_| "// niri's config: yours. neri adds").unwrap()), "{t}");
+        assert!(t.contains("input { }"), "the person's lines stay");
+        assert!(connected(&t));
+        assert_eq!(renamed_text(&t), None, "nothing to do the second time");
+    }
+
+    #[test]
+    fn a_doubled_block_is_folded_into_one() {
+        let o = concat!("ne", "mo");
+        let doubled = format!("{BLOCK_HEAD}\n{BLOCK_HEAD}include optional=true \"~/.config/{o}/niri/{o}.kdl\"\n\ninclude optional=true \"~/.config/neri/niri/neri.kdl\"\n");
+        let t = renamed_text(&doubled).unwrap();
+        assert_eq!(t.matches("neri/niri/neri.kdl").count(), 1, "{t}");
+        assert_eq!(t.matches(BLOCK_HEAD.lines().next().unwrap()).count(), 1, "{t}");
     }
 }
