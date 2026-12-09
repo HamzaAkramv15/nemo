@@ -215,7 +215,9 @@ pub(crate) fn tab_widgets(ui: &mut Ui, st: &State, b: R) {
                 wv.panel = s.widget_panel.clone();
                 wv.design = did.to_string();
                 let label = if dname.is_empty() { crate::i18n::tr(k.name).to_string() } else { format!("{} · {}", crate::i18n::tr(k.name), crate::i18n::tr(dname)) };
-                y += gallery_tile(ui, st, px, pw, y, &wv, &label, Act::SWidgetAddD(k.id, did), None);
+                // у вида с одним дизайном — прежнее «добавить» (у сети, музыки и скрипта есть свои значения по умолчанию)
+                let add = if k.designs.len() > 1 { Act::SWidgetAddD(k.id, did) } else { Act::SWidgetAdd(k.id) };
+                y += gallery_tile(ui, st, px, pw, y, &wv, &label, add, None);
             }
         }
         // свои дизайны: сохранённые из меню виджета («сохранить как новый дизайн»); встроенные не трогаются

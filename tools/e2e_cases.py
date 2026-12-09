@@ -819,8 +819,49 @@ def case_colorpick(e):
     e.check(p.poll() is not None, "and leaves when told to")
 
 
+def case_designs(e):
+    print("designs: add the Japanese clock from the gallery, save it as a new design from its menu, see it under «my designs»; the original stays")
+    open_settings(e, "widgets")
+    e.click("modal", 'SCycle("widget_gallery")')
+    wait_zones(e, lambda t: 'SWidgetAddD("clock", "washi")' in t)
+    n0 = len(e.cfg().get("widgets", []))
+    e.click("modal", '"washi")')  # the pattern has no spaces: the driver splits the command at them
+    e.settle(0.8)
+    w = e.cfg().get("widgets", [])
+    e.check(len(w) == n0 + 1 and w[-1]["kind"] == "clock" and w[-1].get("design") == "washi", f"the gallery tile adds a clock with the Japanese design ({[(x['kind'], x.get('design')) for x in w][-2:]})")
+    e.send("t:close", 0.5)
+    wid = w[-1]["id"]
+    ddir = os.path.join(e.HOME, ".config/neri/designs")
+    e.check(not os.path.isdir(ddir) or not os.listdir(ddir), "the library starts empty")
+    e.click(f"widget:{wid}", "WDrag", right=True)
+    e.settle(0.5)
+    m = e.zones("menu")
+    rows = [l for l in m.splitlines() if " Menu(" in l]
+    e.check(len(rows) == 12, f"the widget menu opens with its twelve rows ({len(rows)})")
+    # пункты: 0 дизайн, 1 размер, 2 цвет, 3 подложка, 4–6 переключатели часов, 7 разделитель, 8 «сохранить как новый дизайн»
+    e.click("menu", "Menu(8)")
+    e.settle(0.8)
+    files = sorted(os.listdir(ddir)) if os.path.isdir(ddir) else []
+    e.check(len(files) == 1, f"one design file was written ({files})")
+    if files:
+        d = json.load(open(os.path.join(ddir, files[0])))
+        e.check(d["widget"]["design"] == "washi" and d["parent"] == "clock:washi" and d["schema"] == 1, f"it remembers the design and where it came from ({d['parent']})")
+    # второй раз — второй файл, первый не тронут
+    before = open(os.path.join(ddir, files[0])).read() if files else ""
+    e.click(f"widget:{wid}", "WDrag", right=True)
+    e.settle(0.5)
+    e.click("menu", "Menu(8)")
+    e.settle(0.8)
+    files2 = sorted(os.listdir(ddir))
+    e.check(len(files2) == 2 and open(os.path.join(ddir, files[0])).read() == before, f"saving again makes a second file and leaves the first alone ({files2})")
+    # the «my designs» list is below the visible part of the gallery and the driver cannot scroll: it is checked by the golden picture
+    # settings-widgets-gallery-end and by the widgetlib unit tests. Here: the original widget is still on the desktop, unchanged
+    w2 = [x for x in e.cfg().get("widgets", []) if x["id"] == wid]
+    e.check(len(w2) == 1 and w2[0].get("design") == "washi", "the widget on the desktop is the same one after saving")
+
+
 def run(e, which):
-    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize, "colorpick": case_colorpick}
+    cases = {"panels": case_panels, "tiles": case_tiles, "layouts": case_layouts, "gallery": case_gallery, "bar": case_bar, "island": case_island, "wallpapers": case_wallpapers, "reset": case_reset, "undo": case_undo, "keyboard": case_keyboard, "barmods": case_barmods, "rtl": case_rtl, "groups": case_groups, "dnd": case_dnd, "actions": case_actions, "record": case_record, "lock": case_lock, "walltrans": case_walltrans, "deckfull": case_deckfull, "deckperf": case_deckperf, "displays": case_displays, "why": case_why, "deckleave": case_deckleave, "customize": case_customize, "colorpick": case_colorpick, "designs": case_designs}
     e.HOME = e.HOME
     # «lock» оставляет экран запертым (пароль во вложенной сессии не набрать): только по имени, не в «all»
     names = [n for n in cases if n != "lock"] if which == ["all"] else which
