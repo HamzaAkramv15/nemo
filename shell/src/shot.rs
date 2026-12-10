@@ -43,6 +43,11 @@ const TARGETS: &[&str] = &[
     "bar:emb-float",
     "bar:emb-panel",
     "bar:emb-panel-open2",
+    "bar:emb-pills-teal-open0",
+    "bar:emb-hug-warm-open1",
+    "bar:emb-squeezed",
+    "bar:hug-solid",
+    "popup:net-bar",
     "bar:emb-hug-pixel-open0",
     "bar:emb-float-solid-open2",
     "bar:emb-pills-dark-open1",
@@ -70,6 +75,7 @@ const TARGETS: &[&str] = &[
     "settings:color",
     "settings:bar",
     "settings:bar-look",
+    "settings:bar-notch",
     "settings:bar-clock",
     "settings:color-themes",
     "settings:color-apps",
@@ -493,6 +499,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                         "pixel" | "solid" | "frost" | "outline" | "glow" => st.set.bar_panel = part.into(),
                         "dark" => st.set.bar_notch_color = "dark".into(),
                         "a60" => st.set.bar_notch_alpha = 0.6,
+                        "teal" => st.set.bar_notch_color = "#4dd0c8".into(),
+                        "warm" => {
+                            st.set.bar_notch_ink = "#f3e9d2".into();
+                            st.set.bar_notch_accent = "#ff9f43".into();
+                        }
                         _ => {}
                     }
                 }
@@ -536,6 +547,28 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             st.set.bar_left = v(&["launcher", "workspaces"]);
             st.set.bar_center = v(&["clock"]);
             st.set.bar_right = v(&["net", "vol", "bat", "control"]);
+        }
+        if arg == "hug-solid" {
+            st.set.bar_float = false;
+            st.set.bar_split = false;
+            st.set.bar_shape = "hug".into();
+            st.set.bar_alpha = 1.0;
+            st.set.bar_left = v(&["launcher", "workspaces"]);
+            st.set.bar_center = v(&["clock"]);
+            st.set.bar_right = v(&["net", "vol", "bat", "control"]);
+        }
+        if arg == "emb-squeezed" {
+            // тесный бар: длинная левая группа прижимает середину — часы должны остаться внутри своей плашки
+            st.set.bar_float = true;
+            st.set.bar_split = true;
+            st.set.bar_split_gap = 17;
+            st.set.bar_notch = true;
+            st.set.bar_notch_mods = v(&["notchdyn"]);
+            st.set.bar_left = v(&["launcher", "workspaces", "sep", "cpu", "temp", "ram", "disk", "gpu", "media", "sep", "mode", "weather"]);
+            st.set.bar_right = v(&["net", "vol", "bat", "control"]);
+            st.media.title = "Midnight City".into();
+            st.media.status = "Paused".into();
+            st.set.bar_notch_show = "clock".into();
         }
         if arg == "pills" {
             // таблетки (BN1): у каждой группы своя плашка, как в раскладке bnsplits
@@ -756,6 +789,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
             // вкладка «бар», раздел «вид»: форма бара, отступы
             st.bar_ed.look = arg == "bar-look" || arg == "bar-clock";
+            st.bar_ed.notch = arg == "bar-notch";
             // вкладка «цвет», раздел «темы» (#8): свои темы карточками
             st.color_page = match arg {
                 "color-themes" => 1,
@@ -797,13 +831,17 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "bar-look" {
                 st.stab = "bar";
             }
+            if arg == "bar-notch" {
+                st.stab = "bar";
+                st.set.bar_notch = true;
+            }
             if arg == "bar-clock" {
                 // раздел «вид», пролистанный до часов и календаря: 12-часовой формат, дата по-американски
                 st.stab = "bar";
                 st.set.clock12 = true;
                 st.set.date_style = "md".into();
                 st.set.week_start = "sun".into();
-                st.sscroll = (330, "bar");
+                st.sscroll = (480, "bar");
                 st.sscroll_h.set(1200);
             }
             if arg == "bar-drag" {
@@ -1075,6 +1113,11 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             }
         }
         "popup" => {
+            // как у бара: бар с пиксельным стилем — панель сети рисуется тем же стилем
+            if arg == "net-bar" {
+                st.set.bar_panel = "pixel".into();
+                st.set.bar_alpha = 0.7;
+            }
             // история по программам: у Mail три уведомления (группа раскрыта), у Chat два (свёрнута), у Steam одно
             if arg == "cal-groups" {
                 st.notifs.history.clear();
@@ -1091,7 +1134,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
             if arg == "profile" {
                 st.prof = crate::profile::Prof { present: true, active: "performance".into(), list: vec!["power-saver".into(), "balanced".into(), "performance".into()], degraded: String::new() };
             }
-            if arg == "net" || arg == "wifi" {
+            if arg == "net" || arg == "wifi" || arg == "net-bar" {
                 mock_net(st, arg == "wifi");
             }
             if arg == "bt" {
@@ -1159,7 +1202,7 @@ fn shoot(st: &mut State, res: &mut Res, target: &str, path: &Path) {
                 st.lyrics = crate::lyrics::Lyrics { key: crate::lyrics::key(&st.media), lines, synced, done: true, shown: None };
             }
             let arg = if arg.starts_with("media") { "media" } else if arg.starts_with("control") { "control" } else { arg };
-            let k = crate::popups::KINDS.iter().copied().find(|k| *k == arg).unwrap_or(if arg == "wifi" { "net" } else { "cal" });
+            let k = crate::popups::KINDS.iter().copied().find(|k| *k == arg).unwrap_or(if arg == "wifi" || arg == "net-bar" { "net" } else { "cal" });
             st.popup = Some(Popup { kind: k, at: (String::new(), 0, 0) });
             crate::popups::size(k, st)
         }

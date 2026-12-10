@@ -193,16 +193,37 @@ pub fn take_input() -> Option<Vec<R>> {
     INPUT.with(|i| i.borrow_mut().take())
 }
 
-/// «ухо»: вогнутый изгиб под горизонтальным краем у вертикальной стенки wall (left — стенка слева, ухо тянется вправо). Шагами в целые пиксели
-fn ear(ui: &mut Ui, wall: i32, y: i32, left: bool, fill: crate::gfx::C, edge: crate::gfx::C) {
-    for i in 0..EAR {
-        let d = (EAR - i) as f32 - 0.5;
-        let w = (((EAR as f32) - ((EAR * EAR) as f32 - d * d).max(0.0).sqrt()).round() as i32 + 1).clamp(1, EAR);
-        let x = if left { wall } else { wall - w + 1 };
-        ui.cv.fill(R::new(x, y + i, w, 1), fill);
-        // кромка дуги — со стороны стола
-        ui.cv.fill(R::new(if left { wall + w - 1 } else { wall - w + 1 }, y + i, 1, 1), edge);
+/// «обнимающий» бар: полоса и два вогнутых угла под ней одной заливкой, без линии между ними — будто бар это рамка экрана, обнимающая стол.
+/// Скругление — настройка бара (не задано — 22 px), углы сглажены; контур, непрерывный по всей кромке, только если у бара задана рамка.
+/// Мышь принимают полоса и углы, остальное пропускается
+fn hug_plate(ui: &mut Ui, s: &Settings, w: i32) {
+    let t = ui.t;
+    let fill = if s.bar_alpha > 0.0 { t.panel.alpha(s.bar_alpha) } else { t.glass_panel() };
+    let r = if s.bar_radius > 0 { s.bar_radius.min(EAR) } else { EAR };
+    let a = fill.a() as f32 / 255.0;
+    ui.cv.fill(R::new(0, 0, w, H), fill);
+    let edge = s.bar_border > 0;
+    for i in 0..r {
+        // ширина угла в этой строке по окружности; дробный пиксель — частичной прозрачностью
+        let d = r as f32 - i as f32 - 0.5;
+        let x = r as f32 - ((r * r) as f32 - d * d).max(0.0).sqrt();
+        let (n, part) = (x.floor() as i32, x.fract());
+        for left in [true, false] {
+            let at = |k: i32| if left { k } else { w - 1 - k };
+            if n > 0 {
+                ui.cv.fill(R::new(if left { 0 } else { w - n }, H + i, n, 1), fill);
+                ui.cv.blur_rect(R::new(if left { 0 } else { w - n }, H + i, n, 1), 0);
+            }
+            ui.cv.fill(R::new(at(n), H + i, 1, 1), fill.alpha(a * part));
+            if edge {
+                ui.cv.fill(R::new(at(n), H + i, 1, 1), t.border);
+            }
+        }
     }
+    if edge {
+        ui.cv.fill(R::new(r, H - 1, w - 2 * r, 1), t.border);
+    }
+    INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(0, 0, w, H + r)]));
 }
 
 /// раздельный бар: три плашки; только у горизонтального бара (боковой остаётся столбцом)
@@ -238,9 +259,8 @@ pub(crate) fn plate(ui: &mut Ui, st: &State, r: R) {
     }
 }
 
-/// свои цвета и шрифт бара (настройки → бар → плашка): действуют на всё, что бар рисует, и только на время рисования
-pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
-    let s = &st.set;
+/// свои цвета и шрифт бара: действуют на то, что рисуется внутри (сам бар, всплывающие панели от него), и только на это время
+pub(crate) fn with_look(ui: &mut Ui, s: &Settings, f: impl FnOnce(&mut Ui)) {
     let saved = ui.t;
     if let Some(v) = neri_px::theme::parse_hex(&s.bar_ink).filter(|_| !s.bar_ink.is_empty()) {
         let ink = crate::gfx::C::hex(v);
@@ -255,17 +275,61 @@ pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         ui.t.ember = a;
     }
     if s.bar_font.is_empty() {
-        draw_bar(ui, st, out, w, h);
+        f(ui);
     } else {
-        crate::widgets::with_family(ui, &s.bar_font, |ui| draw_bar(ui, st, out, w, h));
+        crate::widgets::with_family(ui, &s.bar_font, f);
     }
+    ui.t = saved;
+}
+
+/// нарисовать то, что открывается от бара: с его цветами и шрифтом, если так настроено
+pub(crate) fn as_panel(ui: &mut Ui, st: &State, f: impl FnOnce(&mut Ui)) {
+    if st.set.popup_follow_bar {
+        with_look(ui, &st.set, f);
+    } else {
+        f(ui);
+    }
+}
+
+/// подложка всплывающей панели и дока «как у бара»: тот же стиль, скругление, рамка и прозрачность. false — у бара ничего своего
+/// (или так выбрано в настройках): пусть рисуется обычная рамка темы, как раньше
+pub(crate) fn follow_plate(ui: &mut Ui, st: &State, r: R) -> bool {
+    let s = &st.set;
+    let own = !s.bar_panel.is_empty() || s.bar_alpha > 0.0 || s.bar_radius >= 0 || s.bar_border >= 0;
+    if !s.popup_follow_bar || (!own && s.popup_alpha == 0.0) {
+        return false;
+    }
+    // на панели текст и списки: без своей прозрачности она не прозрачнее 60 %, даже если сам бар прозрачнее
+    let alpha = if s.popup_alpha > 0.0 {
+        s.popup_alpha
+    } else if s.bar_alpha > 0.0 {
+        s.bar_alpha.max(0.6)
+    } else {
+        0.0
+    };
+    if crate::widgetpanel::valid_style(&s.bar_panel) {
+        let mut o = crate::widgetpanel::Opts::bar(s);
+        o.spread_cap = 6;
+        crate::widgetpanel::paint_opts(ui, st, &s.bar_panel, alpha, o, r);
+    } else {
+        let t = ui.t;
+        ui.cv.blur_rect(r, 0);
+        let fill = if alpha > 0.0 { t.panel.alpha(alpha) } else { t.glass_bg() };
+        ui.cv.pxbox(r, &BoxStyle::new(fill, t.border).shadow(6));
+    }
+    true
+}
+
+/// свои цвета и шрифт бара (настройки → бар → вид): на всё, что бар рисует
+pub fn draw(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
+    let s = &st.set;
+    with_look(ui, s, |ui| draw_bar(ui, st, out, w, h));
     // выемка внутри бара: щелчки принимают сам бар (у hug — с ушами) и открытая выемка; остальная высокая поверхность прозрачна и пропускает мышь
     if embedded(s) {
         let mut v = vec![R::new(0, 0, w, H + if shape(s) == "hug" { EAR } else { 0 })];
         v.extend(INPUT_EXTRA.with(|x| x.borrow().clone()));
         INPUT.with(|i| *i.borrow_mut() = Some(v));
     }
-    ui.t = saved;
 }
 
 /// силуэт выемки одной фигурой: (flare) от края экрана расширяется «ушами» к плашке, внизу закруглённые углы; одна заливка и одна кромка.
@@ -330,13 +394,54 @@ fn ease(p: f32) -> f32 {
 /// «notchdyn» (музыка, таблетка острова для события, время), индикаторы и что угодно ещё. Раскрывается при наведении или по щелчку карточкой с
 /// вкладками (сводка, музыка, календарь, система, уведомления) с анимацией: плашка растёт, содержимое проявляется, вкладки скользят.
 /// Закрытая и открытая — одна фигура; прозрачное вокруг пропускает мышь
+/// выемка со своими цветами: текст, акцент и контраст на цветной заливке — только на время её рисования
 fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measure: bool) -> i32 {
+    let saved = ui.t;
+    let set = &st.set;
+    let mut ink = neri_px::theme::parse_hex(&set.bar_notch_ink).filter(|_| !set.bar_notch_ink.is_empty()).map(crate::gfx::C::hex);
+    // на светлой цветной заливке текст по умолчанию тёмный, иначе его не прочесть
+    if ink.is_none() && !set.bar_notch_color.is_empty() && set.bar_notch_color != "dark" {
+        let (r, g, b) = crate::widgets::color(&saved, &set.bar_notch_color).rgbf();
+        if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 {
+            ink = Some(saved.bg);
+        }
+    }
+    if let Some(ink) = ink {
+        ui.t.text = ink;
+        ui.t.text_hi = ink;
+        ui.t.text_dim = ink.lerp(saved.bg, 0.25);
+        ui.t.text_faint = ink.lerp(saved.bg, 0.45);
+    }
+    if let Some(a) = neri_px::theme::parse_hex(&set.bar_notch_accent).filter(|_| !set.bar_notch_accent.is_empty()) {
+        ui.t.red = crate::gfx::C::hex(a);
+        ui.t.ember = crate::gfx::C::hex(a);
+    }
+    let pw = notch_draw(ui, st, out, w, at, measure, saved);
+    ui.t = saved;
+    pw
+}
+
+fn notch_style(s: &Settings) -> &str {
+    if s.bar_notch_panel.is_empty() { &s.bar_panel } else { &s.bar_notch_panel }
+}
+
+fn notch_draw(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measure: bool, theme: neri_px::theme::Theme) -> i32 {
     let t = ui.t;
     let set = &st.set;
     let dynamic = set.bar_notch_dynamic;
     let click_mode = set.bar_notch_open == "click";
     let embedded = at.is_some();
-    let list: Vec<String> = if set.bar_notch_mods.is_empty() { vec!["notchdyn".to_string()] } else { set.bar_notch_mods.clone() };
+    let mut list: Vec<String> = if set.bar_notch_mods.is_empty() { vec!["notchdyn".to_string()] } else { set.bar_notch_mods.clone() };
+    if embedded {
+        // что уже стоит на самом баре, в выемке внутри него не повторяется (иначе два запуска и двое столов рядом)
+        list.retain(|m| m == "notchdyn" || m == "sep" || !st.set.bar_left.iter().chain(&st.set.bar_right).any(|x| x == m));
+        while list.first().is_some_and(|m| m == "sep") {
+            list.remove(0);
+        }
+        while list.last().is_some_and(|m| m == "sep") {
+            list.pop();
+        }
+    }
     let pad = if embedded { set.num("bar_notch_pad") } else { 14 };
     let has_tasks = list.iter().any(|m| m == "tasks");
     let room = (w - 2 * EAR - 2 * pad).max(120);
@@ -372,7 +477,9 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let (px_prev, pw_prev) = ex_at(ease(p_prev));
     let hh_prev = base_h + (CARD as f32 * ease(p_prev)).round() as i32;
     let hover = ui.hover(R::new(px_prev - if embedded { 4 } else { EAR }, y0, pw_prev + if embedded { 8 } else { 2 * EAR }, hh_prev)) || NOTCH_FORCE.with(|f| f.get());
-    let open = dynamic && hover && (!click_mode || was_open);
+    // одна всплывающая вещь за раз: карточка не открывается поверх панели от бара или меню и во время расстановки модулей рукой
+    let busy = st.popup.is_some() || st.menu.is_some() || st.bar_editing;
+    let open = dynamic && hover && !busy && (!click_mode || was_open);
     if open != was_open {
         NOTCH_OPEN.with(|o| o.set(open));
         ui.anim = true;
@@ -382,10 +489,12 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let (cur_x, cur_w) = ex_at(e);
     let hh = base_h + (CARD as f32 * e).round() as i32;
     // заливка: как у бара (его прозрачность и стиль), тёмная или цвета акцента; прозрачность выемки — своя, если задана
+    // цвета заливки берутся из темы, а не из своего цвета текста выемки
     let base = match set.bar_notch_color.as_str() {
-        "dark" => t.bg.alpha(1.0),
-        "accent" => crate::widgets::color(&t, if set.bar_accent.is_empty() { "accent" } else { &set.bar_accent }),
-        _ => t.panel,
+        "" => theme.panel,
+        "dark" => theme.bg.alpha(1.0),
+        "accent" => crate::widgets::color(&theme, if !set.bar_notch_accent.is_empty() { &set.bar_notch_accent } else if !set.bar_accent.is_empty() { &set.bar_accent } else { "accent" }),
+        c => crate::widgets::color(&theme, c),
     };
     let a = if set.bar_notch_alpha > 0.0 {
         set.bar_notch_alpha
@@ -412,7 +521,7 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
         ui.cv.blur_rect(sil, rad);
     }
     if !draw_plate {
-    } else if embedded && set.bar_notch_color.is_empty() && crate::widgetpanel::valid_style(&set.bar_panel) {
+    } else if embedded && set.bar_notch_color.is_empty() && crate::widgetpanel::valid_style(notch_style(set)) {
         // выемка в баре одного стиля с баром: тот же «стиль плашки», рамка и скругление из настроек; верхняя кромка уходит за край поверхности
         let mut o = crate::widgetpanel::Opts::bar(set);
         o.radius = rad;
@@ -422,7 +531,7 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
         }
         let al = if set.bar_notch_alpha > 0.0 { set.bar_notch_alpha } else { set.bar_alpha + (set.bar_alpha.max(0.9) - set.bar_alpha) * e };
         let up = rad + 6;
-        crate::widgetpanel::paint_opts(ui, st, &set.bar_panel, if set.bar_notch_alpha == 0.0 && e < 0.02 { set.bar_alpha } else { al }, o, R::new(cur_x, y0 - up, cur_w, hh + up));
+        crate::widgetpanel::paint_opts(ui, st, notch_style(set), if set.bar_notch_alpha == 0.0 && e < 0.02 { set.bar_alpha } else { al }, o, R::new(cur_x, y0 - up, cur_w, hh + up));
     } else {
         notch_silhouette(ui, cur_x, cur_w, y0, hh, !embedded, rad, body_fill, if set.bar_notch_border { Some(t.border) } else { None });
     }
@@ -590,6 +699,9 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         w - SHADE
     } else if strip(set) {
         ui.cv.blur_rect(R::new(0, 0, w, H), 0);
+        if shape(set) == "hug" {
+            hug_plate(ui, set, w);
+        } else {
         // полоса тоже слушает «стиль плашки», прозрачность и рамку из настроек (раньше их читали только плавающий и раздельный бар)
         if crate::widgetpanel::valid_style(&set.bar_panel) {
             let mut o = crate::widgetpanel::Opts::bar(set);
@@ -604,12 +716,6 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         }
         // линия — со стороны стола: снизу у верхнего бара, сверху у нижнего
         ui.cv.fill(R::new(0, if low(set) { 0 } else { H - 1 }, w, 1), t.border);
-        if shape(set) == "hug" {
-            // «обнимающий»: уши в нижних углах, как будто полоса — часть рамки экрана; мышь принимают полоса и уши, остальное пропускается
-            let ear_fill = if set.bar_alpha > 0.0 { t.panel.alpha(set.bar_alpha) } else { t.glass_panel() };
-            ear(ui, 0, H, true, ear_fill, t.border);
-            ear(ui, w - 1, H, false, ear_fill, t.border);
-            INPUT.with(|i| *i.borrow_mut() = Some(vec![R::new(0, 0, w, H + EAR)]));
         }
         w
     } else {
@@ -619,7 +725,9 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         pw
     };
 
-    let mid = set.num("bar_mid");
+    // у раздельного бара между группами должны поместиться поля двух плашек и просвет: иначе плашка середины отодвигается от соседней,
+    // а модули остаются на месте и вылезают за плашку
+    let mid = if split(set) { set.num("bar_mid").max(2 * PAD_IN + set.bar_split_gap) } else { set.num("bar_mid") };
     // «обнимающий» бар: модули не лезут в изгиб углов — отступ от края экрана больше на половину уха
     let ins = if shape(set) == "hug" { EAR / 2 } else { 0 };
     let (pad_l, pad_r) = (set.num("bar_pad_l") + ins, set.num("bar_pad_r") + ins);
@@ -706,7 +814,10 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
         ui.cv.pop_clip();
     }
     // остров (island.rs): таблетка поверх середины бара, пока есть что показать
-    crate::island::draw(ui, st, w, H, (x0, x1));
+    // выемка внутри бара показывает события сама: вторую таблетку острова поверх неё не рисуем
+    if !(embedded(set) && set.bar_notch_dynamic) {
+        crate::island::draw(ui, st, w, H, (x0, x1));
+    }
 }
 
 /// ряд модулей от x0 в сторону dir (1 — вправо, -1 — влево). Разделитель — только между двумя

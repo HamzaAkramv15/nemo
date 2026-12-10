@@ -96,9 +96,18 @@ pub fn size(kind: &str, st: &State) -> (i32, i32) {
 }
 
 pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
+    crate::bar::as_panel(ui, st, |ui| draw_popup(ui, st, w, h));
+}
+
+fn draw_popup(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let Some(p) = &st.popup else { return };
     let fr = R::new(0, 0, w - 6, h - 6);
-    ui.frame(fr, true);
+    // как у бара (стиль, прозрачность, цвета, шрифт), если у бара есть своё; иначе — обычная рамка темы
+    if crate::bar::follow_plate(ui, st, fr) {
+        ui.zone(fr, Act::Block, Cur::Default);
+    } else {
+        ui.frame(fr, true);
+    }
     // «язычок» к модулю бара
     let t = ui.t;
     ui.cv.fill(R::new(2, 0, fr.w - 4, 2), t.red);

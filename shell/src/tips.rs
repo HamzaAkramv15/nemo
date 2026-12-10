@@ -174,7 +174,9 @@ fn span(m: u64) -> String {
 pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let Some(t) = &st.tip else { return };
     let r = R::new(0, 0, w, h);
-    ui.frame(r, false);
+    if !crate::bar::follow_plate(ui, st, r) {
+        ui.frame(r, false);
+    }
     let th = ui.t;
     for (i, l) in t.lines.iter().enumerate() {
         ui.text_in(PX, R::new(12, 7 + i as i32 * 18, w - 20, 18), l, if i == 0 { th.text } else { th.text_faint });

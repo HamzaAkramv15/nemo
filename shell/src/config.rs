@@ -366,6 +366,10 @@ pub struct Settings {
     pub bar_notch_shadow: bool,
     /// заливка: "" — как у бара, "dark" — тёмная, "accent" — цвет акцента
     pub bar_notch_color: String,
+    /// стиль плашки выемки ("" — как у бара), цвет текста и акцента в ней ("" — как у бара)
+    pub bar_notch_panel: String,
+    pub bar_notch_ink: String,
+    pub bar_notch_accent: String,
     /// скорость анимации: "off", "fast", "normal", "slow"
     pub bar_notch_speed: String,
     /// скругление нижних углов, px
@@ -388,6 +392,10 @@ pub struct Settings {
     pub bar_ink: String,
     pub bar_accent: String,
     pub bar_alpha: f32,
+    /// всплывающие панели (сеть, звук, календарь…) и док — как у бара: стиль, прозрачность, цвета и шрифт
+    pub popup_follow_bar: bool,
+    /// их своя прозрачность: 0 — как у бара (не ниже 60 %), иначе 0,2..1
+    pub popup_alpha: f32,
     /// радиус скругления плашек бара, px (-1 — как задумано стилем или темой)
     pub bar_radius: i32,
     /// толщина рамки плашек бара, px (-1 — как задумано)
@@ -940,6 +948,9 @@ impl Default for Settings {
             bar_notch_border: true,
             bar_notch_shadow: true,
             bar_notch_color: String::new(),
+            bar_notch_panel: String::new(),
+            bar_notch_ink: String::new(),
+            bar_notch_accent: String::new(),
             bar_notch_speed: "normal".into(),
             bar_notch_radius: 9,
             bar_notch_mods: v(&["notchdyn"]),
@@ -955,6 +966,8 @@ impl Default for Settings {
             bar_ink: String::new(),
             bar_accent: String::new(),
             bar_alpha: 0.0,
+            popup_follow_bar: true,
+            popup_alpha: 0.0,
             personality: "quiet".into(),
             caffeine_auto: false,
             saver_calm: true,
@@ -1214,12 +1227,22 @@ impl Settings {
         if !matches!(self.bar_notch_show.as_str(), "auto" | "clock" | "music") {
             self.bar_notch_show = "auto".into();
         }
-        if !matches!(self.bar_notch_color.as_str(), "" | "dark" | "accent") {
+        if !(self.bar_notch_color.is_empty() || self.bar_notch_color == "dark" || crate::widgets::COLORS.iter().any(|c| c.0 == self.bar_notch_color)) {
             self.bar_notch_color.clear();
+        }
+        if !(self.bar_notch_panel.is_empty() || crate::widgetpanel::valid_style(&self.bar_notch_panel)) {
+            self.bar_notch_panel.clear();
+        }
+        if !crate::widgetkind::INK_VALUES.iter().any(|v| v.0 == self.bar_notch_ink) {
+            self.bar_notch_ink.clear();
+        }
+        if !crate::bartab::BAR_ACCENTS.contains(&self.bar_notch_accent.as_str()) {
+            self.bar_notch_accent.clear();
         }
         if !matches!(self.bar_notch_speed.as_str(), "off" | "fast" | "normal" | "slow") {
             self.bar_notch_speed = "normal".into();
         }
+        self.popup_alpha = if self.popup_alpha < 0.03 { 0.0 } else { self.popup_alpha.clamp(0.2, 1.0) };
         self.bar_notch_alpha = if self.bar_notch_alpha < 0.03 { 0.0 } else { self.bar_notch_alpha.clamp(0.2, 1.0) };
         if self.bar_center_align != "after-left" {
             self.bar_center_align = "center".into();

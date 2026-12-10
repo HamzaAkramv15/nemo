@@ -20,7 +20,11 @@ pub const ACTIONS: &[(&str, &str, &str, &str)] = &[
 pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let fr = R::new(0, 0, w - 6, h - 6);
-    ui.frame(fr, false);
+    if crate::bar::follow_plate(ui, st, fr) {
+        ui.zone(fr, Act::Block, crate::ui::Cur::Default);
+    } else {
+        ui.frame(fr, false);
+    }
     ui.header(R::new(1, 1, fr.w - 2, 30), "power", "питание", "");
     for (i, (icon, text, key, _)) in ACTIONS.iter().enumerate() {
         let r = R::new(16, 44 + i as i32 * 38, fr.w - 32, 32);

@@ -1012,7 +1012,11 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let l = &st.launcher;
     let fr = R::new(0, 0, w - 8, h - 8);
-    ui.frame(fr, true);
+    if crate::bar::follow_plate(ui, st, fr) {
+        ui.zone(fr, Act::Block, Cur::Default);
+    } else {
+        ui.frame(fr, true);
+    }
     // шапка
     let head = R::new(1, 1, fr.w - 2, 30);
     ui.header(head, "", if l.clip { "буфер обмена" } else { "программы" }, &l.items.len().to_string());

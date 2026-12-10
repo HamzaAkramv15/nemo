@@ -143,8 +143,8 @@ impl App {
                 }
                 SKind::Catcher => {}
                 SKind::Modal => match st.modal {
-                    Some(Modal::Launcher) => crate::launcher::draw(&mut ui, st, w, h),
-                    Some(Modal::Power) => crate::power::draw(&mut ui, st, w, h),
+                    Some(Modal::Launcher) => crate::bar::as_panel(&mut ui, st, |ui| crate::launcher::draw(ui, st, w, h)),
+                    Some(Modal::Power) => crate::bar::as_panel(&mut ui, st, |ui| crate::power::draw(ui, st, w, h)),
                     Some(Modal::Displays) => crate::displaymode::draw(&mut ui, st, w, h),
                     Some(Modal::Settings) => {
                         // окно настроек записывает своё дерево доступности: для Tab, кольца фокуса и экранного диктора
@@ -165,10 +165,11 @@ impl App {
                     None => {}
                 },
                 SKind::Popup => crate::popups::draw(&mut ui, st, w, h),
-                SKind::Menu => crate::menu::draw(&mut ui, st, w, h),
-                SKind::Notifs => crate::notif::draw(&mut ui, st, w, h),
-                SKind::Osd => crate::notif::draw_osd(&mut ui, st, w, h),
-                SKind::Tip => crate::tips::draw(&mut ui, st, w, h),
+                // меню, уведомления, громкость и подсказки — тоже от бара: его цвета и шрифт, пока «как у бара» включено
+                SKind::Menu => crate::bar::as_panel(&mut ui, st, |ui| crate::menu::draw(ui, st, w, h)),
+                SKind::Notifs => crate::bar::as_panel(&mut ui, st, |ui| crate::notif::draw(ui, st, w, h)),
+                SKind::Osd => crate::bar::as_panel(&mut ui, st, |ui| crate::notif::draw_osd(ui, st, w, h)),
+                SKind::Tip => crate::bar::as_panel(&mut ui, st, |ui| crate::tips::draw(ui, st, w, h)),
                 SKind::Widget(wid) => crate::widgets::draw(&mut ui, st, *wid, w, h),
                 SKind::Title(win) => crate::titles::draw(&mut ui, st, *win, w, h),
                 SKind::Grip(win) => crate::titles::draw_grip(&mut ui, st, *win, w, h),

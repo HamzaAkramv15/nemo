@@ -114,7 +114,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let Some(m) = &st.menu else { return };
     let fr = R::new(0, 0, w - 4, h - 8);
-    ui.cv.pxbox(fr, &BoxStyle::new(t.panel, t.red).shadow(4));
+    if !crate::bar::follow_plate(ui, st, fr) {
+        ui.cv.pxbox(fr, &BoxStyle::new(t.panel, t.red).shadow(4));
+    }
     ui.zone(fr, Act::Block, Cur::Default);
     let mut y = 4;
     let title = &m.top().0;

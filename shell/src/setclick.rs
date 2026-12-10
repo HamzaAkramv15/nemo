@@ -363,8 +363,9 @@ impl App {
                     App::open_dir(d.display().to_string());
                 }
                 "theme_save" => self.theme_do("save", 0),
-                "bar_page_mods" | "bar_page_look" | "bar_page_designs" => {
+                "bar_page_mods" | "bar_page_look" | "bar_page_notch" | "bar_page_designs" => {
                     self.st.bar_ed.look = *k == "bar_page_look";
+                    self.st.bar_ed.notch = *k == "bar_page_notch";
                     self.st.bar_ed.designs = *k == "bar_page_designs";
                     self.dirty(&SKind::Modal);
                 }
@@ -706,8 +707,32 @@ impl App {
                     self.sync_bar();
                     self.dirty(&SKind::Bar);
                 }
+                "popup_follow_bar" => {
+                    s.popup_follow_bar = !s.popup_follow_bar;
+                    self.settings_changed();
+                }
                 "bar_notch_color" => {
-                    s.bar_notch_color = crate::settings::cycle(&[("", ""), ("dark", ""), ("accent", "")], &s.bar_notch_color).into();
+                    let all: Vec<&str> = ["", "dark"].into_iter().chain(crate::widgets::COLORS.iter().map(|c| c.0)).collect();
+                    let i = all.iter().position(|x| *x == s.bar_notch_color).unwrap_or(0);
+                    s.bar_notch_color = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
+                "bar_notch_panel" => {
+                    let all: Vec<&str> = [""].into_iter().chain(crate::widgetpanel::STYLES.iter().map(|x| x.0)).collect();
+                    let i = all.iter().position(|x| *x == s.bar_notch_panel).unwrap_or(0);
+                    s.bar_notch_panel = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
+                "bar_notch_ink" => {
+                    let all: Vec<&str> = crate::widgetkind::INK_VALUES.iter().map(|v| v.0).collect();
+                    let i = all.iter().position(|x| *x == s.bar_notch_ink).unwrap_or(0);
+                    s.bar_notch_ink = all[(i + 1) % all.len()].to_string();
+                    self.settings_changed();
+                }
+                "bar_notch_accent" => {
+                    let all: Vec<&str> = crate::bartab::BAR_ACCENTS.to_vec();
+                    let i = all.iter().position(|x| *x == s.bar_notch_accent).unwrap_or(0);
+                    s.bar_notch_accent = all[(i + 1) % all.len()].to_string();
                     self.settings_changed();
                 }
                 "bar_notch_speed" => {

@@ -224,7 +224,9 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, h: i32) {
     let t = ui.t;
     let p = panel(st, w, h);
     let vert = vertical(st);
-    ui.cv.pxbox(p.inset(0), &BoxStyle::new(t.glass_bg(), t.border).shadow(4));
+    if !crate::bar::follow_plate(ui, st, p) {
+        ui.cv.pxbox(p.inset(0), &BoxStyle::new(t.glass_bg(), t.border).shadow(4));
+    }
     // развёртка (если включена) — только на панель: значки и подпись остаются чистыми
     if st.set.scanlines {
         ui.cv.scanlines_in(p, if t.light { 0.06 } else { 0.22 });

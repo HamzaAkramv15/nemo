@@ -1676,6 +1676,18 @@ const PAIRS: &[(&str, &str)] = &[
     ("плашка закрытой выемки", "closed notch plate"),
     ("наименьшая ширина выемки", "notch minimum width"),
     ("поля выемки", "notch padding"),
+    ("стиль выемки", "notch style"),
+    ("текст выемки", "notch text"),
+    ("акцент выемки", "notch accent"),
+    ("всплывающие панели и док", "pop-up panels and dock"),
+    ("сеть, звук, календарь и док в стиле бара", "network, sound, calendar and dock styled like the bar"),
+    ("поведение", "behaviour"),
+    ("закрытая выемка", "closed notch"),
+    ("плашка и цвета выемки", "notch plate and colours"),
+    ("выемка выключена: включи её здесь или выбери форму «выемка» на странице «вид»", "the notch is off: turn it on here or pick the notch shape on the look page"),
+    ("выемка работает у бара сверху", "the notch works on a top bar"),
+    ("прозрачность всплывающих", "drop-down opacity"),
+    ("панели и док в стиле бара", "panels and dock like the bar"),
 ];
 
 #[cfg(test)]

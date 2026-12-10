@@ -29,6 +29,7 @@ pub struct BarEd {
     pub areas: std::cell::Cell<[R; 4]>,
     /// раздел вкладки: false — модули, true — вид (форма, отступы, разделители)
     pub look: bool,
+    pub notch: bool,
     /// раздел «дизайны»: готовые и свои виды бара, режим «по умолчанию» / «свободно»
     pub designs: bool,
     /// настройки бара до последнего применённого дизайна: кнопка «вернуть»
@@ -112,7 +113,7 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     let drag = ed.drag.as_ref();
     // два раздела: модули (перетаскивание) и вид (форма бара, отступы, разделители)
     // ширина кнопок по надписи (в немецком «Aussehen» не влезало в одинаковые 70 px); ряд — справа налево
-    let pages = [("модули", "menu", !ed.look && !ed.designs, "bar_page_mods"), ("вид", "eye", ed.look, "bar_page_look"), ("дизайны", "grid", ed.designs, "bar_page_designs")];
+    let pages = [("модули", "menu", !ed.look && !ed.designs && !ed.notch, "bar_page_mods"), ("вид", "eye", ed.look, "bar_page_look"), ("выемка", "up", ed.notch, "bar_page_notch"), ("дизайны", "grid", ed.designs, "bar_page_designs")];
     let widths: Vec<i32> = pages.iter().map(|p| ui.w(PX, &crate::i18n::tr(p.0)) + 36).collect();
     let mut px = b.right();
     for (i, p) in pages.iter().enumerate().rev() {
@@ -122,6 +123,10 @@ pub(crate) fn tab_bar(ui: &mut Ui, st: &State, b: R) {
     }
     if ed.designs {
         tab_bar_designs(ui, st, b);
+        return;
+    }
+    if ed.notch {
+        tab_bar_notch(ui, st, b);
         return;
     }
     if ed.look {
@@ -275,6 +280,93 @@ fn tab_bar_designs(ui: &mut Ui, st: &State, b: R) {
     }
 }
 
+/// всё про выемку на своей странице: включить, что показывает и как себя ведёт, закрытый вид, цвета и плашка
+fn tab_bar_notch(ui: &mut Ui, st: &State, b: R) {
+    let s = &st.set;
+    let faint = ui.t.text_faint;
+    let half = b.w;
+    let right = b.x;
+    let mut y = title(ui, b.x, b.y + 24, b.w, "выемка");
+    let own = s.bar_shape == "notch";
+    if own {
+        ui.toggle(R::new(b.x, y - 7, half, 40), "по содержимому", "плашка по ширине модулей; выкл — шириной из «ширина, %»", s.bar_notch_fit, Act::SCycle("bar_notch_fit"));
+    } else {
+        ui.toggle(R::new(b.x, y - 7, half, 40), "выемка в баре", "свои модули по центру", s.bar_notch, Act::SCycle("bar_notch"));
+    }
+    y += 44;
+    ui.toggle(R::new(right, y - 7, half, 40), "динамический остров", "музыка, события и карточка с вкладками", s.bar_notch_dynamic, Act::SCycle("bar_notch_dynamic"));
+    y += 50;
+    if !own && !s.bar_notch {
+        ui.wrap(PX, R::new(b.x, y, b.w, 40), "выемка выключена: включи её здесь или выбери форму «выемка» на странице «вид»", faint, 2);
+        return;
+    }
+    if s.bar_pos != "top" {
+        ui.wrap(PX, R::new(b.x, y, b.w, 40), "выемка работает у бара сверху", faint, 2);
+        y += 30;
+    }
+    y = title(ui, b.x, y, b.w, "поведение");
+    let live = match s.bar_notch_show.as_str() {
+        "clock" => "только часы",
+        "music" => "только музыка",
+        _ => "музыка или часы",
+    };
+    let open_name = if s.bar_notch_open == "click" { "по щелчку" } else { "при наведении" };
+    let speed = match s.bar_notch_speed.as_str() {
+        "off" => "без анимации",
+        "fast" => "быстро",
+        "slow" => "медленно",
+        _ => "обычная",
+    };
+    opt_btn(ui, R::new(b.x, y, half, 26), "в выемке", live, Act::SCycle("bar_notch_show"));
+    y += 34;
+    opt_btn(ui, R::new(right, y, half, 26), "открывается", open_name, Act::SCycle("bar_notch_open"));
+    y += 34;
+    opt_btn(ui, R::new(b.x, y, half, 26), "анимация", speed, Act::SCycle("bar_notch_speed"));
+    y += 40;
+    if !own {
+        y = title(ui, b.x, y, b.w, "закрытая выемка");
+        let plate = match s.bar_notch_plate.as_str() {
+            "always" => "всегда",
+            "never" => "никогда",
+            _ => "как у бара",
+        };
+        opt_btn(ui, R::new(b.x, y, half, 26), "плашка закрытой выемки", plate, Act::SCycle("bar_notch_plate"));
+        y += 34;
+        num_btn(ui, R::new(right, y, half, 26), "наименьшая ширина выемки", s.num("bar_notch_width"), "bar_notch_width");
+        y += 34;
+        num_btn(ui, R::new(b.x, y, half, 26), "поля выемки", s.num("bar_notch_pad"), "bar_notch_pad");
+        y += 40;
+    }
+    y = title(ui, b.x, y, b.w, "плашка и цвета выемки");
+    let color = match s.bar_notch_color.as_str() {
+        "" => "как у бара",
+        "dark" => "тёмная",
+        c => crate::widgets::name_of(crate::widgets::COLORS, c),
+    };
+    let panel = if s.bar_notch_panel.is_empty() { "как у бара" } else { crate::widgets::name_of(crate::widgetpanel::STYLES, &s.bar_notch_panel) };
+    let ink = if s.bar_notch_ink.is_empty() { "как у бара" } else { crate::widgets::name_of(crate::widgetkind::INK_VALUES, &s.bar_notch_ink) };
+    let accent = if s.bar_notch_accent.is_empty() { "как у бара" } else { crate::widgets::name_of(crate::widgets::COLORS, &s.bar_notch_accent) };
+    opt_btn(ui, R::new(b.x, y, half, 26), "стиль выемки", panel, Act::SCycle("bar_notch_panel"));
+    y += 34;
+    opt_btn(ui, R::new(right, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
+    y += 34;
+    opt_btn(ui, R::new(b.x, y, half, 26), "текст выемки", ink, Act::SCycle("bar_notch_ink"));
+    y += 34;
+    opt_btn(ui, R::new(right, y, half, 26), "акцент выемки", accent, Act::SCycle("bar_notch_accent"));
+    y += 34;
+    let alpha = if s.bar_notch_alpha == 0.0 { crate::i18n::tr("как у бара").to_string() } else { format!("{:.0}%", s.bar_notch_alpha * 100.0) };
+    let frac = if s.bar_notch_alpha == 0.0 { 0.0 } else { (s.bar_notch_alpha - 0.2) / 0.8 };
+    ui.slider(R::new(b.x, y - 7, half, 40), "прозрачность выемки", frac, &alpha, 20, Act::SSlider("bar_notch_alpha", 0.0, 1.0, 20));
+    y += 34;
+    num_btn(ui, R::new(right, y, half, 26), "скругление выемки", s.num("bar_notch_radius"), "bar_notch_radius");
+    y += 44;
+    ui.toggle(R::new(b.x, y - 7, half, 40), "размытие под выемкой", "если композитор его даёт", s.bar_notch_blur, Act::SCycle("bar_notch_blur"));
+    y += 44;
+    ui.toggle(R::new(right, y - 7, half, 40), "рамка выемки", "контур по краю", s.bar_notch_border, Act::SCycle("bar_notch_border"));
+    y += 44;
+    ui.toggle(R::new(b.x, y - 7, half, 40), "тень выемки", "мягкая тень под открытой карточкой", s.bar_notch_shadow, Act::SCycle("bar_notch_shadow"));
+}
+
 fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
     let t = ui.t;
     let s = &st.set;
@@ -328,8 +420,19 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
     ui.wrap(PX, R::new(b.x + 4, y + mh + 4, mw - 8, 40), "щёлкни край на схеме — бар переедет туда", t.text_faint, 2);
     y = bot.max(y + mh + 24) + 10;
     // плашка плавающего и раздельного бара: тот же набор стилей, что у виджетов, и свои скругление, рамка и просвет
-    y = title(ui, b.x, y, b.w, "плашка бара");
     let half = (b.w - 20) / 2;
+    // форма бара: обычная, «обнимающая» (вогнутые углы под полосой) и «выемка» (плашка у середины края); формы — у бара сверху
+    let shape_name = match s.bar_shape.as_str() {
+        "hug" => "обнимающая",
+        "notch" => "выемка",
+        _ => "обычная",
+    };
+    opt_btn(ui, R::new(b.x, y, half, 26), "форма бара", shape_name, Act::SCycle("bar_shape"));
+    if !s.bar_shape.is_empty() && s.bar_pos != "top" {
+        ui.text_in(PX, R::new(b.x + half + 20, y, half, 20), "формы работают у бара сверху", ui.t.text_faint);
+    }
+    y += 40;
+    y = title(ui, b.x, y, b.w, "плашка бара");
     let style_name = if crate::widgetpanel::valid_style(&s.bar_panel) { crate::widgets::name_of(crate::widgetpanel::STYLES, &s.bar_panel) } else { "классическая" };
     opt_btn(ui, R::new(b.x, y, half, 26), "стиль плашки", style_name, Act::SCycle("bar_panel"));
     let px_or_style = |v: i32| if v < 0 { crate::i18n::tr("по стилю").to_string() } else { format!("{v} px") };
@@ -340,74 +443,6 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         ui.slider(R::new(b.x + half + 20, y, half, 40), "просвет между плашками", (s.bar_split_gap - 2) as f32 / 30.0, &format!("{} px", s.bar_split_gap), 30, Act::SSlider("bar_split_gap", 0.0, 1.0, 30));
     }
     y += 50;
-    // выемка внутри бара: у середины верхнего бара любой формы вместо группы «по центру» — остров со своими модулями
-    ui.toggle(R::new(b.x, y - 7, half, 40), "выемка в баре", "свои модули по центру", s.bar_notch, Act::SCycle("bar_notch"));
-    y += 44;
-    // форма бара: обычная, «обнимающая» (уши в нижних углах) и «выемка» (плашка у середины края); формы — у бара сверху
-    let shape_name = match s.bar_shape.as_str() {
-        "hug" => "обнимающая",
-        "notch" => "выемка",
-        _ => "обычная",
-    };
-    opt_btn(ui, R::new(b.x, y, half, 26), "форма бара", shape_name, Act::SCycle("bar_shape"));
-    if s.bar_shape == "notch" {
-        ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "по содержимому", "плашка по ширине модулей; выкл — шириной из «ширина, %»", s.bar_notch_fit, Act::SCycle("bar_notch_fit"));
-    } else if !s.bar_shape.is_empty() && s.bar_pos != "top" {
-        ui.text_in(PX, R::new(b.x + half + 20, y, half, 20), "формы работают у бара сверху", ui.t.text_faint);
-    }
-    if s.bar_notch || s.bar_shape == "notch" {
-        // всё про выемку в одном месте: поведение и внешний вид
-        y += 44;
-        y = title(ui, b.x, y, b.w, "выемка");
-        ui.toggle(R::new(b.x, y - 7, half, 40), "динамический остров", "музыка, события и карточка с вкладками", s.bar_notch_dynamic, Act::SCycle("bar_notch_dynamic"));
-        let open_name = if s.bar_notch_open == "click" { "по щелчку" } else { "при наведении" };
-        opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "открывается", open_name, Act::SCycle("bar_notch_open"));
-        y += 44;
-        let color = match s.bar_notch_color.as_str() {
-            "dark" => "тёмная",
-            "accent" => "акцент",
-            _ => "как у бара",
-        };
-        let speed = match s.bar_notch_speed.as_str() {
-            "off" => "без анимации",
-            "fast" => "быстро",
-            "slow" => "медленно",
-            _ => "обычная",
-        };
-        let live = match s.bar_notch_show.as_str() {
-            "clock" => "только часы",
-            "music" => "только музыка",
-            _ => "музыка или часы",
-        };
-        opt_btn(ui, R::new(b.x, y, half, 26), "в выемке", live, Act::SCycle("bar_notch_show"));
-        opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
-        if s.bar_notch {
-            // закрытая выемка в баре: есть ли у неё плашка, наименьшая ширина и поля внутри
-            y += 34;
-            let plate = match s.bar_notch_plate.as_str() {
-                "always" => "всегда",
-                "never" => "никогда",
-                _ => "как у бара",
-            };
-            opt_btn(ui, R::new(b.x, y, half, 26), "плашка закрытой выемки", plate, Act::SCycle("bar_notch_plate"));
-            num_btn(ui, R::new(b.x + half + 20, y, half, 26), "наименьшая ширина выемки", s.num("bar_notch_width"), "bar_notch_width");
-            y += 34;
-            num_btn(ui, R::new(b.x, y, half, 26), "поля выемки", s.num("bar_notch_pad"), "bar_notch_pad");
-            y += 10;
-        }
-        opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "анимация", speed, Act::SCycle("bar_notch_speed"));
-        y += 34;
-        let alpha = if s.bar_notch_alpha == 0.0 { crate::i18n::tr("как у бара").to_string() } else { format!("{:.0}%", s.bar_notch_alpha * 100.0) };
-        let frac = if s.bar_notch_alpha == 0.0 { 0.0 } else { (s.bar_notch_alpha - 0.2) / 0.8 };
-        ui.slider(R::new(b.x, y - 7, half, 40), "прозрачность выемки", frac, &alpha, 20, Act::SSlider("bar_notch_alpha", 0.0, 1.0, 20));
-        num_btn(ui, R::new(b.x + half + 20, y, half, 26), "скругление выемки", s.num("bar_notch_radius"), "bar_notch_radius");
-        y += 44;
-        ui.toggle(R::new(b.x, y - 7, half, 40), "размытие под выемкой", "если композитор его даёт", s.bar_notch_blur, Act::SCycle("bar_notch_blur"));
-        ui.toggle(R::new(b.x + half + 20, y - 7, half, 40), "рамка выемки", "контур по краю", s.bar_notch_border, Act::SCycle("bar_notch_border"));
-        y += 44;
-        ui.toggle(R::new(b.x, y - 7, half, 40), "тень выемки", "мягкая тень под открытой карточкой", s.bar_notch_shadow, Act::SCycle("bar_notch_shadow"));
-    }
-    y += 44;
     // свои шрифт и цвета бара и прозрачность плашки
     let font_name = crate::widgets::name_of(crate::widgetkind::FONT_VALUES, &s.bar_font);
     let ink_name = crate::widgets::name_of(crate::widgetkind::INK_VALUES, &s.bar_ink);
@@ -425,6 +460,15 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         crate::schema::toggle(ui, st, R::new(b.x, y, half, 40), "bar_pills", None);
         y += 50;
     }
+    y = title(ui, b.x, y, b.w, "всплывающие панели и док");
+    ui.toggle(R::new(b.x, y - 7, b.w, 40), "как у бара", "панели и док в стиле бара", s.popup_follow_bar, Act::SCycle("popup_follow_bar"));
+    if s.popup_follow_bar {
+        let alpha = if s.popup_alpha == 0.0 { crate::i18n::tr("как у бара").to_string() } else { format!("{:.0}%", s.popup_alpha * 100.0) };
+        let frac = if s.popup_alpha == 0.0 { 0.0 } else { (s.popup_alpha - 0.2) / 0.8 };
+        y += 44;
+        ui.slider(R::new(b.x, y - 7, b.w, 40), "прозрачность всплывающих", frac, &alpha, 20, Act::SSlider("popup_alpha", 0.0, 1.0, 20));
+    }
+    y += 50;
     y = title(ui, b.x, y, b.w, "отступы и разделители");
     let style = match s.bar_sep.as_str() {
         "line" => "черта",

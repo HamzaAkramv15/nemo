@@ -319,7 +319,10 @@ pub fn draw(ui: &mut Ui, st: &State, w: i32, _h: i32) {
             let (rt, rb) = if low { (14, 0) } else { (0, 14) };
             pill2(ui, r, rt, rb, t.glass_panel(), edge);
         } else {
-            ui.cv.pxbox(r, &BoxStyle::new(t.glass_panel(), edge).shadow(4));
+            // срочное уведомление сохраняет свою яркую рамку; обычные — как у бара
+            if n.critical || !crate::bar::follow_plate(ui, st, r) {
+                ui.cv.pxbox(r, &BoxStyle::new(t.glass_panel(), edge).shadow(4));
+            }
             ui.cv.fill(R::new(r.x + 2, r.y + 2, 3, r.h - 4), if n.critical { t.ember } else { t.red });
         }
         if !n.critical && n.life > 0.0 {
@@ -524,7 +527,9 @@ pub fn draw_osd(ui: &mut Ui, st: &State, w: i32, _h: i32) {
     let t = ui.t;
     let Some((kind, _)) = st.osd else { return };
     let fr = R::new(0, 0, w - 8, 56);
-    ui.cv.pxbox(fr, &BoxStyle::new(t.glass_panel(), t.border).shadow(4));
+    if !crate::bar::follow_plate(ui, st, fr) {
+        ui.cv.pxbox(fr, &BoxStyle::new(t.glass_panel(), t.border).shadow(4));
+    }
     if kind == "volume" {
         let a = &st.audio;
         ui.cv.icon(if a.muted { "mute" } else { "speaker" }, 12, 11, 2, t.red);
