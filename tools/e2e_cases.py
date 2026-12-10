@@ -834,9 +834,12 @@ def case_designs(e):
     ddir = os.path.join(e.HOME, ".config/neri/designs")
     e.check(not os.path.isdir(ddir) or not os.listdir(ddir), "the library starts empty")
     e.click(f"widget:{wid}", "WDrag", right=True)
-    e.settle(0.5)
-    m = e.zones("menu")
-    rows = [l for l in m.splitlines() if " Menu(" in l]
+    # the menu draws a moment later on a busy session: wait for it instead of guessing the time
+    for _ in range(40):
+        rows = [l for l in e.zones("menu").splitlines() if " Menu(" in l]
+        if len(rows) >= 15:
+            break
+        e.settle(0.15)
     e.check(len(rows) == 15, f"the widget menu opens with its fifteen rows ({len(rows)})")
     # пункты: 0 дизайн, 1 формат часов, 2 размер, 3 цвет, 4 цвет текста, 5 шрифт, 6 подложка, 7–9 переключатели, 10 разделитель, 11 «сохранить как новый дизайн»
     e.click("menu", "Menu(11)")
@@ -850,6 +853,10 @@ def case_designs(e):
     before = open(os.path.join(ddir, files[0])).read() if files else ""
     e.click(f"widget:{wid}", "WDrag", right=True)
     e.settle(0.5)
+    for _ in range(40):
+        if "Menu(11)" in e.zones("menu"):
+            break
+        e.settle(0.15)
     e.click("menu", "Menu(11)")
     e.settle(0.8)
     files2 = sorted(os.listdir(ddir))

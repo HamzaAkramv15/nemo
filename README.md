@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/neri-logo.svg" width="128" alt="Neri: a fish">
+<img src=".github/assets/neri-jelly.gif" width="128" alt="Neri: a pixel jellyfish">
 
 # Neri
 
@@ -37,6 +37,20 @@ bash <(curl -fsSL https://raw.githubusercontent.com/HamzaAkramv15/neri/main/inst
 
 Everything it does and its flags: [Installation](#installation).
 
+## New in `main` (not in a release yet)
+
+**Widgets.** Widgets now have designs of their own (a Japanese clock and calendar, a newspaper clock, a "double hour" clock), there are new ones (quote of the day, moon, countdown, year progress, note), each can have its own font, colour and hour format and any size, and a library of your own designs never overwrites the originals.
+
+<img src=".github/assets/new-widgets.png" width="100%" alt="New widget designs and widgets">
+
+**Bar.** Hugging and notch shapes, a live notch with a card (overview, music, calendar, system, notifications), a notch inside any top bar, built-in and named bar designs of your own, and a free-hand mode. Everything opened from the bar looks like the bar.
+
+<img src=".github/assets/new-bar.png" width="100%" alt="The hugging bar, pills with a notch, and the open cards">
+
+<img src=".github/assets/new-settings.png" width="100%" alt="Bar designs, notch settings and the network panel">
+
+Where the ideas came from: [docs/INSPIRATION.md](docs/INSPIRATION.md). The pictures are drawn offscreen by the shell itself with default settings. The jellyfish is Neri's new mark; inside the app the old fish is still drawn.
+
 ## About this fork
 
 Neri began as a fork of [**Yami**](https://github.com/Trendorin/yami) by [Trendorin](https://github.com/Trendorin) and its
@@ -53,7 +67,7 @@ contributors, and it exists because of their work. Thank you. Neri keeps their M
 
 **What Neri is now, on its own:**
 
-- its own name, logo (a minimal fish that follows the palette) and look, its own repositories (`neri`, `neri-files`, `neri-view`,
+- its own name, logo (a pixel jellyfish) and look, its own repositories (`neri`, `neri-files`, `neri-view`,
   `neri-play`, `neri-shot`, `neri-greet`, `neri-niri`) and its own release key: releases are signed by Neri, from 3.2.0 on;
 - notifications as an island in the bar, repeats collapsed into one card, muted apps;
 - one launcher search for applications, windows, settings, files (an index plus a scan of your usual folders), a calculator,
