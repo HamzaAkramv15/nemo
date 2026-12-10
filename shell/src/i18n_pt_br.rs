@@ -1786,4 +1786,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("music or clock", "música ou relógio"),
     ("date in the notch", "data no entalhe"),
     ("next to the time while the notch is closed", "ao lado da hora com o entalhe fechado"),
+    ("closed notch plate", "placa do entalhe fechado"),
+    ("notch minimum width", "largura mínima do entalhe"),
+    ("notch padding", "margens do entalhe"),
 ];

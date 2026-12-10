@@ -1963,4 +1963,7 @@ const UK: &[(&str, &str)] = &[
     ("music or clock", "музика або годинник"),
     ("date in the notch", "дата у вирізі"),
     ("next to the time while the notch is closed", "поруч із часом, поки виріз закритий"),
+    ("closed notch plate", "плашка закритого вирізу"),
+    ("notch minimum width", "найменша ширина вирізу"),
+    ("notch padding", "поля вирізу"),
 ];

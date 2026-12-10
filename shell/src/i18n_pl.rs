@@ -1963,4 +1963,7 @@ const PL: &[(&str, &str)] = &[
     ("music or clock", "muzyka lub zegar"),
     ("date in the notch", "data w wycięciu"),
     ("next to the time while the notch is closed", "obok godziny, gdy wycięcie jest zamknięte"),
+    ("closed notch plate", "płytka zamkniętego wycięcia"),
+    ("notch minimum width", "minimalna szerokość wycięcia"),
+    ("notch padding", "marginesy wycięcia"),
 ];

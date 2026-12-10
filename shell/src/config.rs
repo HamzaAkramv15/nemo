@@ -374,6 +374,11 @@ pub struct Settings {
     pub bar_notch_mods: Vec<String>,
     /// что показывает живая часть: "auto" — музыку, пока играет, иначе часы; "clock" — только часы; "music" — только музыку
     pub bar_notch_show: String,
+    /// плашка закрытой выемки в баре: "auto" — как у бара (в раздельном есть, в сплошном нет), "always" — всегда, "never" — никогда
+    pub bar_notch_plate: String,
+    /// наименьшая ширина закрытой выемки в баре, px (0 — по содержимому) и поля внутри неё
+    pub bar_notch_width: i32,
+    pub bar_notch_pad: i32,
     /// как открывается: «hover» — при наведении, «click» — по щелчку
     pub bar_notch_open: String,
     pub bar_free: bool,
@@ -830,6 +835,8 @@ pub const NUMS: &[(&str, i32, i32, i32)] = &[
     ("task_width", 60, 400, 10),
     ("bar_width_pc", 30, 100, 5),
     ("bar_notch_radius", 0, 16, 1),
+    ("bar_notch_width", 0, 600, 20),
+    ("bar_notch_pad", 0, 24, 2),
     ("bar_margin", 0, 32, 2),
     ("win_radius", 0, 24, 2),
     ("win_border", 0, 8, 1),
@@ -937,6 +944,9 @@ impl Default for Settings {
             bar_notch_radius: 9,
             bar_notch_mods: v(&["notchdyn"]),
             bar_notch_show: "auto".into(),
+            bar_notch_plate: "auto".into(),
+            bar_notch_width: 0,
+            bar_notch_pad: 10,
             bar_notch_open: "hover".into(),
             bar_free: false,
             bar_dx: Default::default(),
@@ -1198,6 +1208,9 @@ impl Settings {
         for l in [&mut self.bar_left, &mut self.bar_center, &mut self.bar_right, &mut self.bar_notch_mods] {
             l.retain(|m| m != "rec" && m.strip_prefix("x:").is_none_or(crate::plugins::name_ok));
         }
+        if !matches!(self.bar_notch_plate.as_str(), "auto" | "always" | "never") {
+            self.bar_notch_plate = "auto".into();
+        }
         if !matches!(self.bar_notch_show.as_str(), "auto" | "clock" | "music") {
             self.bar_notch_show = "auto".into();
         }
@@ -1398,6 +1411,8 @@ impl Settings {
             "win_bottom" => self.win_bottom,
             "bar_width_pc" => self.bar_width_pc,
             "bar_notch_radius" => self.bar_notch_radius,
+            "bar_notch_width" => self.bar_notch_width,
+            "bar_notch_pad" => self.bar_notch_pad,
             "bar_margin" => self.bar_margin,
             "win_radius" => self.win_radius,
             "win_border" => self.win_border,
@@ -1435,6 +1450,8 @@ impl Settings {
             "win_bottom" => self.win_bottom = v,
             "bar_width_pc" => self.bar_width_pc = v,
             "bar_notch_radius" => self.bar_notch_radius = v,
+            "bar_notch_width" => self.bar_notch_width = v,
+            "bar_notch_pad" => self.bar_notch_pad = v,
             "bar_margin" => self.bar_margin = v,
             "win_radius" => self.win_radius = v,
             "win_border" => self.win_border = v,

@@ -15,7 +15,7 @@ pub const SCHEMA: u32 = 1;
 pub const KEYS: &[&str] = &[
     "barLeft", "barCenter", "barRight", "barPos", "barFloat", "barSplit", "barPills", "barPanel", "barRadius", "barBorder", "barSplitGap", "barWidthPc",
     "barMargin", "barCenterAlign", "barSep", "barSepW", "barSepColor", "barGap", "barPadL", "barPadR", "barMid", "barTaskGap", "barFont", "barInk",
-    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "barNotch", "barNotchMods", "barNotchShow", "barNotchAlpha", "barNotchBlur", "barNotchBorder", "barNotchShadow", "barNotchColor", "barNotchSpeed", "barNotchRadius", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
+    "barAccent", "barAlpha", "barShape", "barNotchFit", "barNotchDynamic", "barNotchOpen", "barNotch", "barNotchMods", "barNotchShow", "barNotchPlate", "barNotchWidth", "barNotchPad", "barNotchAlpha", "barNotchBlur", "barNotchBorder", "barNotchShadow", "barNotchColor", "barNotchSpeed", "barNotchRadius", "clockDate", "clockSeconds", "dateStyle", "barFree", "barDx", "barDy",
 ];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

@@ -381,6 +381,20 @@ fn tab_bar_look(ui: &mut Ui, st: &State, b: R) {
         };
         opt_btn(ui, R::new(b.x, y, half, 26), "в выемке", live, Act::SCycle("bar_notch_show"));
         opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "заливка выемки", color, Act::SCycle("bar_notch_color"));
+        if s.bar_notch {
+            // закрытая выемка в баре: есть ли у неё плашка, наименьшая ширина и поля внутри
+            y += 34;
+            let plate = match s.bar_notch_plate.as_str() {
+                "always" => "всегда",
+                "never" => "никогда",
+                _ => "как у бара",
+            };
+            opt_btn(ui, R::new(b.x, y, half, 26), "плашка закрытой выемки", plate, Act::SCycle("bar_notch_plate"));
+            num_btn(ui, R::new(b.x + half + 20, y, half, 26), "наименьшая ширина выемки", s.num("bar_notch_width"), "bar_notch_width");
+            y += 34;
+            num_btn(ui, R::new(b.x, y, half, 26), "поля выемки", s.num("bar_notch_pad"), "bar_notch_pad");
+            y += 10;
+        }
         opt_btn(ui, R::new(b.x + half + 20, y, half, 26), "анимация", speed, Act::SCycle("bar_notch_speed"));
         y += 34;
         let alpha = if s.bar_notch_alpha == 0.0 { crate::i18n::tr("как у бара").to_string() } else { format!("{:.0}%", s.bar_notch_alpha * 100.0) };

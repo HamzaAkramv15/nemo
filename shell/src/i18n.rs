@@ -1673,6 +1673,9 @@ const PAIRS: &[(&str, &str)] = &[
     ("музыка или часы", "music or clock"),
     ("дата в выемке", "date in the notch"),
     ("рядом со временем, пока выемка закрыта", "next to the time while the notch is closed"),
+    ("плашка закрытой выемки", "closed notch plate"),
+    ("наименьшая ширина выемки", "notch minimum width"),
+    ("поля выемки", "notch padding"),
 ];
 
 #[cfg(test)]

@@ -700,6 +700,12 @@ impl App {
                     s.bar_notch_show = crate::settings::cycle(&[("auto", ""), ("clock", ""), ("music", "")], &s.bar_notch_show).into();
                     self.settings_changed();
                 }
+                "bar_notch_plate" => {
+                    s.bar_notch_plate = crate::settings::cycle(&[("auto", ""), ("always", ""), ("never", "")], &s.bar_notch_plate).into();
+                    self.settings_changed();
+                    self.sync_bar();
+                    self.dirty(&SKind::Bar);
+                }
                 "bar_notch_color" => {
                     s.bar_notch_color = crate::settings::cycle(&[("", ""), ("dark", ""), ("accent", "")], &s.bar_notch_color).into();
                     self.settings_changed();

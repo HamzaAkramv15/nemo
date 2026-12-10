@@ -1963,4 +1963,7 @@ const FR: &[(&str, &str)] = &[
     ("music or clock", "musique ou horloge"),
     ("date in the notch", "date dans l'encoche"),
     ("next to the time while the notch is closed", "à côté de l'heure quand l'encoche est fermée"),
+    ("closed notch plate", "plaque de l'encoche fermée"),
+    ("notch minimum width", "largeur minimale de l'encoche"),
+    ("notch padding", "marges de l'encoche"),
 ];

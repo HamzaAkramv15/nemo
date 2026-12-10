@@ -337,7 +337,7 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let click_mode = set.bar_notch_open == "click";
     let embedded = at.is_some();
     let list: Vec<String> = if set.bar_notch_mods.is_empty() { vec!["notchdyn".to_string()] } else { set.bar_notch_mods.clone() };
-    let pad = if embedded { 10 } else { 14 };
+    let pad = if embedded { set.num("bar_notch_pad") } else { 14 };
     let has_tasks = list.iter().any(|m| m == "tasks");
     let room = (w - 2 * EAR - 2 * pad).max(120);
     let tw = if has_tasks { tasks_width(st, out, room * 6 / 10) } else { 0 };
@@ -349,7 +349,7 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     if event {
         want_w = want_w.max(cw + 2 * pad + 300);
     }
-    let pw = if embedded { want_w } else { want_w.clamp(160, w - 2 * EAR) };
+    let pw = if embedded { want_w.max(set.num("bar_notch_width")) } else { want_w.clamp(160, w - 2 * EAR) };
     if measure {
         return pw;
     }
@@ -400,7 +400,8 @@ fn notch_core(ui: &mut Ui, st: &State, out: &str, w: i32, at: Option<i32>, measu
     let rad = set.num("bar_notch_radius");
     let sil = R::new(cur_x - if embedded { 0 } else { EAR }, y0, cur_w + if embedded { 0 } else { 2 * EAR }, hh);
     // закрытая выемка в баре невидима: бар выглядит как без неё, меняется только поведение; плашка появляется при открытии
-    let draw_plate = !embedded || e > 0.02;
+    // в раздельном баре закрытую плашку рисует сам бар (как остальные группы); в сплошном — по настройке «плашка выемки»
+    let draw_plate = !embedded || e > 0.02 || (set.bar_notch_plate == "always" && !split(set));
     if draw_plate && e > 0.02 && set.bar_notch_shadow {
         // мягкая тень под раскрытой выемкой: полосы по низу всё прозрачнее
         for k in 0..6 {
@@ -653,7 +654,7 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
             plates.push(R::new(rs - pad_in, 0, w - rs + pad_in, H));
         }
         // середину не рисуем плашкой, пока над ней остров: таблетка сама плашка
-        if gw > 0 && !crate::island::shows(st) && !embedded(set) {
+        if gw > 0 && !crate::island::shows(st) && !(embedded(set) && set.bar_notch_plate == "never") {
             let c = R::new(scx - pad_in, 0, gw + 2 * pad_in, H);
             // не залезать на соседей: между плашками просвет не меньше выбранного (bar_split_gap)
             let gap = set.bar_split_gap;
@@ -669,7 +670,7 @@ fn draw_bar(ui: &mut Ui, st: &State, out: &str, w: i32, h: i32) {
             for (a, b) in spans(ui, st, out, &mut set.bar_left.iter(), pad_l, 1, tw(0, tw_now)).into_iter().chain(spans(ui, st, out, &mut set.bar_right.iter().rev(), w - pad_r, -1, tw(2, tw_now))) {
                 plates.push(R::new(a - pad_in, 0, b - a + 2 * pad_in, H));
             }
-            if gw > 0 && !crate::island::shows(st) && !embedded(set) {
+            if gw > 0 && !crate::island::shows(st) && !(embedded(set) && set.bar_notch_plate == "never") {
                 let (lo, hi) = (sx0 - mid + set.bar_split_gap, sx1 + mid - set.bar_split_gap);
                 for (a, b) in spans(ui, st, out, &mut set.bar_center.iter(), scx, 1, tw(1, tw_now)) {
                     let (x0, x1) = ((a - pad_in).max(lo), (b + pad_in).min(hi));
