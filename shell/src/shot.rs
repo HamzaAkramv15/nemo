@@ -37,6 +37,7 @@ const TARGETS: &[&str] = &[
     "bar:notch-frame50",
     "bar:emb-hug",
     "bar:emb-hug-music",
+    "bar:emb-hug-open0",
     "bar:emb-hug-open1",
     "bar:emb-pills",
     "bar:emb-pills-open0",

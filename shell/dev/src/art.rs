@@ -2,7 +2,6 @@
 // язык), из самого проекта: цвета — как у перекраски, значки — из gfx.rs icon7 библиотеки neri-px, шрифты — из
 // fonts/. Настоящие снимки сеанса делает tools/readme-shots.sh.  neri-dev readme-art [#акцент]
 
-use crate::recolor_data::KANJI;
 use crate::recolor_math::{derive, mix, rgb as hex_rgb, wallpaper_img, P};
 use ab_glyph::{point, Font, FontRef, ScaleFont};
 use image::{imageops, Rgba, RgbaImage};
@@ -210,62 +209,59 @@ fn features(d: &mut D, lang: &str) -> Result<RgbaImage, String> {
     Ok(imageops::resize(&d.im, d.im.width() * 2, d.im.height() * 2, imageops::FilterType::Nearest))
 }
 
-fn bands(p: &P) -> [String; 4] {
-    [p.g("bright").to_string(), mix(p.g("bright"), p.g("accent"), 0.5), p.g("accent").to_string(), mix(p.g("accent"), p.g("deep"), 0.5)]
+/// знак Neri — та же медуза, что рисует сам шелл (px/art), в цветах палитры: светлота точки картинки → тушь, акцент, блик
+/// (как neri_px::brand::tint). Возвращает клетки (x, y, цвет) картинки side×side
+fn jelly(root: &std::path::Path, p: &P, side: u32) -> Result<Vec<(i64, i64, String)>, String> {
+    let file = root.join(format!("shell/px/art/jelly-{side}.png"));
+    let img = image::open(&file).map_err(|e| format!("readme-art: {}: {e}", file.display()))?.to_rgba8();
+    let stops = [mix(p.g("deep"), p.g("bg"), 0.55), p.g("deep").to_string(), p.g("accent").to_string(), p.g("bright").to_string(), p.g("text").to_string()];
+    let mut out = vec![];
+    for (x, y, px) in img.enumerate_pixels() {
+        if px.0[3] <= 127 {
+            continue;
+        }
+        let l = (0.299 * px.0[0] as f32 + 0.587 * px.0[1] as f32 + 0.114 * px.0[2] as f32) / 255.0;
+        let u = ((l - 0.10) / 0.72).clamp(0.0, 1.0) * (stops.len() - 1) as f32;
+        let i = (u as usize).min(stops.len() - 2);
+        out.push((x as i64, y as i64, mix(&stops[i], &stops[i + 1], f64::from(u - i as f32))));
+    }
+    Ok(out)
 }
 
-fn on(x: i64, y: i64) -> bool {
-    y >= 0 && y < KANJI.len() as i64 && x >= 0 && x < KANJI[0].len() as i64 && KANJI[y as usize].as_bytes()[x as usize] == b'#'
-}
-
-/// 闇 как в fastfetch на тёмной плашке со срезанными углами — SVG из квадратов, читается и в светлой теме GitHub
-fn logo(p: &P) -> String {
-    let (gw, gh) = (KANJI[0].len() as i64, KANJI.len() as i64);
-    let pad = 3;
-    let (w, h) = (gw + 1 + 2 * pad, gh + 2 * pad);
-    let (bands, shadow) = (bands(p), mix(p.g("deep"), p.g("bg"), 0.45));
-    let mut cells: Vec<(String, Vec<(i64, i64)>)> = vec![];
-    let mut put = |c: &str, xy: (i64, i64)| match cells.iter_mut().find(|(k, _)| k == c) {
-        Some((_, v)) => v.push(xy),
-        None => cells.push((c.to_string(), vec![xy])),
-    };
-    for y in 0..gh {
-        for x in 0..=gw {
-            if on(x, y) {
-                put(&bands[((y * 4 / gh) as usize).min(3)], (x, y));
-            } else if on(x - 1, y - 1) && (x >= gw || y >= gh - 1) {
-                put(&shadow, (x, y));
-            }
+/// знак на тёмной плашке со срезанными углами — SVG из квадратов, читается и в светлой теме GitHub
+fn logo(root: &std::path::Path, p: &P) -> Result<String, String> {
+    let (side, pad) = (64i64, 6i64);
+    let (w, h) = (side + 2 * pad, side + 2 * pad);
+    let mut cells: Vec<(String, String)> = vec![];
+    for (x, y, c) in jelly(root, p, side as u32)? {
+        let d = format!("M{} {}h1v1h-1z", x + pad, y + pad);
+        match cells.iter_mut().find(|(k, _)| *k == c) {
+            Some((_, v)) => v.push_str(&d),
+            None => cells.push((c, d)),
         }
     }
-    let tile = format!("<path fill=\"{}\" d=\"M2 0h{}v1h1v1h1v{}h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z\"/><path fill=\"{}\" d=\"M2 1h{}v1h1v{}h-1v1H2v-1H1V2h1z\"/>", p.g("border"), w - 4, h - 4, p.g("bg"), w - 4, h - 4);
-    let glyph: String = cells.iter().map(|(c, pts)| format!("<path fill=\"{c}\" d=\"{}\"/>", pts.iter().map(|(x, y)| format!("M{} {}h1v1h-1z", x + pad, y + pad)).collect::<String>())).collect();
-    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" shape-rendering=\"crispEdges\">{tile}{glyph}</svg>\n")
+    let tile = format!("<path fill=\"{}\" d=\"M4 0h{}v2h2v2h2v{}h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z\"/><path fill=\"{}\" d=\"M4 2h{}v2h2v{}h-2v2H4v-2H2V4h2z\"/>", p.g("border"), w - 8, h - 8, p.g("bg"), w - 8, h - 8);
+    let glyph: String = cells.iter().map(|(c, d)| format!("<path fill=\"{c}\" d=\"{d}\"/>")).collect();
+    Ok(format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\" shape-rendering=\"crispEdges\">{tile}{glyph}</svg>\n"))
 }
 
-/// превью ссылки (GitHub → Settings → Social preview, 1280×640): обои палитры, 闇 и надписи Tiny5 на сетке 2×2
-fn social(d: &mut D) -> RgbaImage {
+/// превью ссылки (GitHub → Settings → Social preview, 1280×640): обои палитры, медуза и надписи Tiny5 на сетке 2×2
+fn social(root: &std::path::Path, d: &mut D) -> Result<RgbaImage, String> {
     let (w, h, cell) = (640i64, 320i64, 6i64);
     let wall = wallpaper_img(&d.p, w as u32, h as u32);
     d.im = image::DynamicImage::ImageRgb8(wall).to_rgba8();
-    let (bands, shadow) = (bands(&d.p), mix(d.p.g("deep"), d.p.g("bg"), 0.45));
-    let (gw, gh) = (KANJI[0].len() as i64, KANJI.len() as i64);
-    let (x0, y0) = (70, (h - gh * cell) / 2);
-    for y in 0..=gh {
-        for x in 0..=gw {
-            let c = if on(x, y) { Some(bands[((y * 4 / gh) as usize).min(3)].as_str()) } else if on(x - 1, y - 1) { Some(shadow.as_str()) } else { None };
-            if let Some(c) = c {
-                d.rect(x0 + x * cell, y0 + y * cell, x0 + (x + 1) * cell - 1, y0 + (y + 1) * cell - 1, c4(c));
-            }
-        }
+    let (side, cell) = (64i64, 3i64.max(cell / 2));
+    let (x0, y0) = (48i64, (h - side * cell) / 2);
+    for (x, y, c) in jelly(root, &d.p, side as u32)? {
+        d.rect(x0 + x * cell, y0 + y * cell, x0 + (x + 1) * cell - 1, y0 + (y + 1) * cell - 1, c4(&c));
     }
-    let tx = (x0 + (gw + 1) * cell + 40) as f32;
+    let tx = (x0 + side * cell + 32) as f32;
     let (text, dim, faint, accent) = (d.col("text"), d.col("textDim"), d.col("textFaint"), d.col("accent"));
-    d.text(tx, 104.0, "neri", 48.0, text);
+    d.text(tx, 104.0, "Neri", 48.0, text);
     d.rect(tx as i64, 160, tx as i64 + 31, 163, accent);
     d.text(tx, 176.0, "a pixel-art desktop for niri", 16.0, dim);
     d.text(tx, 204.0, "Rust Wayland shell in ~11 MB · own file manager · one accent for every app", 8.0, faint);
-    imageops::resize(&d.im, (w * 2) as u32, (h * 2) as u32, imageops::FilterType::Nearest)
+    Ok(imageops::resize(&d.im, (w * 2) as u32, (h * 2) as u32, imageops::FilterType::Nearest))
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -283,7 +279,14 @@ pub fn run(args: &[String]) -> i32 {
     let Ok(font) = FontRef::try_from_slice(&tiny) else { return 1 };
     let p = derive(&acc, 1.0, false);
     let mut d = D { im: RgbaImage::new(1, 1), font, p, icons: icons(&root) };
-    if std::fs::write(out.join("logo.svg"), logo(&d.p)).is_err() {
+    let mark = match logo(&root, &d.p) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    if std::fs::write(out.join("logo.svg"), &mark).is_err() || std::fs::write(out.join("neri-logo.svg"), &mark).is_err() {
         return 1;
     }
     for lang in ["en", "ru"] {
@@ -299,7 +302,13 @@ pub fn run(args: &[String]) -> i32 {
             }
         }
     }
-    let soc = social(&mut d);
+    let soc = match social(&root, &mut d) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
     let soc = image::DynamicImage::ImageRgba8(soc).to_rgb8();
     if !save_png(&out.join("social.png"), soc.width(), soc.height(), soc.as_raw(), image::ExtendedColorType::Rgb8) {
         return 1;

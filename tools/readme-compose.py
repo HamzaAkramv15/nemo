@@ -7,7 +7,7 @@ src, dst = sys.argv[1], sys.argv[2]
 COPY = {
     "login": "greet-demo", "files": "grid", "screenshot": "edit", "settings-color": "settings-color",
     "settings-keys": "settings-keys", "view": "view", "settings-updates": "settings-updates-new",
-    "settings-agents": "settings-agents", "popup-sound": "popup-sound",
+    "settings-agents": "settings-agents", "popup-sound": "popup-sound", "settings-bar": "settings-bar-designs",
 }
 BG, DOT = (13, 12, 14), (28, 26, 33)
 
@@ -44,6 +44,27 @@ for lang in ("en", "ru"):
     dock = ld("dock")
     put(desk, dock, (1920 - dock.width) // 2, 1080 - dock.height - 6)
     clean = desk.copy()
+    # новые виджеты: тот же стол, две ровные колонки по краям и бар сверху
+    scene = wallpaper().convert("RGBA")
+    put(scene, ld("bar"), 0, 6)
+    y = 90
+    for n in ("widget-clock-washi", "widget-cal-washi", "widget-year-washi"):
+        im = ld(n)
+        put(scene, im, 360, y)
+        y += im.height + 28
+    y = 90
+    for n in ("widget-quote-washi", "widget-moon-washi", "widget-countdown", "widget-note"):
+        im = ld(n)
+        put(scene, im, 1920 - 360 - im.width, y)
+        y += im.height + 28
+    im = ld("widget-clock-editorial")
+    put(scene, im, (1920 - im.width) // 2, 400)
+    put(scene, dock, (1920 - dock.width) // 2, 1080 - dock.height - 6)
+    scene.convert("RGB").save(os.path.join(dst, f"widgets-{lang}.png"))
+    # «обнимающий» бар с раскрытой выемкой: верх экрана
+    shape = wallpaper().convert("RGBA")
+    put(shape, ld("bar-emb-hug-open0"), 0, 0)
+    shape.crop((0, 0, 1920, 300)).convert("RGB").save(os.path.join(dst, f"bar-notch-{lang}.png"))
     launcher = ld("launcher")
     put(desk, launcher, (1920 - launcher.width) // 2, 230)
     desk.convert("RGB").save(os.path.join(dst, f"desktop-{lang}.png"))

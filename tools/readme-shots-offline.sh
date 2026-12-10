@@ -19,9 +19,10 @@ mkdir -p "$TMP/home"
 export HOME="$TMP/home"
 for L in en ru; do
   d="$TMP/$L"; mkdir -p "$d"
-  "$SH" shot --defaults --lang "$L" -o "$d" settings:color settings:keys settings:updates-new settings:agents popup:sound >/dev/null
+  "$SH" shot --defaults --lang "$L" -o "$d" settings:color settings:keys settings:updates-new settings:agents settings:bar-designs popup:sound >/dev/null
   # the panels of the desktop picture keep their transparency, so they sit on the wallpaper
-  "$SH" shot --defaults --transparent --lang "$L" -o "$d" launcher bar dock widget:clock widget:cal widget:graph widget:media >/dev/null
+  "$SH" shot --defaults --transparent --lang "$L" -o "$d" launcher bar dock widget:clock widget:cal widget:graph widget:media \
+    widget:clock-washi widget:cal-washi widget:year-washi widget:quote-washi widget:moon-washi widget:countdown widget:note widget:clock-editorial bar:emb-hug-open0 >/dev/null
   (cd "$d" && "$FILES" shot grid --lang "$L" -o . >/dev/null && "$VIEW" shot --lang "$L" -o . >/dev/null && "$SHOT" shot --lang "$L" -o . >/dev/null && "$GREET" shot --lang "$L" -o . >/dev/null)
 done
 python3 "$ROOT/tools/readme-compose.py" "$TMP" "$ROOT/.github/assets"
